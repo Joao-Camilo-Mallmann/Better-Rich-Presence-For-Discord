@@ -222,8 +222,7 @@ impl DiscordManager {
                             if let Some(state) =
                                 app_ready.try_state::<crate::models::types::AppState>()
                             {
-                                let mut inner =
-                                    tauri::async_runtime::block_on(state.inner.write());
+                                let mut inner = tauri::async_runtime::block_on(state.inner.write());
                                 inner.discord_user = Some(discord_user.clone());
                             }
 
@@ -416,12 +415,8 @@ impl DiscordManager {
                                 current_client_id
                             );
                         }
-                        client = Self::restart_client(
-                            client,
-                            current_client_id,
-                            &shared,
-                            &app_handle,
-                        );
+                        client =
+                            Self::restart_client(client, current_client_id, &shared, &app_handle);
                         outage.restarted(Instant::now());
                     }
                 }
@@ -526,11 +521,7 @@ impl DiscordManager {
     }
 }
 
-fn handle_connection_lost(
-    client_id: u64,
-    shared: &ConnectionState,
-    app_handle: &tauri::AppHandle,
-) {
+fn handle_connection_lost(client_id: u64, shared: &ConnectionState, app_handle: &tauri::AppHandle) {
     use crate::models::types::DiscordUser;
     use tauri::{Emitter, Manager};
 
@@ -581,10 +572,7 @@ mod tests {
 
         assert!(!clock.restart_due(false, t0));
         assert!(!clock.restart_due(false, t0 + Duration::from_secs(30)));
-        assert!(!clock.restart_due(
-            false,
-            t0 + FORCED_RESTART_INTERVAL - Duration::from_secs(1)
-        ));
+        assert!(!clock.restart_due(false, t0 + FORCED_RESTART_INTERVAL - Duration::from_secs(1)));
     }
 
     #[test]
@@ -607,10 +595,7 @@ mod tests {
 
         clock.restarted(t1);
         assert!(!clock.restart_due(false, t1));
-        assert!(!clock.restart_due(
-            false,
-            t1 + FORCED_RESTART_INTERVAL - Duration::from_secs(1)
-        ));
+        assert!(!clock.restart_due(false, t1 + FORCED_RESTART_INTERVAL - Duration::from_secs(1)));
     }
 
     #[test]
