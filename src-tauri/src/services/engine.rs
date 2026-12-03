@@ -3,14 +3,16 @@
 //! The core brain of the application. Processes incoming events, applies priority rules,
 //! handles debounce and anti-flicker, and sends updates to the Discord RPC thread.
 
+use crate::domain::browser::{is_browser_process, is_private_browsing_title};
 use crate::domain::claude_code::{
     claude_code_takes_precedence, ClaudeSession, ClaudeSessionTracker, CLAUDE_CODE_CATALOG_ID,
+    CLAUDE_CODE_RULE_ID,
 };
 use crate::domain::editor::{parse_editor_title, EditorTitleContext};
 use crate::domain::language::{detect_language, language_icon_url};
 use crate::domain::presence::{
-    activity_name, ide_details, ide_state, meaningful_window_title, resolve_large_image,
-    resolve_small_image, rule_details, rule_has_default_text,
+    activity_name, ide_details, ide_state, is_privacy_sensitive_app, meaningful_window_title,
+    resolve_large_image, resolve_small_image, rule_details, rule_has_default_text,
 };
 use crate::models::types::{
     AppRule, AppState, ClaudeSessionSummary, EngineCommand, EngineEvent, PresenceData,
@@ -264,6 +266,9 @@ impl PresenceEngine {
                                     }
                                     self.clear_pending(&mut rate_limit_task);
                                     self.app_state.discord_handle.send(EngineCommand::ClearActivity);
+                                    self.current_data = PresenceData::default();
+                                    self.current_client_id = DEFAULT_CLIENT_ID;
+                                    self.sync_state().await;
                                 }
                                 Some((client_id, new_data)) => {
                                     if !self.is_idle {
@@ -293,6 +298,11 @@ impl PresenceEngine {
                             }
                         }
                         EngineEvent::ClaudeCodeEvent(payload) => {
+                            let settings = self.app_state.get_settings().await;
+                            if !settings.claude_code_enabled {
+                                continue;
+                            }
+
                             let now = chrono::Utc::now().timestamp();
                             if !self.claude_tracker.apply_event(&payload, now) {
                                 continue;
@@ -321,11 +331,6 @@ impl PresenceEngine {
                             }
 
                             self.sync_claude_status().await;
-
-                            let settings = self.app_state.get_settings().await;
-                            if !settings.claude_code_enabled {
-                                continue;
-                            }
 
                             if let Some(session) = self.shown_claude_session(&settings).await {
                                 if let Some(task) = settle_task.take() {
@@ -428,6 +433,9 @@ impl PresenceEngine {
                         }
                         EngineEvent::ClaudeCodeConfigChanged => {
                             let settings = self.app_state.get_settings().await;
+                            if !settings.claude_code_enabled && self.claude_tracker.clear() {
+                                self.sync_claude_status().await;
+                            }
                             if settings.claude_code_enabled {
                                 if let Some(session) = self.shown_claude_session(&settings).await {
                                     if let Some(task) = settle_task.take() {
@@ -463,9 +471,11 @@ impl PresenceEngine {
                                     continue;
                                 }
                             }
-                            if self.claude_override_active && !self.is_idle {
+                            if !self.is_idle {
+                                if self.claude_override_active {
+                                    info!("Claude Code hidden → restoring window presence");
+                                }
                                 self.claude_override_active = false;
-                                info!("Claude Code hidden → restoring window presence");
                                 self.restore_window_presence(
                                     &mut settle_task,
                                     &mut rate_limit_task,
@@ -620,14 +630,35 @@ impl PresenceEngine {
             return None;
         }
 
+        if is_disabled_by_rule(&process_name, &snapshot.process_name, &snapshot.aliases, rules) {
+            return None;
+        }
+
         let matched_rule = rules.iter().find(|r| rule_matches(r, &process_name));
 
         let app_info = self.app_registry.find_app(&process_name).cloned();
-        let client_id = app_info
-            .as_ref()
-            .and_then(|app| app.client_id.as_deref())
+        if matched_rule.is_none()
+            && (is_privacy_sensitive_app(
+                &process_name,
+                app_info.as_ref().map(|a| a.id.as_str()),
+                app_info.as_ref().map(|a| a.category.as_str()),
+            ) || (is_browser_process(&snapshot.process_name)
+                && is_private_browsing_title(&snapshot.window_title)))
+        {
+            return None;
+        }
+
+        let client_id = matched_rule
+            .and_then(|r| r.client_id.as_deref())
             .and_then(|id| id.trim().parse::<u64>().ok())
             .filter(|&id| id > 0)
+            .or_else(|| {
+                app_info
+                    .as_ref()
+                    .and_then(|app| app.client_id.as_deref())
+                    .and_then(|id| id.trim().parse::<u64>().ok())
+                    .filter(|&id| id > 0)
+            })
             .unwrap_or(DEFAULT_CLIENT_ID);
         let default_app_name = app_info.as_ref().map(|app| app.name.clone());
 
@@ -785,15 +816,23 @@ impl PresenceEngine {
                 self.app_state
                     .discord_handle
                     .send(EngineCommand::ClearActivity);
+                self.current_data = PresenceData::default();
+                self.current_client_id = DEFAULT_CLIENT_ID;
+                self.sync_state().await;
             }
         }
     }
 
     async fn sync_claude_status(&self) {
+        let show_chat_title = self
+            .app_state
+            .get_settings()
+            .await
+            .claude_code_show_chat_title;
         let active_count = self.claude_tracker.active_count();
         let active_session = self.claude_tracker.active_session();
         let active_project = active_session.and_then(|s| s.project_name.clone());
-        let active_activity = active_session.map(|s| s.state_text_rich(true));
+        let active_activity = active_session.map(|s| s.state_text_rich(show_chat_title));
         let selected_session_id = active_session.map(|s| s.session_id.clone());
         let pinned_session_id = self
             .claude_tracker
@@ -905,6 +944,9 @@ impl PresenceEngine {
         }
 
         if !self.client_cache.contains_key(&client_id) {
+            if self.client_cache.len() >= 64 {
+                self.client_cache.clear();
+            }
             if let Some((name, icon_hash)) = fetch_discord_app_details(client_id).await {
                 self.client_cache.insert(client_id, (name, icon_hash));
             } else {
@@ -1093,6 +1135,39 @@ pub fn normalize_process_name(name: &str) -> String {
 pub fn rule_matches(rule: &AppRule, process_name: &str) -> bool {
     rule.enabled
         && normalize_process_name(&rule.process_name) == normalize_process_name(process_name)
+}
+
+/// Returns `true` when the detected process (or one of its aliases) matches a
+/// user rule that has been explicitly disabled (`enabled: false`), and no
+/// enabled rule matches it.
+pub fn is_disabled_by_rule(
+    effective_name: &str,
+    raw_process: &str,
+    aliases: &[String],
+    rules: &[AppRule],
+) -> bool {
+    let candidates: Vec<&str> = [effective_name, raw_process]
+        .into_iter()
+        .chain(aliases.iter().map(String::as_str))
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .collect();
+
+    if candidates
+        .iter()
+        .any(|c| rules.iter().any(|r| rule_matches(r, c)))
+    {
+        return false;
+    }
+
+    candidates.iter().any(|c| {
+        let target = normalize_process_name(c);
+        rules.iter().any(|r| {
+            !r.enabled
+                && !r.process_name.eq_ignore_ascii_case(CLAUDE_CODE_RULE_ID)
+                && normalize_process_name(&r.process_name) == target
+        })
+    })
 }
 
 /// Resolves a window snapshot to its effective app name, applying browser
@@ -1401,6 +1476,7 @@ fn resolve_window_label(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::presence::JSDELIVR_BASE;
 
     fn rule(process_name: &str, enabled: bool) -> AppRule {
         let mut r = AppRule::new(process_name, process_name, "", "", "auto");
@@ -1595,7 +1671,7 @@ mod tests {
             None,
         ));
         assert_eq!(data.details, "my-tool");
-        assert_eq!(data.state, "Report Q3");
+        assert_eq!(data.state, "Active");
         assert_eq!(data.large_image, crate::domain::presence::LOGO_IMAGE_URL);
 
         let untitled = build_fallback_presence(&registry, "my-tool", "", None, None, None);
@@ -1719,7 +1795,7 @@ mod tests {
         );
         assert_eq!(
             data.small_image,
-            "https://cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@main/public/assets/icons/rust.png"
+            format!("https://{JSDELIVR_BASE}public/assets/icons/rust.png")
         );
         assert_eq!(data.small_text, "Rust");
 
@@ -1823,7 +1899,7 @@ mod tests {
         );
         assert_eq!(
             data.small_image,
-            "https://cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@main/public/assets/icons/react.png"
+            format!("https://{JSDELIVR_BASE}public/assets/icons/react.png")
         );
         assert_eq!(data.small_text, "TypeScript");
     }
@@ -2113,6 +2189,32 @@ mod tests {
         };
         assert_eq!(presence_app_label(&empty), "Unknown");
         assert_eq!(format_presence_summary(&empty), "No details");
+    }
+
+    #[test]
+    fn test_disabled_rules_suppress_presence_across_candidates() {
+        let rules = vec![
+            rule("code.exe", false),
+            rule("spotify", false),
+            rule("firefox", true),
+            rule(CLAUDE_CODE_RULE_ID, false),
+        ];
+
+        assert!(is_disabled_by_rule("code", "code.exe", &[], &rules));
+        assert!(is_disabled_by_rule(
+            "electron",
+            "electron",
+            &["spotify".to_string()],
+            &rules
+        ));
+        assert!(!is_disabled_by_rule("firefox", "firefox", &[], &rules));
+        assert!(!is_disabled_by_rule("gimp", "gimp", &[], &rules));
+        assert!(!is_disabled_by_rule(
+            CLAUDE_CODE_RULE_ID,
+            CLAUDE_CODE_RULE_ID,
+            &[],
+            &rules
+        ));
     }
 }
 

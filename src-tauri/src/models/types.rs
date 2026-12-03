@@ -350,7 +350,7 @@ fn default_claude_code_timeout_minutes() -> u32 {
 }
 
 fn default_claude_code_show_chat_title() -> bool {
-    true
+    false
 }
 
 fn default_update_check_enabled() -> bool {
@@ -480,6 +480,8 @@ pub struct AppState {
     pub inner: Arc<RwLock<AppStateInner>>,
     pub app_handle: tauri::AppHandle,
     pub discord_handle: DiscordHandle,
+    pub hook_token: String,
+    pub claude_server: crate::services::claude_code_server::ClaudeServerManager,
 }
 
 impl AppState {
@@ -488,6 +490,8 @@ impl AppState {
         discord_handle: DiscordHandle,
         app_rules: Vec<AppRule>,
         settings: Settings,
+        hook_token: String,
+        claude_server: crate::services::claude_code_server::ClaudeServerManager,
     ) -> Self {
         let mut claude_code_status = ClaudeCodeStatus::default();
         claude_code_status.endpoint_url =
@@ -497,6 +501,7 @@ impl AppState {
             if let Ok(state) = crate::services::claude_code_config::inspect_settings_file(
                 &path,
                 settings.claude_code_port,
+                &hook_token,
             ) {
                 claude_code_status.install_state = state;
             }
@@ -516,6 +521,8 @@ impl AppState {
             inner: Arc::new(RwLock::new(inner)),
             app_handle,
             discord_handle,
+            hook_token,
+            claude_server,
         }
     }
 
@@ -759,8 +766,12 @@ impl AppState {
         let port = self.inner.read().await.settings.claude_code_port;
         let path = crate::services::claude_code_config::resolve_settings_path()
             .map_err(AppError::System)?;
-        let install_state = crate::services::claude_code_config::inspect_settings_file(&path, port)
-            .map_err(AppError::System)?;
+        let install_state = crate::services::claude_code_config::inspect_settings_file(
+            &path,
+            port,
+            &self.hook_token,
+        )
+        .map_err(AppError::System)?;
 
         let mut inner = self.inner.write().await;
         inner.claude_code_status.install_state = install_state;
@@ -768,6 +779,22 @@ impl AppState {
         inner.claude_code_status.endpoint_url =
             crate::services::claude_code_config::hook_endpoint_url(port);
         Ok(inner.claude_code_status.clone())
+    }
+
+    pub async fn sync_claude_server(&self, tx: tokio::sync::mpsc::Sender<EngineEvent>) {
+        let (enabled, port, installed) = {
+            let inner = self.inner.read().await;
+            (
+                inner.settings.claude_code_enabled,
+                inner.settings.claude_code_port,
+                inner.claude_code_status.install_state
+                    == crate::domain::claude_code::ClaudeHookInstallState::Installed,
+            )
+        };
+        let should_run = enabled && installed;
+        self.claude_server
+            .sync(should_run, port, self.hook_token.clone(), tx, self.clone())
+            .await;
     }
 }
 
@@ -813,6 +840,6 @@ mod tests {
             parsed.claude_code_timeout_minutes,
             crate::domain::claude_code::DEFAULT_CLAUDE_CODE_TIMEOUT_MINUTES
         );
-        assert!(parsed.claude_code_show_chat_title);
+        assert!(!parsed.claude_code_show_chat_title);
     }
 }

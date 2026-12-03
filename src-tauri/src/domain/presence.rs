@@ -7,27 +7,68 @@ pub const DEFAULT_ACTIVITY_NAME: &str = "Better Rich Presence";
 
 /// The shared Discord application has no uploaded art assets, so every image
 /// sent to it must be a URL. This is the fallback when no app icon is known.
-pub const LOGO_IMAGE_URL: &str =
-    "https://cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@main/public/logo-256.png";
+pub const LOGO_IMAGE_URL: &str = concat!(
+    "https://cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@v",
+    env!("CARGO_PKG_VERSION"),
+    "/public/logo-256.png"
+);
 
-const JSDELIVR_BASE: &str =
-    "cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@main/";
-const RAW_GITHUB_BASES: [&str; 2] = [
+pub const JSDELIVR_BASE: &str = concat!(
+    "cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@v",
+    env!("CARGO_PKG_VERSION"),
+    "/"
+);
+const REPO_MUTABLE_BASES: [&str; 3] = [
     "raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/",
     "raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/main/",
+    "cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@main/",
 ];
 
 /// Rule details that older versions saved as "no details given".
 const LEGACY_DETAIL_PLACEHOLDERS: [&str; 2] = ["Using the computer", "Usando o computador"];
 
-/// Whether `value` is an HTTP(S) URL rather than a Discord asset key.
+/// Whether `value` is an HTTPS URL rather than a Discord asset key.
 pub fn is_image_url(value: &str) -> bool {
-    let value = value.trim();
-    value.starts_with("http://") || value.starts_with("https://")
+    value.trim().starts_with("https://")
+}
+
+/// Whether an app is privacy-sensitive and should suppress default presence
+/// unless explicitly enabled by a user rule.
+pub fn is_privacy_sensitive_app(
+    process_name: &str,
+    app_id: Option<&str>,
+    category: Option<&str>,
+) -> bool {
+    if category == Some("security") || app_id == Some("torbrowser") {
+        return true;
+    }
+    let normalized = without_exe_suffix(process_name).to_ascii_lowercase();
+    let normalized = normalized.strip_suffix(".bin").unwrap_or(&normalized);
+    matches!(
+        normalized,
+        "1password"
+            | "bitwarden"
+            | "lastpass"
+            | "keepass"
+            | "keepass2"
+            | "keepassxc"
+            | "protonpass"
+            | "proton-pass"
+            | "dashlane"
+            | "enpass"
+            | "roboform"
+            | "nordpass"
+            | "veracrypt"
+            | "kleopatra"
+            | "seahorse"
+            | "torbrowser"
+            | "tor-browser"
+    )
 }
 
 /// Rewrites an image URL for Discord: `.svg` becomes its `.png` sibling (Discord
-/// cannot render SVG) and GitHub Raw becomes jsDelivr. Other strings are only trimmed.
+/// cannot render SVG) and mutable GitHub Raw / `@main` URLs become the release-pinned
+/// jsDelivr URL. Other strings are only trimmed.
 pub fn discord_image_url(icon: &str) -> String {
     let icon = icon.trim();
     if !is_image_url(icon) {
@@ -38,7 +79,7 @@ pub fn discord_image_url(icon: &str) -> String {
         Some(stem) => format!("{stem}.png"),
         None => icon.to_string(),
     };
-    for raw in RAW_GITHUB_BASES {
+    for raw in REPO_MUTABLE_BASES {
         url = url.replace(raw, JSDELIVR_BASE);
     }
     url
@@ -270,8 +311,27 @@ mod tests {
     #[test]
     fn image_url_rewrites_raw_github_to_jsdelivr() {
         let input = "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/main/public/assets/icons/simple-icons-zenbrowser.png";
-        let expected = "https://cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@main/public/assets/icons/simple-icons-zenbrowser.png";
+        let expected = format!(
+            "https://{JSDELIVR_BASE}public/assets/icons/simple-icons-zenbrowser.png"
+        );
         assert_eq!(discord_image_url(input), expected);
+    }
+
+    #[test]
+    fn cleartext_http_image_url_is_rejected_on_shared_client() {
+        assert!(!is_image_url("http://example.com/icon.png"));
+        assert_eq!(
+            resolve_large_image("http://example.com/icon.png", true, catalog),
+            LOGO_IMAGE_URL
+        );
+    }
+
+    #[test]
+    fn privacy_sensitive_apps_are_identified() {
+        assert!(is_privacy_sensitive_app("1password.exe", Some("1password"), Some("security")));
+        assert!(is_privacy_sensitive_app("keepassxc", None, None));
+        assert!(is_privacy_sensitive_app("firefox", Some("torbrowser"), Some("browser")));
+        assert!(!is_privacy_sensitive_app("code.exe", Some("vscode"), Some("editor")));
     }
 
     #[test]
@@ -315,7 +375,7 @@ mod tests {
         );
         assert_eq!(
             resolve_large_image("cursor", true, catalog),
-            "https://cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@main/public/assets/icons/cursor.png"
+            format!("https://{JSDELIVR_BASE}public/assets/icons/cursor.png")
         );
     }
 
@@ -388,7 +448,7 @@ mod tests {
         let raw_rust = "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/rust.png";
         assert_eq!(
             resolve_small_image(raw_rust, true, catalog),
-            "https://cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@main/public/assets/icons/rust.png"
+            format!("https://{JSDELIVR_BASE}public/assets/icons/rust.png")
         );
         assert_eq!(
             resolve_small_image("firefox", true, catalog),
@@ -396,7 +456,7 @@ mod tests {
         );
         assert_eq!(
             resolve_small_image("cursor", true, catalog),
-            "https://cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@main/public/assets/icons/cursor.png"
+            format!("https://{JSDELIVR_BASE}public/assets/icons/cursor.png")
         );
     }
 

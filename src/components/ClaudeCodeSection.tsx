@@ -108,7 +108,11 @@ export function ClaudeCodeSection() {
         <div className="contents">
           <dt className="text-muted-ink">Listener</dt>
           <dd className="text-ink select-text truncate" title={status.endpoint_url}>
-            {status.server_listening ? status.endpoint_url : "Unavailable"}
+            {status.server_listening
+              ? status.endpoint_url
+              : isInstalled
+                ? "Unavailable"
+                : "Stopped (connect hooks to start)"}
           </dd>
         </div>
       </dl>

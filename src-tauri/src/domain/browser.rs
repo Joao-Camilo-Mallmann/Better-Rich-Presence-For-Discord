@@ -231,13 +231,40 @@ pub fn disambiguate_browser(
     from_title
 }
 
+/// Whether `window_title` indicates a private, incognito, or Tor browsing window
+/// whose page title must never be broadcast.
+pub fn is_private_browsing_title(window_title: &str) -> bool {
+    let cleaned: String = window_title
+        .chars()
+        .filter(|c| !matches!(*c, '\u{200b}' | '\u{feff}'))
+        .collect();
+    let lower = cleaned.trim().to_lowercase();
+    if lower.is_empty() {
+        return false;
+    }
+
+    matches!(lower.as_str(), "incognito" | "inprivate")
+        || lower.contains("private browsing")
+        || lower.contains("(incognito)")
+        || lower.contains("- incognito")
+        || lower.contains("— incognito")
+        || lower.contains("– incognito")
+        || lower.contains("[inprivate]")
+        || lower.contains("- inprivate")
+        || lower.contains("— inprivate")
+        || lower.contains("inprivate browsing")
+        || lower.contains("brave private")
+        || lower.contains("private window")
+        || lower.contains("tor browser")
+}
+
 /// Extracts the active page subject from a browser window title, stripping
 /// trailing browser names separated by `" - "`, `" — "`, or `" – "`.
-/// Returns `None` when the title is empty, a blank new-tab label, or only the
-/// browser's own name.
+/// Returns `None` when the title is empty, a blank new-tab label, only the
+/// browser's own name, or a private/incognito/Tor browsing window.
 pub fn extract_browser_subject(app_name: &str, window_title: &str) -> Option<String> {
     let title = window_title.trim();
-    if title.is_empty() {
+    if title.is_empty() || is_private_browsing_title(title) {
         return None;
     }
 
@@ -395,5 +422,21 @@ mod tests {
         );
         assert_eq!(extract_browser_subject("Firefox", "Mozilla Firefox"), None);
         assert_eq!(extract_browser_subject("Firefox", ""), None);
+    }
+
+    #[test]
+    fn private_and_incognito_titles_are_suppressed() {
+        for title in [
+            "Medical Portal — Mozilla Firefox Private Browsing",
+            "Admin - Google Chrome (Incognito)",
+            "Mail - [InPrivate] - Microsoft Edge",
+            "DuckDuckGo — Tor Browser",
+            "Secret - Brave Private",
+        ] {
+            assert!(is_private_browsing_title(title), "expected private: {title}");
+            assert_eq!(extract_browser_subject("Browser", title), None);
+        }
+        assert!(!is_private_browsing_title("GitHub - Mozilla Firefox"));
+        assert!(!is_private_browsing_title("Private Repo - GitHub - Google Chrome"));
     }
 }

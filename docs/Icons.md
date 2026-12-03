@@ -8,10 +8,10 @@ This document explains how application icons are sourced, generated, and rendere
 
 The project uses a **single-source icon architecture** based on the `icon_url` field in `apps.json`. Each app entry optionally specifies an `icon_url` pointing to a PNG committed to the repository in `public/assets/icons/`.
 
-- **Frontend (UI):** The React `AppIcon` component renders the `icon_url` directly. If the URL fails or is absent, it falls back to a generic `<Monitor/>` icon.
-- **Backend (Discord RPC):** The Rust engine rewrites GitHub Raw URLs to jsDelivr CDN URLs for Discord consumption. If no `icon_url` is set, it sends `"default"` as the asset key.
+- **Frontend (UI):** The React `AppIcon` component resolves bundled local `/assets/icons/*.png` (and `/logo-256.png`) first so the UI renders without remote requests, falling back to `https://` `icon_url` if needed and finally to a generic `<Monitor/>` icon.
+- **Backend (Discord RPC):** The Rust engine rewrites GitHub Raw / mutable `@main` URLs to jsDelivr CDN URLs pinned to the package release tag (`@v<version>`) for Discord consumption. If no `icon_url` is set, it sends the pinned Better Rich Presence logo URL.
 
-Icons are served from the `main` branch, so a new or changed icon appears in the app and in Discord only after it is merged to `main` (and, for Discord, after jsDelivr's cache refreshes, which can take up to 7 days unless purged).
+Icons for a given release are served from that release's `@v<version>` tag on jsDelivr.
 
 ---
 

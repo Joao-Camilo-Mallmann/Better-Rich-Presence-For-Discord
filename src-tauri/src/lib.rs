@@ -91,9 +91,26 @@ pub fn run() {
                 services::discord::DiscordManager::new(app.handle().clone());
 
             // 6. Shared State (Consolidated)
-            let claude_code_port = settings.claude_code_port;
-            let app_state =
-                AppState::new(app.handle().clone(), discord_handle, app_rules, settings);
+            let hook_token = settings_store
+                .get("claude_code_hook_token")
+                .and_then(|v| v.as_str().map(str::to_string))
+                .filter(|t| services::claude_code_config::is_valid_hook_token(t))
+                .unwrap_or_else(|| {
+                    let token = services::claude_code_config::generate_hook_token();
+                    settings_store.set("claude_code_hook_token", serde_json::json!(token));
+                    let _ = settings_store.save();
+                    token
+                });
+
+            let claude_server = services::claude_code_server::ClaudeServerManager::new();
+            let app_state = AppState::new(
+                app.handle().clone(),
+                discord_handle,
+                app_rules,
+                settings,
+                hook_token,
+                claude_server,
+            );
 
             app.manage(app_state.clone());
             app.manage(tx.clone());
@@ -101,12 +118,14 @@ pub fn run() {
             // 7. Spawn Watcher Task
             services::watcher::start_window_watcher(tx.clone(), app_state.clone());
 
-            // 8. Spawn Claude Code HTTP Hook Receiver
-            services::claude_code_server::start_claude_code_server(
-                claude_code_port,
-                tx.clone(),
-                app_state.clone(),
-            );
+            // 8. Sync Claude Code HTTP Hook Receiver (only binds when enabled and installed)
+            {
+                let app_state_clone = app_state.clone();
+                let tx_clone = tx.clone();
+                tauri::async_runtime::spawn(async move {
+                    app_state_clone.sync_claude_server(tx_clone).await;
+                });
+            }
 
             // 9. Spawn Engine Task
             services::engine::start_engine(rx, app_state.clone());

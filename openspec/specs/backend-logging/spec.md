@@ -41,3 +41,11 @@ Backend services SHALL log friendly application names, `from → to` presence sw
 - **WHEN** a window change occurs or an update is coalesced due to Discord's rate limit
 - **THEN** the watcher SHALL log the detected process and UTF-8-safe truncated title at `DEBUG` level, and the engine SHALL log the queued app name, remaining delay, and summary at `DEBUG` level
 
+### Requirement: Control-character sanitization for untrusted log text
+The backend logger SHALL strip all ASCII and Unicode control characters (including ESC `\x1b`, BEL `\x07`, and C1 controls) from log message text before formatting terminal output or emitting `"app-log"` events, preventing terminal escape/OSC injection from untrusted window titles or hook payloads.
+
+#### Scenario: Window title containing ANSI or OSC escape sequences
+- **WHEN** a log record contains `\x1b]52;c;...\x07` or `\x1b[31m` in its message
+- **THEN** `sanitize_log_text` and `truncate_for_log` strip those control sequences while preserving readable text
+- **AND** `format_terminal_line` only emits its own trusted ANSI color sequences when color is enabled
+

@@ -2,8 +2,17 @@
 //! and hands the output to [`super::parsers`].
 
 use super::parsers::{self, CallFailure, WindowInfo};
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
+
+const TRUSTED_BIN_DIRS: &[&str] = &[
+    "/usr/bin",
+    "/bin",
+    "/usr/local/bin",
+    "/run/current-system/sw/bin",
+];
 
 const GNOME_SHELL: &str = "org.gnome.Shell";
 const WINDOW_CALLS_PATH: &str = "/org/gnome/Shell/Extensions/Windows";
@@ -17,17 +26,34 @@ const MUTTER_IDLE_PATH: &str = "/org/gnome/Mutter/IdleMonitor/Core";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BackendUnavailable;
 
-/// Whether `program` exists as a file in one of the `PATH` directories.
-pub fn command_available(program: &str) -> bool {
-    std::env::var_os("PATH")
-        .map(|paths| std::env::split_paths(&paths).any(|dir| dir.join(program).is_file()))
-        .unwrap_or(false)
+/// Resolves `program` exclusively from root-owned, non-group/world-writable
+/// system binary directories. Rejects empty names or path separators.
+pub fn resolve_trusted_command(program: &str) -> Option<PathBuf> {
+    if program.is_empty() || program.contains('/') {
+        return None;
+    }
+    for dir in TRUSTED_BIN_DIRS {
+        let candidate = Path::new(dir).join(program);
+        let Ok(meta) = std::fs::metadata(&candidate) else {
+            continue;
+        };
+        if meta.is_file() && meta.uid() == 0 && (meta.mode() & 0o022) == 0 {
+            return Some(candidate);
+        }
+    }
+    None
 }
 
-/// Runs a command and returns its stdout; a spawn failure or non-zero exit
-/// status means the backend is unavailable.
+/// Whether `program` exists as a root-owned binary in a trusted system directory.
+pub fn command_available(program: &str) -> bool {
+    resolve_trusted_command(program).is_some()
+}
+
+/// Runs a command from a trusted system directory and returns its stdout; a
+/// spawn failure or non-zero exit status means the backend is unavailable.
 fn command_stdout(program: &str, args: &[&str]) -> Result<String, BackendUnavailable> {
-    let output = Command::new(program)
+    let exe = resolve_trusted_command(program).ok_or(BackendUnavailable)?;
+    let output = Command::new(exe)
         .args(args)
         .stdin(Stdio::null())
         .output()
@@ -47,6 +73,7 @@ fn busctl_call(
     method: &str,
     args: &[&str],
 ) -> Result<String, CallFailure> {
+    let exe = resolve_trusted_command("busctl").ok_or(CallFailure::Unavailable)?;
     let mut argv = vec![
         "--user",
         "--json=short",
@@ -57,7 +84,7 @@ fn busctl_call(
         method,
     ];
     argv.extend_from_slice(args);
-    let output = Command::new("busctl")
+    let output = Command::new(exe)
         .args(&argv)
         .stdin(Stdio::null())
         .output()
@@ -306,5 +333,18 @@ impl IdleBackend {
                 .and_then(|out| parsers::parse_xprintidle(&out))
                 .ok_or(BackendUnavailable),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolve_trusted_command_rejects_traversal_and_missing_binaries() {
+        assert!(resolve_trusted_command("").is_none());
+        assert!(resolve_trusted_command("../bin/sh").is_none());
+        assert!(resolve_trusted_command("/usr/bin/sh").is_none());
+        assert!(resolve_trusted_command("nonexistent-better-rpc-tool").is_none());
     }
 }

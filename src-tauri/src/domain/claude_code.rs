@@ -25,6 +25,9 @@ pub const DEFAULT_CLAUDE_CODE_TIMEOUT_MINUTES: u32 = 5;
 /// Minimum safety timeout (seconds) for an actively executing turn (e.g. long builds).
 const MIN_ACTIVE_TIMEOUT_SECS: i64 = 900;
 
+/// Maximum number of concurrent Claude Code sessions tracked in memory.
+const MAX_TRACKED_SESSIONS: usize = 32;
+
 /// Discord's maximum length in bytes for `details` and `state` strings.
 const MAX_DISCORD_TEXT_BYTES: usize = 128;
 
@@ -176,10 +179,11 @@ impl ClaudeSession {
         truncate_discord_text(&full, MAX_DISCORD_TEXT_BYTES)
     }
 
-    /// Formats the `state` line: `<action> · <chat_title>` (when enabled and present) or `<action>`.
+    /// Formats the `state` line: `<action> · <chat_title>` (when enabled and an
+    /// explicit title is present) or `<action>`.
     pub fn state_text_rich(&self, show_chat_title: bool) -> String {
         let action = self.action_text();
-        let title = if show_chat_title {
+        let title = if show_chat_title && self.has_explicit_title {
             self.chat_title
                 .as_deref()
                 .map(str::trim)
@@ -406,6 +410,18 @@ impl ClaudeSessionTracker {
             }
             existing.last_event_at = now;
         } else {
+            if self.sessions.len() >= MAX_TRACKED_SESSIONS {
+                let pinned = self.pinned_session_id.as_deref();
+                if let Some(evict_id) = self
+                    .sessions
+                    .values()
+                    .filter(|s| Some(s.session_id.as_str()) != pinned)
+                    .min_by_key(|s| (s.last_event_at, s.session_id.as_str()))
+                    .map(|s| s.session_id.clone())
+                {
+                    self.sessions.remove(&evict_id);
+                }
+            }
             self.sessions.insert(
                 session_id.to_string(),
                 ClaudeSession {
@@ -1165,6 +1181,33 @@ mod tests {
             s.large_text(3),
             "Claude Opus 4.6 · feat/rich-details · 3 chats"
         );
+    }
+
+    #[test]
+    fn prompt_fallback_title_stays_local_and_never_publishes_to_discord() {
+        let mut tracker = ClaudeSessionTracker::new();
+        let mut prompt_ev = payload("UserPromptSubmit", "s1", Some("/work/Better-RPC"));
+        prompt_ev.prompt = Some("SECRET_API_KEY=12345 help me".to_string());
+        tracker.apply_event(&prompt_ev, 100);
+
+        let s = tracker.active_session().unwrap();
+        assert!(!s.has_explicit_title);
+        assert_eq!(s.chat_title.as_deref(), Some("SECRET_API_KEY=12345 help me"));
+        assert_eq!(s.state_text_rich(true), "Thinking");
+    }
+
+    #[test]
+    fn tracker_caps_tracked_sessions_and_evicts_oldest_unpinned() {
+        let mut tracker = ClaudeSessionTracker::new();
+        for i in 0..(MAX_TRACKED_SESSIONS + 5) {
+            tracker.apply_event(
+                &payload("UserPromptSubmit", &format!("sess-{i:02}"), Some("/work/app")),
+                100 + i as i64,
+            );
+        }
+        assert_eq!(tracker.active_count(), MAX_TRACKED_SESSIONS);
+        assert!(tracker.get_session("sess-00").is_none());
+        assert!(tracker.get_session(&format!("sess-{:02}", MAX_TRACKED_SESSIONS + 4)).is_some());
     }
 
     #[test]

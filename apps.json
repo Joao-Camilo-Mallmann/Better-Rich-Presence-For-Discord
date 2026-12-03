@@ -913,7 +913,7 @@
   },
   {
     "id": "excel_analysis",
-    "name": "Excel (Análise de Dados)",
+    "name": "Excel (Data Analysis)",
     "executables": [
       "excel.exe",
       "excel"

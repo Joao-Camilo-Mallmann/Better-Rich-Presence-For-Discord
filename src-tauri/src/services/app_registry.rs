@@ -96,8 +96,9 @@ pub fn format_app_presence(category: &str, app_name: &str, window_title: &str) -
         "media" if has_subject => format!("Watching / Listening to {}", subject),
         "media" => "Playing media".to_string(),
         "gaming" => "Playing".to_string(),
-        _ if title.is_empty() || title.eq_ignore_ascii_case(app_name) => "Active".to_string(),
-        _ => title.to_string(),
+        "security" | "database" => "Active".to_string(),
+        "data" => "Analyzing data".to_string(),
+        _ => "Active".to_string(),
     }
 }
 
@@ -181,15 +182,23 @@ mod tests {
     }
 
     #[test]
-    fn generic_uses_the_window_title() {
+    fn generic_and_sensitive_categories_never_leak_window_titles() {
         assert_eq!(
             format_app_presence("generic", "my-tool", "Report Q3"),
-            "Report Q3"
+            "Active"
         );
         assert_eq!(format_app_presence("generic", "my-tool", ""), "Active");
         assert_eq!(
-            format_app_presence("database", "DBeaver", "DBeaver"),
+            format_app_presence("database", "DBeaver", "prod_db - postgres@10.0.0.5 - DBeaver"),
             "Active"
+        );
+        assert_eq!(
+            format_app_presence("security", "1Password", "Personal Vault — 1Password"),
+            "Active"
+        );
+        assert_eq!(
+            format_app_presence("data", "Power BI", "Q4 Revenue - Power BI Desktop"),
+            "Analyzing data"
         );
     }
 
