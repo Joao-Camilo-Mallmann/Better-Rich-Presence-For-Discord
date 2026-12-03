@@ -6,7 +6,6 @@
       "code.exe",
       "code"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/visualstudiocode.png"
   },
@@ -17,7 +16,6 @@
       "code - insiders.exe",
       "code-insiders"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/visualstudiocode.png"
   },
@@ -28,7 +26,6 @@
       "antigravity.exe",
       "antigravity"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/antigravity.png"
   },
@@ -39,7 +36,6 @@
       "cursor.exe",
       "cursor"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/cursor.png"
   },
@@ -50,7 +46,6 @@
       "windsurf.exe",
       "windsurf"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/codeium.png"
   },
@@ -63,7 +58,6 @@
       "vscodium.exe",
       "vscodium"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/vscodium.png"
   },
@@ -74,7 +68,6 @@
       "zed.exe",
       "zed"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/zedindustries.png"
   },
@@ -85,7 +78,6 @@
       "nvim.exe",
       "nvim"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/neovim.png"
   },
@@ -97,7 +89,6 @@
       "vim",
       "gvim.exe"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/vim.png"
   },
@@ -108,7 +99,6 @@
       "emacs.exe",
       "emacs"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gnuemacs.png"
   },
@@ -119,7 +109,6 @@
       "devenv.exe",
       "devenv"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/visualstudio.png"
   },
@@ -130,7 +119,6 @@
       "idea64.exe",
       "idea"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/intellijidea.png"
   },
@@ -141,7 +129,6 @@
       "pycharm64.exe",
       "pycharm"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/pycharm.png"
   },
@@ -152,7 +139,6 @@
       "webstorm64.exe",
       "webstorm"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/webstorm.png"
   },
@@ -163,7 +149,6 @@
       "phpstorm64.exe",
       "phpstorm"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/phpstorm.png"
   },
@@ -174,7 +159,6 @@
       "rubymine64.exe",
       "rubymine"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/rubymine.png"
   },
@@ -185,7 +169,6 @@
       "clion64.exe",
       "clion"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/clion.png"
   },
@@ -196,7 +179,6 @@
       "goland64.exe",
       "goland"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/goland.png"
   },
@@ -207,7 +189,6 @@
       "rider64.exe",
       "rider"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/rider.png"
   },
@@ -218,7 +199,6 @@
       "datagrip64.exe",
       "datagrip"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/datagrip.png"
   },
@@ -229,7 +209,6 @@
       "studio64.exe",
       "studio"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/androidstudio.png"
   },
@@ -239,7 +218,6 @@
     "executables": [
       "xcode"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/xcode.png"
   },
@@ -250,7 +228,6 @@
       "sublime_text.exe",
       "sublime_text"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/sublimetext.png"
   },
@@ -261,7 +238,6 @@
       "notepad++.exe",
       "notepad++"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/notepadplusplus.png"
   },
@@ -272,7 +248,6 @@
       "atom.exe",
       "atom"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/atom.png"
   },
@@ -283,7 +258,6 @@
       "eclipse.exe",
       "eclipse"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/eclipseide.png"
   },
@@ -294,7 +268,6 @@
       "netbeans64.exe",
       "netbeans"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/apachenetbeanside.png"
   },
@@ -305,7 +278,6 @@
       "codeblocks.exe",
       "codeblocks"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/codeblocks.png"
   },
@@ -316,7 +288,6 @@
       "rstudio.exe",
       "rstudio"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/rstudio.png"
   },
@@ -327,7 +298,6 @@
       "jupyter-notebook.exe",
       "jupyter"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/jupyter.png"
   },
@@ -338,7 +308,6 @@
       "spyder.exe",
       "spyder"
     ],
-    "client_id": "<removed>",
     "category": "editor",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/spyderide.png"
   },
@@ -349,7 +318,6 @@
       "docker desktop.exe",
       "docker"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/docker.png"
   },
@@ -360,7 +328,6 @@
       "kubectl.exe",
       "kubectl"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/kubernetes.png"
   },
@@ -371,7 +338,6 @@
       "lens.exe",
       "lens"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/lens.png"
   },
@@ -382,7 +348,6 @@
       "rancher desktop.exe",
       "rancher-desktop"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/rancher.png"
   },
@@ -393,7 +358,6 @@
       "vagrant.exe",
       "vagrant"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/vagrant.png"
   },
@@ -404,7 +368,6 @@
       "virtualbox.exe",
       "virtualbox"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/virtualbox.png"
   },
@@ -415,7 +378,6 @@
       "vmware.exe",
       "vmware"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/vmware.png"
   },
@@ -426,7 +388,6 @@
       "wsl.exe",
       "wsl"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/linux.png"
   },
@@ -437,7 +398,6 @@
       "terraform.exe",
       "terraform"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/terraform.png"
   },
@@ -448,7 +408,6 @@
       "ansible.exe",
       "ansible"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/ansible.png"
   },
@@ -459,7 +418,6 @@
       "aws.exe",
       "aws"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/amazonaws.png"
   },
@@ -470,7 +428,6 @@
       "az.exe",
       "az"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftazure.png"
   },
@@ -481,7 +438,6 @@
       "gcloud.exe",
       "gcloud"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlecloud.png"
   },
@@ -492,7 +448,6 @@
       "heroku.exe",
       "heroku"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/heroku.png"
   },
@@ -503,7 +458,6 @@
       "vercel.exe",
       "vercel"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/vercel.png"
   },
@@ -514,7 +468,6 @@
       "netlify.exe",
       "netlify"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/netlify.png"
   },
@@ -525,7 +478,6 @@
       "firebase.exe",
       "firebase"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/firebase.png"
   },
@@ -536,7 +488,6 @@
       "supabase.exe",
       "supabase"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/supabase.png"
   },
@@ -547,7 +498,6 @@
       "jenkins.exe",
       "jenkins"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/jenkins.png"
   },
@@ -558,7 +508,6 @@
       "gitlab-runner.exe",
       "gitlab-runner"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gitlab.png"
   },
@@ -569,7 +518,6 @@
       "circleci.exe",
       "circleci"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/circleci.png"
   },
@@ -580,7 +528,6 @@
       "githubdesktop.exe",
       "githubdesktop"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/github.png"
   },
@@ -591,7 +538,6 @@
       "gitkraken.exe",
       "gitkraken"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gitkraken.png"
   },
@@ -602,7 +548,6 @@
       "sourcetree.exe",
       "sourcetree"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/sourcetree.png"
   },
@@ -613,7 +558,6 @@
       "git.exe",
       "git"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/git.png"
   },
@@ -624,7 +568,6 @@
       "gitextensions.exe",
       "gitextensions"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gitextensions.png"
   },
@@ -635,7 +578,6 @@
       "tortoisegitproc.exe",
       "tortoisegitproc"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/tortoisegit.png"
   },
@@ -646,7 +588,6 @@
       "fork.exe",
       "fork"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/git.png"
   },
@@ -657,7 +598,6 @@
       "postman.exe",
       "postman"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/postman.png"
   },
@@ -668,7 +608,6 @@
       "insomnia.exe",
       "insomnia"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/insomnia.png"
   },
@@ -679,7 +618,6 @@
       "bruno.exe",
       "bruno"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/bruno.png"
   },
@@ -690,7 +628,6 @@
       "hoppscotch.exe",
       "hoppscotch"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/hoppscotch.png"
   },
@@ -701,7 +638,6 @@
       "swagger.exe",
       "swagger"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/swagger.png"
   },
@@ -712,7 +648,6 @@
       "windowsterminal.exe",
       "windowsterminal"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/windowsterminal.png"
   },
@@ -723,7 +658,6 @@
       "iterm2",
       "iterm"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/iterm2.png"
   },
@@ -734,7 +668,6 @@
       "hyper.exe",
       "hyper"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/hyper.png"
   },
@@ -745,7 +678,6 @@
       "alacritty.exe",
       "alacritty"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/alacritty.png"
   },
@@ -756,7 +688,6 @@
       "warp.exe",
       "warp"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/warp.png"
   },
@@ -768,7 +699,6 @@
       "pwsh.exe",
       "pwsh"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/powershell.png"
   },
@@ -779,7 +709,6 @@
       "cmder.exe",
       "cmder"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/windowsterminal.png"
   },
@@ -790,7 +719,6 @@
       "tabby.exe",
       "tabby"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/tabby.png"
   },
@@ -801,7 +729,6 @@
       "node.exe",
       "node"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/nodedotjs.png"
   },
@@ -813,7 +740,6 @@
       "python3",
       "python"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/python.png"
   },
@@ -824,7 +750,6 @@
       "anaconda-navigator.exe",
       "anaconda-navigator"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/anaconda.png"
   },
@@ -835,7 +760,6 @@
       "dockerd.exe",
       "dockerd"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/docker.png"
   },
@@ -846,7 +770,6 @@
       "mysqlworkbench.exe",
       "mysql-workbench"
     ],
-    "client_id": "<removed>",
     "category": "database",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/mysql.png"
   },
@@ -857,7 +780,6 @@
       "pgadmin4.exe",
       "pgadmin4"
     ],
-    "client_id": "<removed>",
     "category": "database",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/postgresql.png"
   },
@@ -868,7 +790,6 @@
       "dbeaver.exe",
       "dbeaver"
     ],
-    "client_id": "<removed>",
     "category": "database",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/dbeaver.png"
   },
@@ -879,7 +800,6 @@
       "mongodbcompass.exe",
       "mongodb-compass"
     ],
-    "client_id": "<removed>",
     "category": "database",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/mongodb.png"
   },
@@ -890,7 +810,6 @@
       "redisinsight.exe",
       "redisinsight"
     ],
-    "client_id": "<removed>",
     "category": "database",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/redis.png"
   },
@@ -901,7 +820,6 @@
       "navicat.exe",
       "navicat"
     ],
-    "client_id": "<removed>",
     "category": "database"
   },
   {
@@ -911,7 +829,6 @@
       "beekeeper-studio.exe",
       "beekeeper-studio"
     ],
-    "client_id": "<removed>",
     "category": "database",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/beekeeperstudio.png"
   },
@@ -922,7 +839,6 @@
       "tableplus.exe",
       "tableplus"
     ],
-    "client_id": "<removed>",
     "category": "database"
   },
   {
@@ -932,7 +848,6 @@
       "db browser for sqlite.exe",
       "sqlitebrowser"
     ],
-    "client_id": "<removed>",
     "category": "database",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/sqlite.png"
   },
@@ -943,7 +858,6 @@
       "supabase-studio.exe",
       "supabase-studio"
     ],
-    "client_id": "<removed>",
     "category": "database",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/supabase.png"
   },
@@ -954,7 +868,6 @@
       "pbidesktop.exe",
       "pbidesktop"
     ],
-    "client_id": "<removed>",
     "category": "data",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/powerbi.png"
   },
@@ -965,7 +878,6 @@
       "tableau.exe",
       "tableau"
     ],
-    "client_id": "<removed>",
     "category": "data",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/tableau.png"
   },
@@ -976,7 +888,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "data",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/looker.png"
   },
@@ -987,7 +898,6 @@
       "metabase.exe",
       "metabase"
     ],
-    "client_id": "<removed>",
     "category": "data",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/metabase.png"
   },
@@ -998,7 +908,6 @@
       "grafana.exe",
       "grafana"
     ],
-    "client_id": "<removed>",
     "category": "data",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/grafana.png"
   },
@@ -1009,7 +918,6 @@
       "excel.exe",
       "excel"
     ],
-    "client_id": "<removed>",
     "category": "data",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftexcel.png"
   },
@@ -1020,7 +928,6 @@
       "winword.exe",
       "winword"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftword.png"
   },
@@ -1031,7 +938,6 @@
       "excel.exe",
       "excel"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftexcel.png"
   },
@@ -1042,7 +948,6 @@
       "powerpnt.exe",
       "powerpnt"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftpowerpoint.png"
   },
@@ -1053,7 +958,6 @@
       "outlook.exe",
       "outlook"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftoutlook.png"
   },
@@ -1064,7 +968,6 @@
       "onenote.exe",
       "onenote"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftonenote.png"
   },
@@ -1075,7 +978,6 @@
       "msaccess.exe",
       "msaccess"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftaccess.png"
   },
@@ -1086,7 +988,6 @@
       "mspub.exe",
       "mspub"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftoffice.png"
   },
@@ -1097,7 +998,6 @@
       "office.exe",
       "office"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftoffice.png"
   },
@@ -1108,7 +1008,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googledocs.png"
   },
@@ -1119,7 +1018,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlesheets.png"
   },
@@ -1130,7 +1028,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googleslides.png"
   },
@@ -1141,7 +1038,6 @@
       "googledrivefs.exe",
       "googledrivefs"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googledrive.png"
   },
@@ -1152,7 +1048,6 @@
       "onedrive.exe",
       "onedrive"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftonedrive.png"
   },
@@ -1163,7 +1058,6 @@
       "dropbox.exe",
       "dropbox"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/dropbox.png"
   },
@@ -1174,7 +1068,6 @@
       "box.exe",
       "box"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/box.png"
   },
@@ -1185,7 +1078,6 @@
       "swriter.exe",
       "soffice"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/libreofficewriter.png"
   },
@@ -1196,7 +1088,6 @@
       "scalc.exe",
       "soffice"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/libreofficecalc.png"
   },
@@ -1207,7 +1098,6 @@
       "simpress.exe",
       "soffice"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/libreofficeimpress.png"
   },
@@ -1218,7 +1108,6 @@
       "wps.exe",
       "wps"
     ],
-    "client_id": "<removed>",
     "category": "productivity"
   },
   {
@@ -1228,7 +1117,6 @@
       "soffice.exe",
       "soffice"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/apacheopenoffice.png"
   },
@@ -1239,7 +1127,6 @@
       "notion.exe",
       "notion"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/notion.png"
   },
@@ -1250,7 +1137,6 @@
       "obsidian.exe",
       "obsidian"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/obsidian.png"
   },
@@ -1261,7 +1147,6 @@
       "evernote.exe",
       "evernote"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/evernote.png"
   },
@@ -1272,7 +1157,6 @@
       "onenoteim.exe",
       "onenoteim"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftonenote.png"
   },
@@ -1283,7 +1167,6 @@
       "confluence.exe",
       "confluence"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/confluence.png"
   },
@@ -1294,7 +1177,6 @@
       "logseq.exe",
       "logseq"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/logseq.png"
   },
@@ -1305,7 +1187,6 @@
       "joplin.exe",
       "joplin"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/joplin.png"
   },
@@ -1316,7 +1197,6 @@
       "simplenote.exe",
       "simplenote"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/simplenote.png"
   },
@@ -1327,7 +1207,6 @@
       "standard notes.exe",
       "standard-notes"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/standardnotes.png"
   },
@@ -1338,7 +1217,6 @@
       "anytype.exe",
       "anytype"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/anytype.png"
   },
@@ -1349,7 +1227,6 @@
       "craft.exe",
       "craft"
     ],
-    "client_id": "<removed>",
     "category": "productivity"
   },
   {
@@ -1359,7 +1236,6 @@
       "bear.exe",
       "bear"
     ],
-    "client_id": "<removed>",
     "category": "productivity"
   },
   {
@@ -1369,7 +1245,6 @@
       "typora.exe",
       "typora"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/typora.png"
   },
@@ -1380,7 +1255,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/readme.png"
   },
@@ -1391,7 +1265,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gitbook.png"
   },
@@ -1402,7 +1275,6 @@
       "jira.exe",
       "jira"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/jira.png"
   },
@@ -1413,7 +1285,6 @@
       "trello.exe",
       "trello"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/trello.png"
   },
@@ -1424,7 +1295,6 @@
       "asana.exe",
       "asana"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/asana.png"
   },
@@ -1435,7 +1305,6 @@
       "clickup.exe",
       "clickup"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/clickup.png"
   },
@@ -1446,7 +1315,6 @@
       "monday.exe",
       "monday"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/monday.png"
   },
@@ -1457,7 +1325,6 @@
       "linear.exe",
       "linear"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/linear.png"
   },
@@ -1468,7 +1335,6 @@
       "basecamp3.exe",
       "basecamp3"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/basecamp.png"
   },
@@ -1479,7 +1345,6 @@
       "todoist.exe",
       "todoist"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/todoist.png"
   },
@@ -1490,7 +1355,6 @@
       "ticktick.exe",
       "ticktick"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/ticktick.png"
   },
@@ -1501,7 +1365,6 @@
       "wrike.exe",
       "wrike"
     ],
-    "client_id": "<removed>",
     "category": "productivity"
   },
   {
@@ -1511,7 +1374,6 @@
       "smartsheet.exe",
       "smartsheet"
     ],
-    "client_id": "<removed>",
     "category": "productivity"
   },
   {
@@ -1521,7 +1383,6 @@
       "airtable.exe",
       "airtable"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/airtable.png"
   },
@@ -1532,7 +1393,6 @@
       "miro.exe",
       "miro"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/miro.png"
   },
@@ -1543,7 +1403,6 @@
       "mural.exe",
       "mural"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/mural.png"
   },
@@ -1554,7 +1413,6 @@
       "coda.exe",
       "coda"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/coda.png"
   },
@@ -1565,7 +1423,6 @@
       "slack.exe",
       "slack"
     ],
-    "client_id": "<removed>",
     "category": "communication",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/slack.png"
   },
@@ -1577,7 +1434,6 @@
       "ms-teams.exe",
       "teams"
     ],
-    "client_id": "<removed>",
     "category": "communication",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftteams.png"
   },
@@ -1588,7 +1444,6 @@
       "zoom.exe",
       "zoom"
     ],
-    "client_id": "<removed>",
     "category": "communication",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/zoom.png"
   },
@@ -1599,7 +1454,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "communication",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlemeet.png"
   },
@@ -1610,7 +1464,6 @@
       "discord.exe",
       "discord"
     ],
-    "client_id": "<removed>",
     "category": "communication",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/discord.png"
   },
@@ -1621,7 +1474,6 @@
       "skype.exe",
       "skype"
     ],
-    "client_id": "<removed>",
     "category": "communication",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/skype.png"
   },
@@ -1632,7 +1484,6 @@
       "webex.exe",
       "webex"
     ],
-    "client_id": "<removed>",
     "category": "communication",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/webex.png"
   },
@@ -1643,7 +1494,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "communication",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gmail.png"
   },
@@ -1654,7 +1504,6 @@
       "figma.exe",
       "figma"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/figma.png"
   },
@@ -1665,7 +1514,6 @@
       "figma.exe",
       "figma"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/figma.png"
   },
@@ -1676,7 +1524,6 @@
       "sketch.exe",
       "sketch"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/sketch.png"
   },
@@ -1687,7 +1534,6 @@
       "xd.exe",
       "xd"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobexd.png"
   },
@@ -1698,7 +1544,6 @@
       "photoshop.exe",
       "photoshop"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobephotoshop.png"
   },
@@ -1709,7 +1554,6 @@
       "illustrator.exe",
       "illustrator"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobeillustrator.png"
   },
@@ -1720,7 +1564,6 @@
       "indesign.exe",
       "indesign"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobeindesign.png"
   },
@@ -1731,7 +1574,6 @@
       "lightroom.exe",
       "lightroom"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobelightroom.png"
   },
@@ -1742,7 +1584,6 @@
       "acrobat.exe",
       "acrobat"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobeacrobatreader.png"
   },
@@ -1753,7 +1594,6 @@
       "affinity designer.exe",
       "affinity-designer"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/affinitydesigner.png"
   },
@@ -1764,7 +1604,6 @@
       "affinity photo.exe",
       "affinity-photo"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/affinityphoto.png"
   },
@@ -1775,7 +1614,6 @@
       "affinity publisher.exe",
       "affinity-publisher"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/affinitypublisher.png"
   },
@@ -1786,7 +1624,6 @@
       "canva.exe",
       "canva"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/canva.png"
   },
@@ -1797,7 +1634,6 @@
       "gimp.exe",
       "gimp"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gimp.png"
   },
@@ -1808,7 +1644,6 @@
       "inkscape.exe",
       "inkscape"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/inkscape.png"
   },
@@ -1819,7 +1654,6 @@
       "krita.exe",
       "krita"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/krita.png"
   },
@@ -1830,7 +1664,6 @@
       "blender.exe",
       "blender"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/blender.png"
   },
@@ -1841,7 +1674,6 @@
       "zeplin.exe",
       "zeplin"
     ],
-    "client_id": "<removed>",
     "category": "design"
   },
   {
@@ -1851,7 +1683,6 @@
       "framer.exe",
       "framer"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/framer.png"
   },
@@ -1862,7 +1693,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/penpot.png"
   },
@@ -1873,7 +1703,6 @@
       "premiere.exe",
       "premiere"
     ],
-    "client_id": "<removed>",
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobepremierepro.png"
   },
@@ -1884,7 +1713,6 @@
       "afterfx.exe",
       "afterfx"
     ],
-    "client_id": "<removed>",
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobeaftereffects.png"
   },
@@ -1895,7 +1723,6 @@
       "resolve.exe",
       "resolve"
     ],
-    "client_id": "<removed>",
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/davinciresolve.png"
   },
@@ -1906,7 +1733,6 @@
       "final cut pro.exe",
       "finalcutpro"
     ],
-    "client_id": "<removed>",
     "category": "media"
   },
   {
@@ -1916,7 +1742,6 @@
       "audition.exe",
       "audition"
     ],
-    "client_id": "<removed>",
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobeaudition.png"
   },
@@ -1928,7 +1753,6 @@
       "obs32.exe",
       "obs"
     ],
-    "client_id": "<removed>",
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/obsstudio.png"
   },
@@ -1939,7 +1763,6 @@
       "audacity.exe",
       "audacity"
     ],
-    "client_id": "<removed>",
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/audacity.png"
   },
@@ -1950,7 +1773,6 @@
       "handbrake.exe",
       "handbrake"
     ],
-    "client_id": "<removed>",
     "category": "media"
   },
   {
@@ -1960,7 +1782,6 @@
       "vlc.exe",
       "vlc"
     ],
-    "client_id": "<removed>",
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/vlcmediaplayer.png"
   },
@@ -1971,7 +1792,6 @@
       "ableton live.exe",
       "ableton"
     ],
-    "client_id": "<removed>",
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/abletonlive.png"
   },
@@ -1982,7 +1802,6 @@
       "fl64.exe",
       "fl"
     ],
-    "client_id": "<removed>",
     "category": "media"
   },
   {
@@ -1992,7 +1811,6 @@
       "logic pro.exe",
       "logicpro"
     ],
-    "client_id": "<removed>",
     "category": "media"
   },
   {
@@ -2002,7 +1820,6 @@
       "streamlabs obs.exe",
       "streamlabs"
     ],
-    "client_id": "<removed>",
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/streamlabs.png"
   },
@@ -2013,7 +1830,6 @@
       "powerdirector.exe",
       "powerdirector"
     ],
-    "client_id": "<removed>",
     "category": "media"
   },
   {
@@ -2023,7 +1839,6 @@
       "shotcut.exe",
       "shotcut"
     ],
-    "client_id": "<removed>",
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/shotcut.png"
   },
@@ -2034,7 +1849,6 @@
       "kdenlive.exe",
       "kdenlive"
     ],
-    "client_id": "<removed>",
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/kdenlive.png"
   },
@@ -2045,7 +1859,6 @@
       "acad.exe",
       "acad"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/autocad.png"
   },
@@ -2056,7 +1869,6 @@
       "sketchup.exe",
       "sketchup"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/sketchup.png"
   },
@@ -2067,7 +1879,6 @@
       "sldworks.exe",
       "sldworks"
     ],
-    "client_id": "<removed>",
     "category": "design"
   },
   {
@@ -2077,7 +1888,6 @@
       "fusion360.exe",
       "fusion360"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/fusion360.png"
   },
@@ -2088,7 +1898,6 @@
       "cinema 4d.exe",
       "cinema4d"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/cinema4d.png"
   },
@@ -2099,7 +1908,6 @@
       "unrealeditor.exe",
       "unrealeditor"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/unrealengine.png"
   },
@@ -2110,7 +1918,6 @@
       "unity.exe",
       "unity"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/unity.png"
   },
@@ -2125,7 +1932,6 @@
       "google-chrome-beta",
       "google-chrome-unstable"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlechrome.png"
   },
@@ -2138,7 +1944,6 @@
       "chromium-browser",
       "ungoogled-chromium"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/chromium.png"
   },
@@ -2150,7 +1955,6 @@
       "helium",
       "helium-browser"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/helium.png"
   },
@@ -2165,7 +1969,6 @@
       "firefox-nightly",
       "firefox-bin"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/firefox.png"
   },
@@ -2177,7 +1980,6 @@
       "librewolf",
       "librewolf-bin"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/librewolf.png"
   },
@@ -2189,7 +1991,6 @@
       "torbrowser",
       "tor-browser"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/torbrowser.png"
   },
@@ -2205,7 +2006,6 @@
       "microsoft-edge-beta",
       "microsoft-edge-dev"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftedge.png"
   },
@@ -2220,7 +2020,6 @@
       "brave-browser-beta",
       "brave-browser-nightly"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/brave.png"
   },
@@ -2234,7 +2033,6 @@
       "opera-beta",
       "opera-developer"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/opera.png"
   },
@@ -2246,7 +2044,6 @@
       "operagx",
       "opera-gx"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/operagx.png"
   },
@@ -2257,7 +2054,6 @@
       "arc.exe",
       "arc"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/arc.png"
   },
@@ -2271,7 +2067,6 @@
       "vivaldi-snapshot",
       "vivaldi-bin"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/vivaldi.png"
   },
@@ -2286,7 +2081,6 @@
       "zen-alpha",
       "zen-twilight"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/zenbrowser.png"
   },
@@ -2296,7 +2090,6 @@
     "executables": [
       "safari"
     ],
-    "client_id": "<removed>",
     "category": "browser",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/safari.png"
   },
@@ -2307,7 +2100,6 @@
       "1password.exe",
       "1password"
     ],
-    "client_id": "<removed>",
     "category": "security",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/1password.png"
   },
@@ -2318,7 +2110,6 @@
       "bitwarden.exe",
       "bitwarden"
     ],
-    "client_id": "<removed>",
     "category": "security",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/bitwarden.png"
   },
@@ -2329,7 +2120,6 @@
       "lastpass.exe",
       "lastpass"
     ],
-    "client_id": "<removed>",
     "category": "security",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/lastpass.png"
   },
@@ -2340,7 +2130,6 @@
       "nordvpn.exe",
       "nordvpn"
     ],
-    "client_id": "<removed>",
     "category": "security",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/nordvpn.png"
   },
@@ -2351,7 +2140,6 @@
       "expressvpn.exe",
       "expressvpn"
     ],
-    "client_id": "<removed>",
     "category": "security",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/expressvpn.png"
   },
@@ -2362,7 +2150,6 @@
       "wireshark.exe",
       "wireshark"
     ],
-    "client_id": "<removed>",
     "category": "security",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/wireshark.png"
   },
@@ -2373,7 +2160,6 @@
       "mbam.exe",
       "mbam"
     ],
-    "client_id": "<removed>",
     "category": "security",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/malwarebytes.png"
   },
@@ -2384,7 +2170,6 @@
       "openvpn-gui.exe",
       "openvpn"
     ],
-    "client_id": "<removed>",
     "category": "security",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/openvpn.png"
   },
@@ -2395,7 +2180,6 @@
       "putty.exe",
       "putty"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/putty.png"
   },
@@ -2406,7 +2190,6 @@
       "winscp.exe",
       "winscp"
     ],
-    "client_id": "<removed>",
     "category": "developer"
   },
   {
@@ -2416,7 +2199,6 @@
       "filezilla.exe",
       "filezilla"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/filezilla.png"
   },
@@ -2427,7 +2209,6 @@
       "teamviewer.exe",
       "teamviewer"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/teamviewer.png"
   },
@@ -2438,7 +2219,6 @@
       "anydesk.exe",
       "anydesk"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/anydesk.png"
   },
@@ -2449,7 +2229,6 @@
       "thunderbird.exe",
       "thunderbird"
     ],
-    "client_id": "<removed>",
     "category": "communication",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/thunderbird.png"
   },
@@ -2460,7 +2239,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlecalendar.png"
   },
@@ -2471,7 +2249,6 @@
       "proton mail.exe",
       "protonmail"
     ],
-    "client_id": "<removed>",
     "category": "communication",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/protonmail.png"
   },
@@ -2482,7 +2259,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/amazonaws.png"
   },
@@ -2493,7 +2269,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftazure.png"
   },
@@ -2504,7 +2279,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlecloud.png"
   },
@@ -2515,7 +2289,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/digitalocean.png"
   },
@@ -2526,7 +2299,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/cloudflare.png"
   },
@@ -2537,7 +2309,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/vercel.png"
   },
@@ -2548,7 +2319,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/netlify.png"
   },
@@ -2559,7 +2329,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/render.png"
   },
@@ -2570,7 +2339,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/railway.png"
   },
@@ -2581,7 +2349,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/react.png"
   },
@@ -2592,7 +2359,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/vuedotjs.png"
   },
@@ -2603,7 +2369,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/angular.png"
   },
@@ -2614,7 +2379,6 @@
       "node.exe",
       "node"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/nextdotjs.png"
   },
@@ -2625,7 +2389,6 @@
       "node.exe",
       "node"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/nuxtdotjs.png"
   },
@@ -2636,7 +2399,6 @@
       "acrord32.exe",
       "acrobat"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobeacrobatreader.png"
   },
@@ -2647,7 +2409,6 @@
       "foxitreader.exe",
       "foxitreader"
     ],
-    "client_id": "<removed>",
     "category": "productivity"
   },
   {
@@ -2657,7 +2418,6 @@
       "notion calendar.exe",
       "notion-calendar"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/notion.png"
   },
@@ -2668,7 +2428,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/calendly.png"
   },
@@ -2679,7 +2438,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/zapier.png"
   },
@@ -2690,7 +2448,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/ifttt.png"
   },
@@ -2701,7 +2458,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/make.png"
   },
@@ -2712,7 +2468,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/n8n.png"
   },
@@ -2723,7 +2478,6 @@
       "greenshot.exe",
       "greenshot"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/sharex.png"
   },
@@ -2734,7 +2488,6 @@
       "sharex.exe",
       "sharex"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/sharex.png"
   },
@@ -2745,7 +2498,6 @@
       "snagiteditor.exe",
       "snagiteditor"
     ],
-    "client_id": "<removed>",
     "category": "productivity"
   },
   {
@@ -2755,7 +2507,6 @@
       "loom.exe",
       "loom"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/loom.png"
   },
@@ -2766,7 +2517,6 @@
       "camtasia.exe",
       "camtasia"
     ],
-    "client_id": "<removed>",
     "category": "productivity"
   },
   {
@@ -2776,7 +2526,6 @@
       "quickbooks.exe",
       "quickbooks"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/quickbooks.png"
   },
@@ -2787,7 +2536,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/xero.png"
   },
@@ -2798,7 +2546,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/stripe.png"
   },
@@ -2809,7 +2556,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/paypal.png"
   },
@@ -2820,7 +2566,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/hubspot.png"
   },
@@ -2831,7 +2576,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/salesforce.png"
   },
@@ -2842,7 +2586,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/mailchimp.png"
   },
@@ -2853,7 +2596,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googleanalytics.png"
   },
@@ -2864,7 +2606,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googleads.png"
   },
@@ -2875,7 +2616,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/semrush.png"
   },
@@ -2886,7 +2626,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/ahrefs.png"
   },
@@ -2897,7 +2636,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/browserstack.png"
   },
@@ -2908,7 +2646,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/bitrise.png"
   },
@@ -2919,7 +2656,6 @@
       "node.exe",
       "node"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/expo.png"
   },
@@ -2930,7 +2666,6 @@
       "flutter.exe",
       "flutter"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/flutter.png"
   },
@@ -2941,7 +2676,6 @@
       "node.exe",
       "node"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/react.png"
   },
@@ -2952,7 +2686,6 @@
       "backblaze.exe",
       "backblaze"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/backblaze.png"
   },
@@ -2963,7 +2696,6 @@
       "veeam.exe",
       "veeam"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/veeam.png"
   },
@@ -2974,7 +2706,6 @@
       "megasync.exe",
       "megasync"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/mega.png"
   },
@@ -2985,7 +2716,6 @@
       "pcloud.exe",
       "pcloud"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/pcloud.png"
   },
@@ -2996,7 +2726,6 @@
       "fontbase.exe",
       "fontbase"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/fontbase.png"
   },
@@ -3007,7 +2736,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlefonts.png"
   },
@@ -3018,7 +2746,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/shopify.png"
   },
@@ -3029,7 +2756,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/woocommerce.png"
   },
@@ -3040,7 +2766,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/wordpress.png"
   },
@@ -3051,7 +2776,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/wix.png"
   },
@@ -3062,7 +2786,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/webflow.png"
   },
@@ -3073,7 +2796,6 @@
       "chatgpt.exe",
       "chatgpt"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/openai.png"
   },
@@ -3084,7 +2806,6 @@
       "claude.exe",
       "claude"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/claude.png"
   },
@@ -3095,7 +2816,6 @@
       "claude-code.exe",
       "claude-code"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/claude.png"
   },
@@ -3106,7 +2826,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/githubcopilot.png"
   },
@@ -3117,7 +2836,6 @@
       "perplexity.exe",
       "perplexity"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/perplexity.png"
   },
@@ -3128,7 +2846,6 @@
       "discord.exe",
       "discord"
     ],
-    "client_id": "<removed>",
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/midjourney.png"
   },
@@ -3139,7 +2856,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/huggingface.png"
   },
@@ -3150,7 +2866,6 @@
       "cutepdfwriter.exe",
       "cutepdfwriter"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobeacrobatreader.png"
   },
@@ -3161,7 +2876,6 @@
       "pdf24.exe",
       "pdf24"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobeacrobatreader.png"
   },
@@ -3172,7 +2886,6 @@
       "chrome.exe",
       "chrome"
     ],
-    "client_id": "<removed>",
     "category": "productivity"
   },
   {
@@ -3182,7 +2895,6 @@
       "winrar.exe",
       "winrar"
     ],
-    "client_id": "<removed>",
     "category": "productivity"
   },
   {
@@ -3192,7 +2904,6 @@
       "7zfm.exe",
       "7z"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/7zip.png"
   },
@@ -3203,7 +2914,6 @@
       "totalcmd64.exe",
       "totalcmd"
     ],
-    "client_id": "<removed>",
     "category": "productivity"
   },
   {
@@ -3213,7 +2923,6 @@
       "ccleaner64.exe",
       "ccleaner"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/ccleaner.png"
   },
@@ -3224,7 +2933,6 @@
       "everything.exe",
       "everything"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/files.png"
   },
@@ -3235,7 +2943,6 @@
       "revouninstaller.exe",
       "revouninstaller"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/windows.png"
   },
@@ -3256,7 +2963,6 @@
       "wondershare filmora 13.exe",
       "wondershare filmora 14.exe"
     ],
-    "client_id": "<removed>",
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/wondersharefilmora.png"
   }

@@ -12,6 +12,7 @@ The app updates itself with the [Tauri updater](https://v2.tauri.app/plugin/upda
 3. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add:
    - `TAURI_SIGNING_PRIVATE_KEY`: the content of `~/.tauri/better-rich-presence.key`.
    - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password.
+   - `DISCORD_CLIENT_ID`: the Application ID of the Better Rich Presence Discord application. It is baked into the release binaries and must never be committed. The release workflow fails when it is missing.
 4. Back up the private key and its password outside this computer. **Without them, installed copies can never be updated again.** Never commit the private key.
 
 ## Publish a version
@@ -63,4 +64,4 @@ Per platform:
 
 ## Build without the key
 
-`bun run tauri build` needs no key. Update signatures are only produced with `--config src-tauri/tauri.release.conf.json`, which the release workflow passes.
+`bun run tauri build` needs no key. It needs `DISCORD_CLIENT_ID` only for the build to connect to Discord. Update signatures are only produced with `--config src-tauri/tauri.release.conf.json`, which the release workflow passes.

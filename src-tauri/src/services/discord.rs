@@ -23,7 +23,7 @@
 //! before starting a replacement on a lost connection, on a Client ID switch, or
 //! on a 60-second safety-net interval while disconnected.
 
-use crate::models::types::{EngineCommand, PresenceData, DEFAULT_CLIENT_ID};
+use crate::models::types::{has_client_id, EngineCommand, PresenceData, DEFAULT_CLIENT_ID};
 use discord_presence::models::rich_presence::DisplayType;
 use log::{debug, error, info, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -345,6 +345,19 @@ impl DiscordManager {
         shared: Arc<ConnectionState>,
         app_handle: tauri::AppHandle,
     ) {
+        if !has_client_id() {
+            error!(
+                "No Discord Application ID configured: rebuild with DISCORD_CLIENT_ID set to connect to Discord"
+            );
+            // Keep the channel open so senders never fail; ignore every command.
+            for cmd in rx {
+                if matches!(cmd, EngineCommand::Disconnect) {
+                    break;
+                }
+            }
+            return;
+        }
+
         let mut current_client_id = DISCORD_APP_ID;
         let mut outage = OutageClock::default();
 

@@ -3,6 +3,17 @@
 - **Language Policy**: Always communicate, reply, and interact in English, even when the user writes in another language.
 - **Documentation & Code**: Everything that lands in the repository is English only: identifiers, code comments, log messages, user-facing strings (UI, tray menu, Discord presence text), commit messages, OpenSpec artifacts, and markdown documentation (.md). When touching code that still has non-English text, translate it.
 
+## Security and Privacy (Top Priority)
+
+Security is of the utmost importance in this project and overrides convenience and speed. Nothing insecure, and nothing private to any developer, contributor, or maintainer, may land in the repository, its history, CI logs, issues, pull requests, or published artifacts.
+
+- **No credentials in the repository.** Never commit or paste API keys, tokens, signing keys, passwords, Discord Application IDs or other developer credentials (as defined by the provider's terms), `.env` files, or certificates. Not in code, config, `apps.json`, tests, docs, examples, screenshots, or OpenSpec artifacts. Use placeholders (`<your application id>`) in docs.
+- **Secrets come from the environment.** Builds read secrets from environment variables; CI reads them from GitHub Actions secrets. Never print a secret's value in logs, build output, panics, or error messages.
+- **No personal data.** Never commit personal emails, real names beyond the license and author fields, local paths with usernames, machine names, IPs, Discord usernames or friend lists, chat content, or raw screen recordings. Captured samples used in tests must be scrubbed.
+- **Check before every commit.** Review the full diff for credentials and personal data (`git diff --cached`, and `git grep` for long numeric IDs and key-like strings). If a secret was ever committed, treat it as leaked: remove it, rotate or replace it where possible, and tell the maintainer; removing it from history is the maintainer's decision.
+- **Least privilege.** New dependencies, network requests, permissions, and Tauri capabilities need a stated reason. Prefer read-only scopes and pinned versions (GitHub Actions pinned by commit SHA).
+- **When in doubt, stop and ask** the maintainer instead of guessing.
+
 ## Rust Backend Architecture (Clean Architecture)
 
 `src-tauri/src/` follows Clean Architecture. Dependencies point inward only: `interface` → `application` → `domain`, and `infrastructure` → `application`/`domain`.
@@ -53,7 +64,7 @@ Here are the key reference documents for this project:
 - [DESIGN.md](../docs/DESIGN.md): Defines the visual design system tokens (colors, typography, spacing, etc.) using a Neo-Brutalist Arcade theme inspired by Discord's gaming-native palette.
 - [SettingRichPresence.md](../docs/SettingRichPresence.md): **IMPORTANT** Contains instructions and reference documentation on how to set up and update Discord Rich Presence within the application.
 - [Icons.md](../docs/Icons.md): Explains the single-source icon architecture — how `icon_url` in `apps.json` is rendered by the React UI and sent to Discord by the Rust engine — and how icons are generated from theSVG through `scripts/icon-sources.json` (`npm run assets:generate`).
-- [Releasing.md](../docs/Releasing.md): Signing key, release workflow, and in-app updates. The version lives in `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`, must be the same in all three, and must match the release tag (`node scripts/check-release.mjs`). Never commit the private key. To release, follow the `release-tauri-app` skill (`.claude/skills/release-tauri-app/SKILL.md`): every release adds a `CHANGELOG.md` section covering every feature and fix since the last tag and a newly designed banner in `docs/banners/` (`node scripts/render-banner.mjs`, `node scripts/release-notes.mjs`).
+- [Releasing.md](../docs/Releasing.md): Signing key, release workflow, and in-app updates. The version lives in `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`, must be the same in all three, and must match the release tag (`node scripts/check-release.mjs`). Never commit the private key. The Discord Application ID is a developer credential under Discord's Developer Terms and is never committed (not in code, `apps.json`, docs, or examples): builds read it from the `DISCORD_CLIENT_ID` environment variable (`src-tauri/build.rs`), and releases get it from the repository secret of the same name. To release, follow the `release-tauri-app` skill (`.claude/skills/release-tauri-app/SKILL.md`): every release adds a `CHANGELOG.md` section covering every feature and fix since the last tag and a newly designed banner in `docs/banners/` (`node scripts/render-banner.mjs`, `node scripts/release-notes.mjs`).
 - [README.md](../README.md): The only README, in English. Do not add language-suffixed copies (`README.en.md`, `README.pt.md`).
 - [CONTRIBUTING.md](../CONTRIBUTING.md): Contributor guide (build, add an app to `apps.json`, add an icon, checks, OpenSpec workflow). Keep it in sync when those workflows change.
 - [LICENSE](../LICENSE): MIT License (copyright João Camilo Mallmann). Contributions are accepted under it; logos in `public/assets/icons/` stay trademarks of their owners.

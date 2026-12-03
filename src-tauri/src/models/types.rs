@@ -7,8 +7,38 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The default Discord Application ID for Better Rich Presence.
-pub const DEFAULT_CLIENT_ID: u64 = <removed>;
+/// The shared Discord Application ID, set at build time from the
+/// `DISCORD_CLIENT_ID` environment variable (see `build.rs`). `0` means the
+/// build has no ID and the app does not connect to Discord.
+pub const DEFAULT_CLIENT_ID: u64 = parse_client_id(env!("BRP_DISCORD_CLIENT_ID"));
+
+/// Parses a decimal Application ID at compile time. `build.rs` has already
+/// validated the value; anything else yields `0`.
+const fn parse_client_id(raw: &str) -> u64 {
+    let bytes = raw.as_bytes();
+    let mut value: u64 = 0;
+    let mut i = 0;
+    while i < bytes.len() {
+        let digit = bytes[i];
+        if digit < b'0' || digit > b'9' {
+            return 0;
+        }
+        value = match value.checked_mul(10) {
+            Some(v) => match v.checked_add((digit - b'0') as u64) {
+                Some(v) => v,
+                None => return 0,
+            },
+            None => return 0,
+        };
+        i += 1;
+    }
+    value
+}
+
+/// Whether this build has a Discord Application ID to connect with.
+pub const fn has_client_id() -> bool {
+    DEFAULT_CLIENT_ID != 0
+}
 
 // ---------------------------------------------------------------------------
 // PresenceState — lifecycle state of the connection & engine
@@ -744,6 +774,22 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parse_client_id_reads_decimal_ids() {
+        assert_eq!(parse_client_id("1234567890123456789"), 1234567890123456789);
+        assert_eq!(parse_client_id("0"), 0);
+    }
+
+    #[test]
+    fn parse_client_id_rejects_malformed_values() {
+        assert_eq!(parse_client_id("12a4"), 0);
+        assert_eq!(parse_client_id("-1"), 0);
+        assert_eq!(parse_client_id("99999999999999999999"), 0);
+        assert_eq!(parse_client_id(""), 0);
+        assert_eq!(parse_client_id("18446744073709551615"), u64::MAX);
+        assert_eq!(parse_client_id("18446744073709551616"), 0);
+    }
 
     #[test]
     fn legacy_settings_json_deserializes_with_claude_code_defaults() {

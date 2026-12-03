@@ -28,6 +28,8 @@ bun install
 bun run tauri dev
 ```
 
+To see presence on Discord, set `DISCORD_CLIENT_ID` to the Application ID of your own [Discord application](https://discord.com/developers/applications) before `bun run tauri dev` (see [Discord Application ID](README.md#discord-application-id)). Without it the app runs but does not connect to Discord. Never commit an Application ID.
+
 Production builds are described in the [README](README.md#build-from-source). Discord must be running for presence to show up.
 
 ## Add an app to `apps.json`
@@ -39,9 +41,10 @@ Production builds are described in the [README](README.md#build-from-source). Di
 | `id` | Unique lowercase identifier, for example `epicgames`. |
 | `name` | Display name shown in the app and in Discord, for example `Epic Games Launcher`. |
 | `executables` | Process names to match, lowercase. Include the Windows name (`code.exe`) and the Linux name (`code`). Matching ignores case and a trailing `.exe`. |
-| `client_id` | Discord application ID. Reuse the one every other entry uses. |
 | `category` | One of the categories already in the file, for example `editor`, `developer`, `browser`, `media`, `communication`, `design`, `productivity`, `database`, `security`, `data`. It decides the presence text. |
 | `icon_url` | URL of the PNG in `public/assets/icons/` (optional, but strongly recommended). |
+
+Do not add a `client_id`: every entry uses the Application ID the app is built with.
 
 Steps:
 

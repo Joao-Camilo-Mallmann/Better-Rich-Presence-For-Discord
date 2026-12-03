@@ -228,6 +228,26 @@ Yes. Add any executable in the **Apps** tab for yourself, or open a pull request
 - **Windows:** [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**
 - **Linux:** Tauri v2 system libraries (`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, etc., per the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/))
 
+### Discord Application ID
+
+The app publishes presence through a Discord application. Its Application ID is not stored in this repository: [Discord's Developer Terms](https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service) treat it as a developer credential that must not be embedded in open-source projects. Official releases get it from a CI secret.
+
+To build your own copy, create an application in the [Discord Developer Portal](https://discord.com/developers/applications), name it as you want it to appear on Discord profiles, and set its Application ID when you build or run the app:
+
+```bash
+export DISCORD_CLIENT_ID=<your application id>
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:DISCORD_CLIENT_ID = "<your application id>"
+```
+
+Keep it in your shell profile or a tool such as direnv, outside the repository.
+
+Without it the app builds and runs but does not connect to Discord. Never commit the ID.
+
 ### Development
 
 ```bash

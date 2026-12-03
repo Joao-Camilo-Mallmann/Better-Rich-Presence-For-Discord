@@ -625,7 +625,9 @@ impl PresenceEngine {
         let app_info = self.app_registry.find_app(&process_name).cloned();
         let client_id = app_info
             .as_ref()
-            .map(|app| app.client_id.parse::<u64>().unwrap_or(DEFAULT_CLIENT_ID))
+            .and_then(|app| app.client_id.as_deref())
+            .and_then(|id| id.trim().parse::<u64>().ok())
+            .filter(|&id| id > 0)
             .unwrap_or(DEFAULT_CLIENT_ID);
         let default_app_name = app_info.as_ref().map(|app| app.name.clone());
 

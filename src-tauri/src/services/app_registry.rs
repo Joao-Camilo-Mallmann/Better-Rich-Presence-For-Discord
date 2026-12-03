@@ -5,7 +5,10 @@ pub struct AppEntry {
     pub id: String,
     pub name: String,
     pub executables: Vec<String>,
-    pub client_id: String,
+    /// Discord application registered for this app. `None` uses the shared
+    /// build-time Application ID.
+    #[serde(default)]
+    pub client_id: Option<String>,
     pub category: String,
     pub icon_url: Option<String>,
 }
@@ -101,6 +104,22 @@ pub fn format_app_presence(category: &str, app_name: &str, window_title: &str) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn catalog_entries_carry_no_application_id() {
+        let registry = AppRegistry::new();
+        assert!(!registry.apps.is_empty());
+        assert!(registry.apps.iter().all(|app| app.client_id.is_none()));
+    }
+
+    #[test]
+    fn entry_may_set_its_own_application_id() {
+        let entry: AppEntry = serde_json::from_str(
+            r#"{"id":"x","name":"X","executables":["x"],"client_id":"42","category":"editor"}"#,
+        )
+        .unwrap();
+        assert_eq!(entry.client_id.as_deref(), Some("42"));
+    }
 
     #[test]
     fn browser_names_the_page() {
