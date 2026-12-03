@@ -4,6 +4,7 @@
 Defines how the app connects to the local Discord client over IPC, waits while Discord is closed, recovers after a connection loss, and reports connection state without repeating logs or events.
 
 ## Requirements
+
 ### Requirement: Single connection attempt loop
 The app SHALL keep at most one connection attempt loop to Discord alive at any time, however long Discord stays unavailable and however many times the connection is restarted.
 
@@ -58,3 +59,23 @@ The app SHALL update the shared connection state and notify the frontend about t
 - **WHEN** ten consecutive connection attempts fail
 - **THEN** the frontend receives at most one notification that the Discord user is gone
 
+### Requirement: Application ID from the build environment
+The shared Discord Application ID SHALL NOT be committed to the repository. It SHALL be read at build time from the `DISCORD_CLIENT_ID` environment variable.
+
+#### Scenario: Build with the variable set
+- **WHEN** the app is built with `DISCORD_CLIENT_ID` set to a positive integer
+- **THEN** the app SHALL use that ID for every presence whose catalog entry sets no `client_id`
+
+#### Scenario: Build with a malformed value
+- **WHEN** `DISCORD_CLIENT_ID` is set but is not a positive integer
+- **THEN** the build SHALL fail with a message naming the variable and SHALL NOT print the value
+
+#### Scenario: Build without the variable
+- **WHEN** the app is built without `DISCORD_CLIENT_ID`
+- **THEN** the build SHALL succeed
+- **AND** at runtime the app SHALL log that no Application ID is configured and SHALL NOT start the Discord IPC client
+
+#### Scenario: Release build
+- **WHEN** the release workflow runs
+- **THEN** it SHALL pass the `DISCORD_CLIENT_ID` repository secret to the build
+- **AND** it SHALL fail before building when the secret is missing or not a positive integer
