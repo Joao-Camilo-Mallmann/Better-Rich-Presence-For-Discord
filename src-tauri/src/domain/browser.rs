@@ -85,13 +85,23 @@ fn rfind_title_separator(title: &str) -> Option<(usize, usize)> {
         .max_by_key(|(idx, _)| *idx)
 }
 
+/// Removes the zero-width characters browsers put in window titles (Edge
+/// writes `Microsoft\u{200b} Edge`), so labels and markers compare cleanly.
+fn strip_zero_width(text: &str) -> String {
+    text.chars()
+        .filter(|c| {
+            !matches!(
+                *c,
+                '\u{200b}' | '\u{200c}' | '\u{200d}' | '\u{2060}' | '\u{feff}'
+            )
+        })
+        .collect()
+}
+
 /// Maps a cleaned browser label (e.g. from a window title suffix) to its
 /// canonical catalog id.
 fn match_browser_label(raw: &str) -> Option<&'static str> {
-    let cleaned: String = raw
-        .chars()
-        .filter(|c| !matches!(*c, '\u{200b}' | '\u{feff}'))
-        .collect();
+    let cleaned = strip_zero_width(raw);
     match cleaned.trim().to_lowercase().as_str() {
         "helium" | "helium browser" => Some("helium"),
         "zen" | "zen browser" | "zen twilight" | "zen browser private browsing" => Some("zen"),
@@ -231,13 +241,12 @@ pub fn disambiguate_browser(
     from_title
 }
 
-/// Whether `window_title` indicates a private, incognito, or Tor browsing window
-/// whose page title must never be broadcast.
+/// Whether `window_title` carries one of the English markers some browsers
+/// add to a private window. A missing marker proves nothing: Chrome, Chromium
+/// and Helium title a private window like a normal one, and Firefox translates
+/// its suffix. Use [`classify_browser_window`] to decide what may be published.
 pub fn is_private_browsing_title(window_title: &str) -> bool {
-    let cleaned: String = window_title
-        .chars()
-        .filter(|c| !matches!(*c, '\u{200b}' | '\u{feff}'))
-        .collect();
+    let cleaned = strip_zero_width(window_title);
     let lower = cleaned.trim().to_lowercase();
     if lower.is_empty() {
         return false;
@@ -258,19 +267,124 @@ pub fn is_private_browsing_title(window_title: &str) -> bool {
         || lower.contains("tor browser")
 }
 
+/// Whether a browser window's page title may be published.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowPrivacy {
+    /// The browser marks its private windows in the title and this window is
+    /// not marked.
+    Normal,
+    /// A private, incognito, guest, or Tor window.
+    Private,
+    /// The title cannot prove the window is not private. Handled like a
+    /// private window: its page title is never published.
+    Unknown,
+}
+
+/// The names that end the title of a normal window, per Firefox-family
+/// browser. A private window always has text after the name
+/// (`Mozilla Firefox Private Browsing`, `Mozilla Firefox — navegação privativa`).
+fn firefox_family_brands(browser_id: &str) -> &'static [&'static str] {
+    match browser_id {
+        "firefox" => &[
+            "mozilla firefox",
+            "firefox",
+            "firefox developer edition",
+            "firefox nightly",
+        ],
+        "librewolf" => &["librewolf"],
+        "zen" => &["zen browser", "zen", "zen twilight"],
+        _ => &[],
+    }
+}
+
+/// Whether `label` occurs in `text` as whole words, so `zen` is not found in
+/// `a dozen ideas`.
+fn contains_whole_label(text: &str, label: &str) -> bool {
+    text.match_indices(label).any(|(idx, found)| {
+        let before = text[..idx].chars().next_back();
+        let after = text[idx + found.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(char::is_alphanumeric)
+    })
+}
+
+/// Classifies a browser window from its resolved catalog id and its title.
+///
+/// A browser gets a `Normal` rule only where there is evidence that it marks
+/// private windows in the title: the Firefox family (a suffix after the
+/// browser name, translated per language) and Edge (`[InPrivate]`, `[Guest]`).
+/// Chromium-based browsers do not mark them, so they are always `Unknown`.
+pub fn classify_browser_window(browser_id: &str, window_title: &str) -> WindowPrivacy {
+    let id = browser_id.trim().to_ascii_lowercase();
+    if id == "torbrowser" || is_private_browsing_title(window_title) {
+        return WindowPrivacy::Private;
+    }
+
+    let cleaned = strip_zero_width(window_title);
+    let title = cleaned.trim().to_lowercase();
+    let last_segment = match rfind_title_separator(&title) {
+        Some((idx, sep_len)) => title[idx + sep_len..].trim(),
+        None => title.as_str(),
+    };
+
+    match id.as_str() {
+        "firefox" | "librewolf" | "zen" => {
+            let brands = firefox_family_brands(&id);
+            if brands.contains(&last_segment) {
+                WindowPrivacy::Normal
+            } else if brands
+                .iter()
+                .any(|brand| contains_whole_label(&title, brand))
+            {
+                // The name is there with something after it: a private window
+                // in any language.
+                WindowPrivacy::Private
+            } else {
+                WindowPrivacy::Unknown
+            }
+        }
+        "edge" => {
+            if title.contains("inprivate") || title.contains("[guest]") {
+                WindowPrivacy::Private
+            } else if last_segment == "microsoft edge" {
+                WindowPrivacy::Normal
+            } else {
+                WindowPrivacy::Unknown
+            }
+        }
+        _ => WindowPrivacy::Unknown,
+    }
+}
+
 /// Extracts the active page subject from a browser window title, stripping
 /// trailing browser names separated by `" - "`, `" — "`, or `" – "`.
-/// Returns `None` when the title is empty, a blank new-tab label, only the
-/// browser's own name, or a private/incognito/Tor browsing window.
-pub fn extract_browser_subject(app_name: &str, window_title: &str) -> Option<String> {
-    let title = window_title.trim();
-    if title.is_empty() || is_private_browsing_title(title) {
+/// Returns `None` when the window is not classified as
+/// [`WindowPrivacy::Normal`], or the title is empty, a blank new-tab label, or
+/// only the browser's own name.
+pub fn extract_browser_subject(
+    browser_id: &str,
+    app_name: &str,
+    window_title: &str,
+) -> Option<String> {
+    if classify_browser_window(browser_id, window_title) != WindowPrivacy::Normal {
         return None;
     }
+    let title = window_title.trim();
 
     let (subject, had_separator) = match rfind_title_separator(title) {
         Some((idx, _)) => (title[..idx].trim(), true),
         None => (title, false),
+    };
+
+    // Edge titles end with `<profile name> - Microsoft Edge`. A profile can be
+    // named after a person or an employer, so it is dropped too. Without a
+    // second separator the text is the profile name alone.
+    let subject = if browser_id.trim().eq_ignore_ascii_case("edge") {
+        match rfind_title_separator(subject) {
+            Some((idx, _)) => subject[..idx].trim(),
+            None => return None,
+        }
+    } else {
+        subject
     };
 
     if subject.is_empty() || subject.eq_ignore_ascii_case(app_name) {
@@ -404,39 +518,184 @@ mod tests {
     #[test]
     fn browser_subject_handles_em_dash_en_dash_and_blank_tabs() {
         assert_eq!(
-            extract_browser_subject("Zen Browser", "Rust Documentation — Zen Browser").as_deref(),
+            extract_browser_subject("zen", "Zen Browser", "Rust Documentation — Zen Browser")
+                .as_deref(),
             Some("Rust Documentation")
         );
         assert_eq!(
-            extract_browser_subject("Firefox", "GitHub – Mozilla Firefox").as_deref(),
+            extract_browser_subject("firefox", "Firefox", "GitHub – Mozilla Firefox").as_deref(),
             Some("GitHub")
         );
         assert_eq!(
-            extract_browser_subject("Helium Browser", "GitHub - Helium").as_deref(),
-            Some("GitHub")
+            extract_browser_subject("librewolf", "LibreWolf", "ArchWiki — LibreWolf").as_deref(),
+            Some("ArchWiki")
         );
-        assert_eq!(extract_browser_subject("Helium Browser", "Helium"), None);
         assert_eq!(
-            extract_browser_subject("Helium Browser", "New Tab - Helium"),
+            extract_browser_subject("firefox", "Firefox", "Mozilla Firefox"),
             None
         );
-        assert_eq!(extract_browser_subject("Firefox", "Mozilla Firefox"), None);
-        assert_eq!(extract_browser_subject("Firefox", ""), None);
+        assert_eq!(
+            extract_browser_subject("firefox", "Firefox", "New Tab — Mozilla Firefox"),
+            None
+        );
+        assert_eq!(extract_browser_subject("firefox", "Firefox", ""), None);
     }
 
     #[test]
-    fn private_and_incognito_titles_are_suppressed() {
+    fn edge_subject_drops_the_profile_name() {
+        // Captured from Edge 158; the page title was replaced with neutral text.
+        assert_eq!(
+            extract_browser_subject(
+                "edge",
+                "Microsoft Edge",
+                "Sample Page - Profile 1 - Microsoft\u{200b} Edge",
+            )
+            .as_deref(),
+            Some("Sample Page")
+        );
+        assert_eq!(
+            extract_browser_subject(
+                "edge",
+                "Microsoft Edge",
+                "Docs - Draft - Profile 1 - Microsoft\u{200b} Edge",
+            )
+            .as_deref(),
+            Some("Docs - Draft")
+        );
+        // Only the profile name is left: nothing to show.
+        assert_eq!(
+            extract_browser_subject(
+                "edge",
+                "Microsoft Edge",
+                "Profile 1 - Microsoft\u{200b} Edge"
+            ),
+            None
+        );
+        assert_eq!(
+            extract_browser_subject(
+                "edge",
+                "Microsoft Edge",
+                "New tab - Profile 1 - Microsoft\u{200b} Edge",
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn firefox_family_windows_are_classified_in_any_language() {
+        use WindowPrivacy::{Normal, Private, Unknown};
+        // Formats from Mozilla's `browser.ftl`: the private title is the brand
+        // followed by a translated suffix, used whole after the page title.
+        for (id, title, expected) in [
+            ("firefox", "GitHub — Mozilla Firefox", Normal),
+            ("firefox", "Mozilla Firefox", Normal),
+            ("firefox", "Docs — Firefox Developer Edition", Normal),
+            ("firefox", "Docs — Firefox Nightly", Normal),
+            (
+                "firefox",
+                "Medical Portal — Mozilla Firefox Private Browsing",
+                Private,
+            ),
+            ("firefox", "Mozilla Firefox Private Browsing", Private),
+            (
+                "firefox",
+                "Portal — Mozilla Firefox — navegação privativa",
+                Private,
+            ),
+            ("firefox", "Mozilla Firefox — navegação privativa", Private),
+            ("firefox", "Library", Unknown),
+            ("firefox", "", Unknown),
+            ("librewolf", "ArchWiki — LibreWolf", Normal),
+            (
+                "librewolf",
+                "ArchWiki — LibreWolf Private Browsing",
+                Private,
+            ),
+            ("zen", "GitHub — Zen Browser", Normal),
+            ("zen", "GitHub — Zen Browser Private Browsing", Private),
+            ("zen", "A dozen ideas", Unknown),
+        ] {
+            assert_eq!(
+                classify_browser_window(id, title),
+                expected,
+                "{id}: {title}"
+            );
+        }
+    }
+
+    #[test]
+    fn edge_windows_are_classified_from_captured_titles() {
+        use WindowPrivacy::{Normal, Private, Unknown};
+        // Captured from Edge 158 on Windows 11 with a throwaway profile.
+        for (title, expected) in [
+            ("Sample Page - Profile 1 - Microsoft\u{200b} Edge", Normal),
+            (
+                "Sample Page - [InPrivate] - Microsoft\u{200b} Edge",
+                Private,
+            ),
+            ("Sample Page - [Guest] - Microsoft\u{200b} Edge", Private),
+            ("Sample Page", Unknown),
+            ("", Unknown),
+        ] {
+            assert_eq!(classify_browser_window("edge", title), expected, "{title}");
+        }
+    }
+
+    #[test]
+    fn browsers_that_do_not_mark_private_windows_are_never_normal() {
+        // Captured from Chrome 158 and Helium 158: the incognito title is the
+        // same as the normal one, so neither may be published.
+        for (id, title) in [
+            ("chrome", "Sample Page - Google Chrome"),
+            ("helium", "Sample Page - Helium"),
+            ("chromium", "Sample Page - Chromium"),
+            ("brave", "Lab results - Patient Portal - Brave"),
+            ("vivaldi", "Sample Page - Vivaldi"),
+            ("opera", "Sample Page - Opera"),
+            ("operagx", "Sample Page - Opera GX"),
+            ("arc", "Sample Page"),
+            ("safari", "Sample Page"),
+            ("some-new-browser", "Sample Page - Some New Browser"),
+        ] {
+            assert_eq!(
+                classify_browser_window(id, title),
+                WindowPrivacy::Unknown,
+                "{id}: {title}"
+            );
+            assert_eq!(extract_browser_subject(id, "Browser", title), None);
+        }
+    }
+
+    #[test]
+    fn tor_and_marked_windows_are_private() {
+        assert_eq!(
+            classify_browser_window("torbrowser", "DuckDuckGo — Tor Browser"),
+            WindowPrivacy::Private
+        );
+        assert_eq!(
+            classify_browser_window("torbrowser", ""),
+            WindowPrivacy::Private
+        );
+        // A marker makes any browser's window private.
+        assert_eq!(
+            classify_browser_window("brave", "Sample Page - Brave Private Window"),
+            WindowPrivacy::Private
+        );
         for title in [
             "Medical Portal — Mozilla Firefox Private Browsing",
-            "Admin - Google Chrome (Incognito)",
             "Mail - [InPrivate] - Microsoft Edge",
             "DuckDuckGo — Tor Browser",
-            "Secret - Brave Private",
         ] {
-            assert!(is_private_browsing_title(title), "expected private: {title}");
-            assert_eq!(extract_browser_subject("Browser", title), None);
+            assert!(
+                is_private_browsing_title(title),
+                "expected a marker: {title}"
+            );
         }
         assert!(!is_private_browsing_title("GitHub - Mozilla Firefox"));
-        assert!(!is_private_browsing_title("Private Repo - GitHub - Google Chrome"));
+        assert!(!is_private_browsing_title(
+            "Private Repo - GitHub - Google Chrome"
+        ));
+        // No marker is not proof: this is what a Chrome incognito window looks like.
+        assert!(!is_private_browsing_title("Sample Page - Google Chrome"));
     }
 }

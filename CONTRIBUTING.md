@@ -28,7 +28,7 @@ bun install
 bun run tauri dev
 ```
 
-To see presence on Discord, set `DISCORD_CLIENT_ID` to the Application ID of your own [Discord application](https://discord.com/developers/applications) before `bun run tauri dev` (see [Discord Application ID](README.md#discord-application-id)). Without it the app runs but does not connect to Discord. Never commit an Application ID.
+To see presence on Discord, set `DISCORD_CLIENT_ID` to the Application ID of your own [Discord application](https://discord.com/developers/applications) before `bun run tauri dev` (see [Discord Application ID](README.md#discord-application-id)). You can also copy `.env.example` to `.env` and put the ID there; git ignores `.env` and the build reads it when the variable is not set. Without it the app runs but does not connect to Discord. Never commit an Application ID.
 
 Production builds are described in the [README](README.md#build-from-source). Discord must be running for presence to show up.
 
@@ -41,7 +41,7 @@ Production builds are described in the [README](README.md#build-from-source). Di
 | `id` | Unique lowercase identifier, for example `epicgames`. |
 | `name` | Display name shown in the app and in Discord, for example `Epic Games Launcher`. |
 | `executables` | Process names to match, lowercase. Include the Windows name (`code.exe`) and the Linux name (`code`). Matching ignores case and a trailing `.exe`. |
-| `category` | One of the categories already in the file, for example `editor`, `developer`, `browser`, `media`, `communication`, `design`, `productivity`, `database`, `security`, `data`. It decides the presence text. |
+| `category` | One of the categories already in the file: `editor`, `developer`, `browser`, `media`, `communication`, `design`, `productivity`, `database`, `security`, `data`, `terminal`, `remote`, `mail`. It decides the presence text and whether the window title may be shown. Use `terminal` for terminal emulators and shells, `remote` for SSH, file-transfer and remote-desktop clients, and `mail` for mail clients: these three, `communication` and `security` never show the window title. |
 | `icon_url` | URL of the PNG in `public/assets/icons/` (optional, but strongly recommended). |
 
 Do not add a `client_id`: every entry uses the Application ID the app is built with.
@@ -93,6 +93,8 @@ cargo clippy
 npm run build
 npm run compiler:check
 ```
+
+`cargo test` also runs the integrity tests in `src-tauri/tests/integrity/`: they fail when a version differs between files or an `icon_url` in `apps.json` points to a PNG that is not in `public/assets/icons/`. Tests are grouped by feature, one file each; add a new file next to the others instead of growing an existing one.
 
 Run the ones that match what you changed. Catalog and icon changes only need the app to start and show the new entry.
 

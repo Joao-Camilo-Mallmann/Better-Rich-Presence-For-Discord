@@ -12,6 +12,7 @@ import { Settings as SettingsType, UpdateStatus } from "../types";
  */
 const EDITABLE_KEYS: (keyof SettingsType)[] = [
   "autostart_enabled",
+  "share_window_titles",
   "claude_code_enabled",
   "claude_code_timeout_minutes",
   "claude_code_show_chat_title",
@@ -192,6 +193,19 @@ export function Settings({ settings, onSave, update }: SettingsProps) {
             label="Start on login"
             checked={draft.autostart_enabled}
             onChange={(v) => set("autostart_enabled", v)}
+          />
+        </SettingRow>
+      </Group>
+
+      <Group title="Privacy">
+        <SettingRow
+          label="Show window titles on Discord"
+          description="Add page, document, and media titles to your status. Everyone who can see your Discord status can read them. Browsers that can't mark private windows, like Chrome and Brave, never show page titles."
+        >
+          <Toggle
+            label="Show window titles on Discord"
+            checked={draft.share_window_titles}
+            onChange={(v) => set("share_window_titles", v)}
           />
         </SettingRow>
       </Group>

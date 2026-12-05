@@ -26,3 +26,8 @@ dist-ssr
 package-lock.json
 # Trailer project: raw screen recordings contain personal info (Discord friends, chats, paths)
 marketing/
+
+# Local environment (holds the developer's own Discord Application ID). Never commit.
+.env
+.env.*
+!.env.example

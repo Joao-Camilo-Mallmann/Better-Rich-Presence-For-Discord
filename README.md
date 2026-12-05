@@ -201,6 +201,17 @@ Yes. Windows uses native Win32 window and idle APIs. Linux supports X11, GNOME W
 
 It parses the open filename from the editor's window title and shows the matching language icon. This works for VS Code, Cursor, JetBrains IDEs, Neovim, Zed, and Sublime Text, with no editor extension. See [Supported Editors and Language Icons](#supported-editors-and-language-icons).
 
+### Does it show my window titles?
+
+Not unless you turn it on. By default Discord gets the app name and a generic activity such as `Browsing the web`. **Settings → Privacy → Show window titles on Discord** adds page, document, and media titles. Each app in the Apps tab also has a **Window title** choice (Default, Show, or Hide) that overrides the switch for that app. Even then:
+
+- A title with an email address, a link, a file path, or an IP address is left out.
+- Terminals, SSH and remote-desktop tools, mail clients, chat apps, and security apps never show their title.
+- Private windows of Firefox, LibreWolf, Zen, and Edge show no presence.
+- Chrome, Brave, and other browsers that give a private window the same title as a normal one never show page titles.
+
+Code editors still show the open filename and the project folder.
+
 ### Is the Claude Code integration private?
 
 Yes. The hooks post only to `127.0.0.1:47892` on your own machine. Discord shows the current action, the filename, the project folder name, and (optionally) the chat title. Full paths, shell arguments, and prompt text are never shown. See [Claude Code Integration](#claude-code-integration).
@@ -294,6 +305,20 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) for the build steps, the checklist
 - [docs/Releasing.md](docs/Releasing.md) — Signing key, release workflow, and how in-app updates work.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — How to build, add an app or icon, and use the OpenSpec workflow.
 - [LICENSE](LICENSE) — MIT License.
+
+---
+
+## Contributors
+
+Thanks to everyone who has committed to and helped build Better Rich Presence:
+
+<a href="https://github.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord" alt="Contributors" />
+</a>
+
+- [@Joao-Camilo-Mallmann](https://github.com/Joao-Camilo-Mallmann)
+
+Your pull request adds you here. Each release in the [changelog](CHANGELOG.md) also lists who contributed to it.
 
 ---
 

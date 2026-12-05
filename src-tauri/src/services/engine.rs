@@ -3,7 +3,7 @@
 //! The core brain of the application. Processes incoming events, applies priority rules,
 //! handles debounce and anti-flicker, and sends updates to the Discord RPC thread.
 
-use crate::domain::browser::{is_browser_process, is_private_browsing_title};
+use crate::domain::browser::{classify_browser_window, is_browser_process, WindowPrivacy};
 use crate::domain::claude_code::{
     claude_code_takes_precedence, ClaudeSession, ClaudeSessionTracker, CLAUDE_CODE_CATALOG_ID,
     CLAUDE_CODE_RULE_ID,
@@ -14,6 +14,7 @@ use crate::domain::presence::{
     activity_name, ide_details, ide_state, is_privacy_sensitive_app, meaningful_window_title,
     resolve_large_image, resolve_small_image, rule_details, rule_has_default_text,
 };
+use crate::domain::title_privacy::{publishable_title, TitleSource};
 use crate::models::types::{
     AppRule, AppState, ClaudeSessionSummary, EngineCommand, EngineEvent, PresenceData,
     PresenceState, PriorityInfo, Settings, DEFAULT_CLIENT_ID,
@@ -630,21 +631,31 @@ impl PresenceEngine {
             return None;
         }
 
-        if is_disabled_by_rule(&process_name, &snapshot.process_name, &snapshot.aliases, rules) {
+        if is_disabled_by_rule(
+            &process_name,
+            &snapshot.process_name,
+            &snapshot.aliases,
+            rules,
+        ) {
             return None;
         }
 
         let matched_rule = rules.iter().find(|r| rule_matches(r, &process_name));
 
         let app_info = self.app_registry.find_app(&process_name).cloned();
-        if matched_rule.is_none()
-            && (is_privacy_sensitive_app(
-                &process_name,
-                app_info.as_ref().map(|a| a.id.as_str()),
-                app_info.as_ref().map(|a| a.category.as_str()),
-            ) || (is_browser_process(&snapshot.process_name)
-                && is_private_browsing_title(&snapshot.window_title)))
-        {
+        // The app's own choice wins; without one the setting decides.
+        let share_window_titles = match matched_rule.and_then(|rule| rule.share_window_title) {
+            Some(choice) => choice,
+            None => self.app_state.get_settings().await.share_window_titles,
+        };
+        let titles = title_context(
+            &snapshot.process_name,
+            &process_name,
+            app_info.as_ref(),
+            &snapshot.window_title,
+            share_window_titles,
+        );
+        if matched_rule.is_none() && titles.suppresses_presence() {
             return None;
         }
 
@@ -712,6 +723,7 @@ impl PresenceEngine {
                         rule,
                         &process_name,
                         &snapshot.window_title,
+                        titles,
                         discord_icon,
                         client_id == DEFAULT_CLIENT_ID,
                     ),
@@ -719,6 +731,7 @@ impl PresenceEngine {
                         &self.app_registry,
                         &process_name,
                         &snapshot.window_title,
+                        titles,
                         discord_name,
                         discord_icon,
                         default_app_name,
@@ -734,6 +747,7 @@ impl PresenceEngine {
                     rule,
                     &process_name,
                     &snapshot.window_title,
+                    titles,
                     discord_icon,
                     client_id == DEFAULT_CLIENT_ID,
                 ),
@@ -741,6 +755,7 @@ impl PresenceEngine {
                     &self.app_registry,
                     &process_name,
                     &snapshot.window_title,
+                    titles,
                     discord_name,
                     discord_icon,
                     default_app_name,
@@ -1276,18 +1291,103 @@ fn build_editor_presence(
     }
 }
 
+/// What the title rules need to know about the window being shown. Built once
+/// per window by [`title_context`] and used for every piece of title text.
+#[derive(Debug, Clone, Copy)]
+struct TitleContext<'a> {
+    /// Catalog category the title rules apply: the app's own, `security` for
+    /// any privacy-sensitive app, `generic` for an app outside the catalog.
+    category: &'a str,
+    /// Whether the app is privacy-sensitive (password managers, Tor Browser).
+    sensitive_app: bool,
+    /// Classification of the window when it belongs to a browser.
+    browser_privacy: Option<WindowPrivacy>,
+    /// The user's `share_window_titles` setting.
+    share_window_titles: bool,
+}
+
+impl TitleContext<'_> {
+    /// The title text a generated activity line may use.
+    fn generated<'t>(&self, window_title: &'t str) -> &'t str {
+        publishable_title(
+            window_title,
+            self.category,
+            self.browser_privacy,
+            TitleSource::Generated {
+                share_window_titles: self.share_window_titles,
+            },
+        )
+    }
+
+    /// Whether the window shows no presence at all when no rule matches it: a
+    /// privacy-sensitive app or a private browser window. A browser that cannot
+    /// signal a private window is not suppressed; it is shown without its
+    /// page title.
+    fn suppresses_presence(&self) -> bool {
+        self.sensitive_app || self.browser_privacy == Some(WindowPrivacy::Private)
+    }
+
+    /// The title text a rule's `{title}` placeholder may render.
+    fn placeholder<'t>(&self, window_title: &'t str) -> &'t str {
+        publishable_title(
+            window_title,
+            self.category,
+            self.browser_privacy,
+            TitleSource::RulePlaceholder,
+        )
+    }
+}
+
+/// Builds the [`TitleContext`] for a window. `detected_process` is the name
+/// detection reported and `process_name` the effective name after browser
+/// disambiguation and alias lookup; a window counts as a browser window when
+/// either one is a browser.
+fn title_context<'a>(
+    detected_process: &str,
+    process_name: &str,
+    app: Option<&'a AppEntry>,
+    window_title: &str,
+    share_window_titles: bool,
+) -> TitleContext<'a> {
+    let sensitive_app = is_privacy_sensitive_app(
+        process_name,
+        app.map(|a| a.id.as_str()),
+        app.map(|a| a.category.as_str()),
+    );
+    let browser_id = match app {
+        Some(app) if app.category == "browser" => Some(app.id.as_str()),
+        _ if is_browser_process(process_name) => Some(process_name),
+        _ if is_browser_process(detected_process) => Some(detected_process),
+        _ => None,
+    };
+    TitleContext {
+        category: if sensitive_app {
+            "security"
+        } else {
+            app.map_or("generic", |a| a.category.as_str())
+        },
+        sensitive_app,
+        browser_privacy: browser_id.map(|id| classify_browser_window(id, window_title)),
+        share_window_titles,
+    }
+}
+
 fn build_presence_from_rule(
     registry: &AppRegistry,
     rule: &crate::models::types::AppRule,
     process_name: &str,
     window_title: &str,
+    titles: TitleContext,
     discord_icon: Option<String>,
     shared_client: bool,
 ) -> PresenceData {
     let app = registry.find_app(process_name);
+    // `{file}` falls back to this line, so it follows the same title rules as
+    // a generated presence.
+    let activity_title = titles.generated(window_title);
     let activity = match app {
-        Some(app) => format_app_presence(&app.category, &app.name, window_title),
-        None => format_app_presence("generic", &rule.display_name, window_title),
+        Some(app) => format_app_presence(&app.category, &app.id, &app.name, activity_title),
+        None => format_app_presence("generic", "", &rule.display_name, activity_title),
     };
     let (ide_ctx, editor_ctx) = extract_editor_context(app, window_title);
     let (editor_file, editor_lang) = if let Some(ctx) = ide_ctx {
@@ -1301,14 +1401,31 @@ fn build_presence_from_rule(
     let fallback_file = activity.strip_prefix("Editing ").unwrap_or(&activity);
     let file_name = editor_file.as_deref().unwrap_or(fallback_file);
 
+    // The placeholder is the user's opt-in for this app, but a private window,
+    // a title-free app or sensitive text still renders as nothing.
+    let title_text = titles.placeholder(window_title);
     let rendered_details = rule
         .details
         .replace("{file}", file_name)
-        .replace("{title}", window_title);
+        .replace("{title}", title_text);
     let state = rule
         .state
         .replace("{file}", file_name)
-        .replace("{title}", window_title);
+        .replace("{title}", title_text)
+        .trim()
+        .to_string();
+    // A rule that still has the picker's default text shows the generated
+    // activity (`Browsing GitHub`) once title sharing is on for the app and
+    // there is title text to show. Custom text always stays.
+    let is_editor = app.is_some_and(|app| app.category == "editor");
+    let state = if !is_editor
+        && !activity_title.is_empty()
+        && rule_has_default_text(&rule.display_name, &rule.details, &rule.state)
+    {
+        activity.clone()
+    } else {
+        state
+    };
 
     let image = rule.large_image.trim();
     let large_image = if image.is_empty() || image == "auto" || image == "default" {
@@ -1343,6 +1460,7 @@ fn build_fallback_presence(
     registry: &AppRegistry,
     process_name: &str,
     window_title: &str,
+    titles: TitleContext,
     discord_name: Option<String>,
     discord_icon: Option<String>,
     default_app_name: Option<String>,
@@ -1352,11 +1470,12 @@ fn build_fallback_presence(
         .or(default_app_name)
         .unwrap_or_else(|| display_process_name(process_name));
     let category = app.map_or("generic", |app| app.category.as_str());
+    let app_id = app.map_or("", |app| app.id.as_str());
 
     PresenceData {
         activity_name: String::new(),
         details: app_name.clone(),
-        state: format_app_presence(category, &app_name, window_title),
+        state: format_app_presence(category, app_id, &app_name, titles.generated(window_title)),
         large_image: app
             .and_then(|app| app.icon_url.clone())
             .or(discord_icon)
@@ -1473,751 +1592,6 @@ fn resolve_window_label(
     display_process_name(&effective)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::domain::presence::JSDELIVR_BASE;
-
-    fn rule(process_name: &str, enabled: bool) -> AppRule {
-        let mut r = AppRule::new(process_name, process_name, "", "", "auto");
-        r.enabled = enabled;
-        r
-    }
-
-    #[test]
-    fn test_effective_name_without_aliases_is_unchanged() {
-        let registry = AppRegistry::new();
-        assert_eq!(
-            resolve_effective_name("electron", &[], &[], &registry),
-            "electron"
-        );
-    }
-
-    #[test]
-    fn test_effective_name_prefers_rule_match_on_alias() {
-        let registry = AppRegistry::new();
-        let rules = vec![rule("code.exe", true)];
-        let aliases = vec!["code".to_string()];
-        assert_eq!(
-            resolve_effective_name("electron", &aliases, &rules, &registry),
-            "code"
-        );
-    }
-
-    #[test]
-    fn test_effective_name_ignores_disabled_rules() {
-        let registry = AppRegistry::new();
-        let rules = vec![rule("my-tool", false)];
-        let aliases = vec!["my-tool".to_string()];
-        assert_eq!(
-            resolve_effective_name("python3", &aliases, &rules, &registry),
-            "python3"
-        );
-    }
-
-    #[test]
-    fn test_effective_name_falls_back_to_catalog_alias() {
-        let registry = AppRegistry::new();
-        let aliases = vec!["discord".to_string()];
-        assert_eq!(
-            resolve_effective_name("electron", &aliases, &[], &registry),
-            "discord"
-        );
-    }
-
-    #[test]
-    fn test_effective_name_primary_wins_when_it_matches() {
-        let registry = AppRegistry::new();
-        let aliases = vec!["discord".to_string()];
-        assert_eq!(
-            resolve_effective_name("firefox", &aliases, &[], &registry),
-            "firefox"
-        );
-    }
-
-    #[test]
-    fn test_effective_name_no_match_keeps_primary() {
-        let registry = AppRegistry::new();
-        let aliases = vec!["some-unknown-class".to_string()];
-        assert_eq!(
-            resolve_effective_name("unknown-bin", &aliases, &[], &registry),
-            "unknown-bin"
-        );
-    }
-
-    #[test]
-    fn test_window_effective_name_disambiguates_helium_and_tor_and_operagx() {
-        let registry = AppRegistry::new();
-        let helium = WindowSnapshot {
-            process_name: "chrome.exe".to_string(),
-            exe_path: Some(
-                r"C:\Users\alice\AppData\Local\imput\Helium\Application\chrome.exe".to_string(),
-            ),
-            aliases: Vec::new(),
-            window_title: "GitHub - Helium".to_string(),
-            is_prioritized: false,
-            foreground_app: None,
-        };
-        let effective = resolve_window_effective_name(&helium, &[], &registry);
-        assert_eq!(effective, "helium");
-        let app = registry.find_app(&effective).unwrap();
-        assert_eq!(app.name, "Helium Browser");
-        let data = prepared(build_fallback_presence(
-            &registry,
-            &effective,
-            &helium.window_title,
-            None,
-            None,
-            Some(app.name.clone()),
-        ));
-        assert_eq!(data.details, "Helium Browser");
-        assert_eq!(data.state, "Browsing GitHub");
-        assert!(
-            data.large_image.ends_with("/helium.png"),
-            "{}",
-            data.large_image
-        );
-
-        let tor = WindowSnapshot {
-            process_name: "firefox.exe".to_string(),
-            exe_path: Some(r"C:\Users\alice\Desktop\Tor Browser\Browser\firefox.exe".to_string()),
-            aliases: Vec::new(),
-            window_title: "DuckDuckGo — Tor Browser".to_string(),
-            is_prioritized: false,
-            foreground_app: None,
-        };
-        assert_eq!(
-            resolve_window_effective_name(&tor, &[], &registry),
-            "torbrowser"
-        );
-
-        let operagx = WindowSnapshot {
-            process_name: "opera.exe".to_string(),
-            exe_path: Some(r"C:\Users\alice\AppData\Local\Programs\Opera GX\opera.exe".to_string()),
-            aliases: Vec::new(),
-            window_title: "YouTube - Opera".to_string(),
-            is_prioritized: false,
-            foreground_app: None,
-        };
-        assert_eq!(
-            resolve_window_effective_name(&operagx, &[], &registry),
-            "operagx"
-        );
-    }
-
-    #[test]
-    fn test_rule_matches_is_exe_and_case_insensitive() {
-        assert!(rule_matches(&rule("Code.EXE", true), "code"));
-        assert!(rule_matches(&rule("code", true), "code.exe"));
-        assert!(!rule_matches(&rule("code", false), "code"));
-    }
-
-    #[test]
-    fn test_same_visible_content_ignores_only_the_timestamp() {
-        let a = PresenceData {
-            timestamp: 1,
-            ..PresenceData::default()
-        };
-        let b = PresenceData {
-            timestamp: 2,
-            ..a.clone()
-        };
-        assert!(same_visible_content(&a, &b));
-
-        let c = PresenceData {
-            large_text: "Other".to_string(),
-            ..a.clone()
-        };
-        assert!(!same_visible_content(&a, &c));
-    }
-
-    fn prepared(mut data: PresenceData) -> PresenceData {
-        prepare_for_discord(&AppRegistry::new(), DEFAULT_CLIENT_ID, None, &mut data);
-        data
-    }
-
-    #[test]
-    fn test_catalog_app_layout() {
-        let registry = AppRegistry::new();
-        let data = prepared(build_fallback_presence(
-            &registry,
-            "firefox",
-            "GitHub - Mozilla Firefox",
-            None,
-            None,
-            Some("Firefox".to_string()),
-        ));
-        assert_eq!(data.activity_name, "Better Rich Presence");
-        assert_eq!(data.details, "Firefox");
-        assert_eq!(data.state, "Browsing GitHub");
-        assert_eq!(data.large_text, "Firefox");
-        assert!(
-            data.large_image.starts_with("https://cdn.jsdelivr.net/")
-                && data.large_image.ends_with("/firefox.png"),
-            "{}",
-            data.large_image
-        );
-    }
-
-    #[test]
-    fn test_unknown_app_layout() {
-        let registry = AppRegistry::new();
-        let data = prepared(build_fallback_presence(
-            &registry,
-            "my-tool.exe",
-            "Report Q3",
-            None,
-            None,
-            None,
-        ));
-        assert_eq!(data.details, "my-tool");
-        assert_eq!(data.state, "Active");
-        assert_eq!(data.large_image, crate::domain::presence::LOGO_IMAGE_URL);
-
-        let untitled = build_fallback_presence(&registry, "my-tool", "", None, None, None);
-        assert_eq!(untitled.state, "Active");
-    }
-
-    fn detected(process_name: &str, exe_path: Option<&str>, window_title: &str) -> WindowSnapshot {
-        WindowSnapshot::from_detection(
-            process_name.to_string(),
-            exe_path.map(str::to_string),
-            Vec::new(),
-            window_title.to_string(),
-            false,
-            None,
-        )
-    }
-
-    #[test]
-    fn test_snapshot_drops_a_title_that_repeats_the_process_name() {
-        assert_eq!(detected("code", None, "code").window_title, "");
-        assert_eq!(detected("Code.exe", None, "code.exe").window_title, "");
-        assert_eq!(
-            detected("code", None, "main.rs - code - Visual Studio Code").window_title,
-            "main.rs - code - Visual Studio Code"
-        );
-        // The raw detected name decides, even when it resolves to another app.
-        let fork = detected(
-            "chrome.exe",
-            Some(r"C:\Program Files\Helium\chrome.exe"),
-            "chrome.exe",
-        );
-        assert_eq!(fork.window_title, "");
-    }
-
-    #[test]
-    fn test_process_name_title_is_not_parsed_as_window_content() {
-        let registry = AppRegistry::new();
-
-        // Editor reported by the process-scan fallback: no workspace, file or badge.
-        let app = registry.find_app("code").expect("vscode is in the catalog");
-        let snapshot = detected("code", None, "code");
-        let (ide_ctx, editor_ctx) = extract_editor_context(Some(app), &snapshot.window_title);
-        assert!(ide_ctx.is_none());
-        let editor_ctx = editor_ctx.expect("editor apps always get a context");
-        let data = build_editor_presence(app, None, None, None, &editor_ctx, 0);
-        assert_eq!(data.details, "Visual Studio Code");
-        assert_eq!(data.state, "Active");
-        assert_eq!(data.small_image, "");
-        assert_eq!(data.small_text, "");
-
-        // App outside the catalog: the process name is not its activity.
-        let snapshot = detected("my-tool", None, "my-tool");
-        let data = build_fallback_presence(
-            &registry,
-            &snapshot.process_name,
-            &snapshot.window_title,
-            None,
-            None,
-            None,
-        );
-        assert_eq!(data.state, "Active");
-
-        // Rule template: `{title}` renders empty.
-        let mut notes = AppRule::new("notes", "Notes", "Writing {title}", "Focus mode", "auto");
-        notes.enabled = true;
-        let snapshot = detected("notes", None, "notes");
-        let data = build_presence_from_rule(
-            &registry,
-            &notes,
-            &snapshot.process_name,
-            &snapshot.window_title,
-            None,
-            true,
-        );
-        assert_eq!(data.details, "Notes - Writing");
-
-        // A real title still yields the file, workspace and language badge.
-        let snapshot = detected("code", None, "main.rs - code - Visual Studio Code");
-        let (ide_ctx, _) = extract_editor_context(Some(app), &snapshot.window_title);
-        let ide_ctx = ide_ctx.expect("a VS Code title parses as an IDE window");
-        let data = prepared(crate::services::activity_builder::ActivityBuilder::build(
-            &ide_ctx, 0,
-        ));
-        assert_eq!(data.details, "Visual Studio Code · code");
-        assert_eq!(data.state, "Editing main.rs (Rust)");
-        assert!(
-            data.small_image.ends_with("/rust.png"),
-            "{}",
-            data.small_image
-        );
-        assert_eq!(data.small_text, "Rust");
-    }
-
-    #[test]
-    fn test_browser_fork_is_resolved_from_its_path_when_the_title_is_a_placeholder() {
-        let registry = AppRegistry::new();
-        let fork = detected("chromium", Some("/opt/helium/chromium"), "chromium");
-        assert_eq!(
-            resolve_window_effective_name(&fork, &[], &registry),
-            "helium"
-        );
-    }
-
-    #[test]
-    fn test_ide_presence_resolves_catalog_icon() {
-        let ctx = crate::services::title_parser::TitleParser::parse(
-            "main.rs - my-project - Visual Studio Code",
-        )
-        .unwrap();
-        let data = prepared(crate::services::activity_builder::ActivityBuilder::build(
-            &ctx, 0,
-        ));
-        assert_eq!(data.details, "Visual Studio Code · my-project");
-        assert_eq!(data.state, "Editing main.rs (Rust)");
-        assert_eq!(data.large_text, "Visual Studio Code");
-        assert!(
-            data.large_image.starts_with("https://cdn.jsdelivr.net/")
-                && data.large_image.ends_with("/visualstudiocode.png"),
-            "{}",
-            data.large_image
-        );
-        assert_eq!(
-            data.small_image,
-            format!("https://{JSDELIVR_BASE}public/assets/icons/rust.png")
-        );
-        assert_eq!(data.small_text, "Rust");
-
-        let ctx =
-            crate::services::title_parser::TitleParser::parse("app.ts - ui - Cursor").unwrap();
-        let data = prepared(crate::services::activity_builder::ActivityBuilder::build(
-            &ctx, 0,
-        ));
-        assert_eq!(data.details, "Cursor · ui");
-        assert_eq!(data.state, "Editing app.ts (TypeScript)");
-        assert!(
-            data.large_image.ends_with("/cursor.png"),
-            "{}",
-            data.large_image
-        );
-        assert!(
-            data.small_image.starts_with("https://cdn.jsdelivr.net/")
-                && data.small_image.ends_with("/typescript.png"),
-            "{}",
-            data.small_image
-        );
-        assert_eq!(data.small_text, "TypeScript");
-
-        let ctx = crate::services::title_parser::TitleParser::parse("a.rs - w - VSCodium").unwrap();
-        let data = prepared(crate::services::activity_builder::ActivityBuilder::build(
-            &ctx, 0,
-        ));
-        assert!(
-            data.large_image.starts_with("https://cdn.jsdelivr.net/")
-                && data.large_image.ends_with("/vscodium.png"),
-            "{}",
-            data.large_image
-        );
-        assert!(
-            data.small_image.starts_with("https://cdn.jsdelivr.net/")
-                && data.small_image.ends_with("/rust.png"),
-            "{}",
-            data.small_image
-        );
-
-        let ctx = crate::services::title_parser::TitleParser::parse("test.unknown - ui - Cursor")
-            .unwrap();
-        let data = prepared(crate::services::activity_builder::ActivityBuilder::build(
-            &ctx, 0,
-        ));
-        assert_eq!(data.small_image, "");
-        assert_eq!(data.small_text, "");
-    }
-
-    #[test]
-    fn test_rule_presence_keeps_user_text() {
-        let registry = AppRegistry::new();
-        let mut notes = AppRule::new(
-            "notes-app",
-            "Notes",
-            "Writing {title}",
-            "Focus mode",
-            "auto",
-        );
-        notes.enabled = true;
-        let data = prepared(build_presence_from_rule(
-            &registry,
-            &notes,
-            "notes-app",
-            "Plan",
-            None,
-            true,
-        ));
-        assert_eq!(data.details, "Notes - Writing Plan");
-        assert_eq!(data.state, "Focus mode");
-        assert_eq!(data.large_text, "Notes");
-        assert_eq!(data.large_image, crate::domain::presence::LOGO_IMAGE_URL);
-
-        notes.details = String::new();
-        let data = build_presence_from_rule(&registry, &notes, "notes-app", "Plan", None, true);
-        assert_eq!(data.details, "Notes");
-        assert_eq!(data.small_image, "");
-        assert_eq!(data.small_text, "");
-    }
-
-    #[test]
-    fn test_custom_vscode_rule_keeps_text_and_shows_language_badge() {
-        let registry = AppRegistry::new();
-        let mut vscode = AppRule::new("code.exe", "VScode", "Coding", "Working", "auto");
-        vscode.enabled = true;
-        let data = prepared(build_presence_from_rule(
-            &registry,
-            &vscode,
-            "code.exe",
-            "App.tsx - Better-Rich-Presence - Visual Studio Code",
-            None,
-            true,
-        ));
-        assert_eq!(data.details, "VScode - Coding");
-        assert_eq!(data.state, "Working");
-        assert_eq!(data.large_text, "VScode");
-        assert!(
-            data.large_image.ends_with("/visualstudiocode.png"),
-            "{}",
-            data.large_image
-        );
-        assert_eq!(
-            data.small_image,
-            format!("https://{JSDELIVR_BASE}public/assets/icons/react.png")
-        );
-        assert_eq!(data.small_text, "TypeScript");
-    }
-
-    #[test]
-    fn test_custom_vscode_rule_substitutes_file_and_clears_badge_for_workspace_only() {
-        let registry = AppRegistry::new();
-        let mut vscode = AppRule::new("code.exe", "VScode", "Hacking {file}", "Focused", "auto");
-        vscode.enabled = true;
-        let with_file = prepared(build_presence_from_rule(
-            &registry,
-            &vscode,
-            "code.exe",
-            "engine.rs - Better-Rich-Presence - Visual Studio Code",
-            None,
-            true,
-        ));
-        assert_eq!(with_file.details, "VScode - Hacking engine.rs");
-        assert_eq!(with_file.state, "Focused");
-        assert!(
-            with_file.small_image.ends_with("/rust.png"),
-            "{}",
-            with_file.small_image
-        );
-        assert_eq!(with_file.small_text, "Rust");
-
-        let workspace_only = prepared(build_presence_from_rule(
-            &registry,
-            &vscode,
-            "code.exe",
-            "my-app - Visual Studio Code",
-            None,
-            true,
-        ));
-        assert_eq!(workspace_only.small_image, "");
-        assert_eq!(workspace_only.small_text, "");
-    }
-
-    #[test]
-    fn test_zed_and_jetbrains_rich_and_custom_presences() {
-        let registry = AppRegistry::new();
-
-        let zed_app = registry.find_app("zed.exe").unwrap();
-        let (_, zed_ctx) =
-            extract_editor_context(Some(zed_app), "Better-Rich-Presence — engine.rs");
-        let zed_rich = prepared(build_editor_presence(
-            zed_app,
-            None,
-            None,
-            None,
-            &zed_ctx.unwrap(),
-            1234,
-        ));
-        assert_eq!(zed_rich.details, "Zed · Better-Rich-Presence");
-        assert_eq!(zed_rich.state, "Editing engine.rs (Rust)");
-        assert!(
-            zed_rich.large_image.ends_with("/zedindustries.png"),
-            "{}",
-            zed_rich.large_image
-        );
-        assert!(
-            zed_rich.small_image.ends_with("/rust.png"),
-            "{}",
-            zed_rich.small_image
-        );
-        assert_eq!(zed_rich.small_text, "Rust");
-
-        let mut zed_rule = AppRule::new("zed.exe", "Zed", "Hacking {file}", "Focused", "auto");
-        zed_rule.enabled = true;
-        let zed_custom = prepared(build_presence_from_rule(
-            &registry,
-            &zed_rule,
-            "zed.exe",
-            "Better-Rich-Presence — engine.rs",
-            None,
-            true,
-        ));
-        assert_eq!(zed_custom.details, "Zed - Hacking engine.rs");
-        assert_eq!(zed_custom.state, "Focused");
-        assert!(
-            zed_custom.small_image.ends_with("/rust.png"),
-            "{}",
-            zed_custom.small_image
-        );
-        assert_eq!(zed_custom.small_text, "Rust");
-
-        let pycharm_app = registry.find_app("pycharm64.exe").unwrap();
-        let (_, py_ctx) = extract_editor_context(
-            Some(pycharm_app),
-            "my-api – src/server.py [C:\\work\\my-api]",
-        );
-        let py_rich = prepared(build_editor_presence(
-            pycharm_app,
-            None,
-            None,
-            None,
-            &py_ctx.unwrap(),
-            0,
-        ));
-        assert_eq!(py_rich.details, "PyCharm · my-api");
-        assert_eq!(py_rich.state, "Editing server.py (Python)");
-        assert!(
-            py_rich.large_image.ends_with("/pycharm.png"),
-            "{}",
-            py_rich.large_image
-        );
-        assert!(
-            py_rich.small_image.ends_with("/python.png"),
-            "{}",
-            py_rich.small_image
-        );
-        assert_eq!(py_rich.small_text, "Python");
-
-        let mut py_rule = AppRule::new("pycharm64.exe", "PyCharm", "Coding", "Working", "auto");
-        py_rule.enabled = true;
-        let py_custom = prepared(build_presence_from_rule(
-            &registry,
-            &py_rule,
-            "pycharm64.exe",
-            "my-api – src/server.py [C:\\work\\my-api]",
-            None,
-            true,
-        ));
-        assert_eq!(py_custom.details, "PyCharm - Coding");
-        assert_eq!(py_custom.state, "Working");
-        assert!(
-            py_custom.small_image.ends_with("/python.png"),
-            "{}",
-            py_custom.small_image
-        );
-        assert_eq!(py_custom.small_text, "Python");
-    }
-
-    #[test]
-    fn test_non_editor_browser_never_receives_language_badge() {
-        let registry = AppRegistry::new();
-        let firefox = registry.find_app("firefox").unwrap();
-        let (ide_ctx, editor_ctx) = extract_editor_context(Some(firefox), "main.rs - Cursor");
-        assert!(ide_ctx.is_none());
-        assert!(editor_ctx.is_none());
-
-        let mut rule = AppRule::new("firefox", "Firefox", "Browsing", "Docs", "auto");
-        rule.enabled = true;
-        let data = prepared(build_presence_from_rule(
-            &registry,
-            &rule,
-            "firefox",
-            "main.rs - Cursor",
-            None,
-            true,
-        ));
-        assert_eq!(data.small_image, "");
-        assert_eq!(data.small_text, "");
-    }
-
-    #[test]
-    fn test_rule_image_catalog_id_resolves_to_icon() {
-        let registry = AppRegistry::new();
-        let rule = AppRule::new("notes-app", "Notes", "x", "y", "firefox");
-        let data = prepared(build_presence_from_rule(
-            &registry,
-            &rule,
-            "notes-app",
-            "",
-            None,
-            true,
-        ));
-        assert!(
-            data.large_image.ends_with("/firefox.png"),
-            "{}",
-            data.large_image
-        );
-    }
-
-    #[test]
-    fn test_display_process_name() {
-        assert_eq!(display_process_name("my-tool"), "my-tool");
-        assert_eq!(display_process_name(" My-Tool.EXE "), "My-Tool");
-        assert_eq!(display_process_name(""), "Unknown app");
-    }
-
-    #[test]
-    fn test_idle_presence_is_english() {
-        let idle = idle_presence("Away");
-        assert_eq!(idle.details, "Away");
-        assert_eq!(idle.state, "Idle");
-        assert_eq!(idle.large_text, "Idle");
-    }
-
-    #[test]
-    fn test_default_presence_is_english_with_logo() {
-        let data = PresenceData::default();
-        assert_eq!(data.details, "Browsing the PC");
-        assert_eq!(data.state, "Just chilling...");
-        assert_eq!(data.large_image, crate::domain::presence::LOGO_IMAGE_URL);
-        assert_eq!(
-            data.activity_name,
-            crate::domain::presence::DEFAULT_ACTIVITY_NAME
-        );
-    }
-
-    #[test]
-    fn test_claude_code_presence_resolves_catalog_icon_and_session_timestamp() {
-        let session = ClaudeSession {
-            session_id: "sess-1".to_string(),
-            project_name: Some("Better-RPC".to_string()),
-            cwd: Some("/work/Better-RPC".to_string()),
-            transcript_path: None,
-            chat_title: Some("Fix rich preview".to_string()),
-            has_explicit_title: true,
-            model: Some("Claude Opus 4.6".to_string()),
-            git_branch: Some("main".to_string()),
-            permission_mode: None,
-            activity: crate::domain::claude_code::ClaudeActivity::EditingFile(Some(
-                "engine.rs".to_string(),
-            )),
-            started_at: 1_700_000_000,
-            last_event_at: 1_700_000_050,
-        };
-        let data = prepared(build_claude_code_presence(&session, 2, true));
-        assert_eq!(
-            data.activity_name,
-            crate::domain::presence::DEFAULT_ACTIVITY_NAME
-        );
-        assert_eq!(data.details, "Claude Code · Better-RPC");
-        assert_eq!(data.state, "Editing engine.rs · Fix rich preview");
-        assert_eq!(data.large_text, "Claude Opus 4.6 · main · 2 chats");
-        assert_eq!(data.timestamp, 1_700_000_000);
-        assert!(
-            data.large_image.starts_with("https://cdn.jsdelivr.net/")
-                && data.large_image.ends_with("/claude.png"),
-            "{}",
-            data.large_image
-        );
-    }
-
-    #[test]
-    fn test_resolve_timestamp_honors_explicit_session_timestamp() {
-        // Explicit session start overrides prior shared-client timestamp.
-        assert_eq!(resolve_timestamp(1, 100, 1, 250, 300), 250);
-        // Zero requested timestamp preserves existing timer on the same client.
-        assert_eq!(resolve_timestamp(1, 100, 1, 0, 300), 100);
-        // Zero requested timestamp starts fresh when switching client IDs.
-        assert_eq!(resolve_timestamp(1, 100, 2, 0, 300), 300);
-    }
-
-    #[test]
-    fn test_presence_app_label_and_summary() {
-        let ide = PresenceData {
-            details: "Visual Studio Code · demo".to_string(),
-            state: "Editing main.rs (Rust)".to_string(),
-            large_text: "Visual Studio Code".to_string(),
-            ..PresenceData::default()
-        };
-        assert_eq!(presence_app_label(&ide), "Visual Studio Code");
-        assert_eq!(
-            format_presence_summary(&ide),
-            "\"Visual Studio Code · demo\" · \"Editing main.rs (Rust)\""
-        );
-
-        let claude = PresenceData {
-            details: "Claude Code · Better-RPC".to_string(),
-            state: "Thinking".to_string(),
-            large_text: "Claude Opus 4.6".to_string(),
-            ..PresenceData::default()
-        };
-        assert_eq!(presence_app_label(&claude), "Claude Code");
-
-        let idle = idle_presence("BRB");
-        assert_eq!(presence_app_label(&idle), "Idle");
-        assert_eq!(format_presence_summary(&idle), "\"BRB\" · \"Idle\"");
-
-        let details_only = PresenceData {
-            details: "Notes".to_string(),
-            state: String::new(),
-            large_text: String::new(),
-            ..PresenceData::default()
-        };
-        assert_eq!(presence_app_label(&details_only), "Notes");
-        assert_eq!(format_presence_summary(&details_only), "\"Notes\"");
-
-        let empty = PresenceData {
-            details: String::new(),
-            state: String::new(),
-            large_text: String::new(),
-            ..PresenceData::default()
-        };
-        assert_eq!(presence_app_label(&empty), "Unknown");
-        assert_eq!(format_presence_summary(&empty), "No details");
-    }
-
-    #[test]
-    fn test_disabled_rules_suppress_presence_across_candidates() {
-        let rules = vec![
-            rule("code.exe", false),
-            rule("spotify", false),
-            rule("firefox", true),
-            rule(CLAUDE_CODE_RULE_ID, false),
-        ];
-
-        assert!(is_disabled_by_rule("code", "code.exe", &[], &rules));
-        assert!(is_disabled_by_rule(
-            "electron",
-            "electron",
-            &["spotify".to_string()],
-            &rules
-        ));
-        assert!(!is_disabled_by_rule("firefox", "firefox", &[], &rules));
-        assert!(!is_disabled_by_rule("gimp", "gimp", &[], &rules));
-        assert!(!is_disabled_by_rule(
-            CLAUDE_CODE_RULE_ID,
-            CLAUDE_CODE_RULE_ID,
-            &[],
-            &rules
-        ));
-    }
-}
-
 /// Helper function to spawn the engine task
 pub fn start_engine(rx: mpsc::Receiver<EngineEvent>, app_state: AppState) {
     let engine = PresenceEngine::new(app_state);
@@ -2225,3 +1599,7 @@ pub fn start_engine(rx: mpsc::Receiver<EngineEvent>, app_state: AppState) {
         engine.run(rx).await;
     });
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/engine/mod.rs"]
+mod tests;

@@ -400,6 +400,8 @@ fn write_json_atomic(path: &Path, value: &Value) -> Result<(), String> {
     }
     drop(file);
 
+    // `perms` is only changed on Unix; without this Windows builds warn.
+    #[cfg_attr(not(unix), allow(unused_mut))]
     if let Some(mut perms) = existing_perms {
         #[cfg(unix)]
         {

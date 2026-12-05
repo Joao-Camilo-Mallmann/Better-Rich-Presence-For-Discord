@@ -11,7 +11,7 @@ The project uses a **single-source icon architecture** based on the `icon_url` f
 - **Frontend (UI):** The React `AppIcon` component resolves bundled local `/assets/icons/*.png` (and `/logo-256.png`) first so the UI renders without remote requests, falling back to `https://` `icon_url` if needed and finally to a generic `<Monitor/>` icon.
 - **Backend (Discord RPC):** The Rust engine rewrites GitHub Raw / mutable `@main` URLs to jsDelivr CDN URLs pinned to the package release tag (`@v<version>`) for Discord consumption. If no `icon_url` is set, it sends the pinned Better Rich Presence logo URL.
 
-Icons for a given release are served from that release's `@v<version>` tag on jsDelivr.
+Icons for a given release are served from that release's `@v<version>` tag on jsDelivr. Debug builds (`tauri dev`) use `@main` instead, because the tag of the version under development does not exist until the release and Discord shows a "?" placeholder for a missing image.
 
 ---
 

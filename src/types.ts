@@ -13,6 +13,8 @@ export interface AppRule {
   large_image: string;
   enabled: boolean;
   client_id?: string;
+  /** Per-app window-title choice: `true` shows it, `false` hides it, unset follows Settings. */
+  share_window_title?: boolean | null;
 }
 
 export interface PresenceData {
@@ -55,6 +57,8 @@ export interface Settings {
   claude_code_show_chat_title: boolean;
   /** Whether new versions are looked up automatically */
   update_check_enabled: boolean;
+  /** Whether page, document and media titles may appear in the Discord status. Off by default. */
+  share_window_titles: boolean;
 }
 
 export type UpdatePhase =

@@ -91,6 +91,10 @@ pub struct AppRule {
     /// Custom Discord Client ID override for this rule.
     #[serde(default)]
     pub client_id: Option<String>,
+    /// This app's own choice for showing window-title text: `Some(true)` shows
+    /// it, `Some(false)` hides it, `None` follows `Settings::share_window_titles`.
+    #[serde(default)]
+    pub share_window_title: Option<bool>,
 }
 
 impl AppRule {
@@ -110,6 +114,7 @@ impl AppRule {
             large_image: large_image.into(),
             enabled: true,
             client_id: None,
+            share_window_title: None,
         }
     }
 }
@@ -350,7 +355,7 @@ fn default_claude_code_timeout_minutes() -> u32 {
 }
 
 fn default_claude_code_show_chat_title() -> bool {
-    false
+    true
 }
 
 fn default_update_check_enabled() -> bool {
@@ -391,6 +396,11 @@ pub struct Settings {
     /// Whether new versions are looked up automatically.
     #[serde(default = "default_update_check_enabled")]
     pub update_check_enabled: bool,
+    /// Whether generated presences may carry window-title text (page,
+    /// document and media titles). Off unless the user turns it on, also for
+    /// settings saved by a version that did not have the field.
+    #[serde(default)]
+    pub share_window_titles: bool,
 }
 
 impl Default for Settings {
@@ -409,6 +419,7 @@ impl Default for Settings {
             claude_code_timeout_minutes: default_claude_code_timeout_minutes(),
             claude_code_show_chat_title: default_claude_code_show_chat_title(),
             update_check_enabled: default_update_check_enabled(),
+            share_window_titles: false,
         }
     }
 }
@@ -840,6 +851,26 @@ mod tests {
             parsed.claude_code_timeout_minutes,
             crate::domain::claude_code::DEFAULT_CLAUDE_CODE_TIMEOUT_MINUTES
         );
-        assert!(!parsed.claude_code_show_chat_title);
+        assert!(parsed.claude_code_show_chat_title);
+        assert!(!parsed.share_window_titles);
+    }
+
+    #[test]
+    fn rule_saved_without_a_title_choice_follows_the_setting() {
+        let legacy = r#"{
+            "process_name": "firefox.exe",
+            "display_name": "Firefox",
+            "details": "",
+            "state": "Working",
+            "large_image": "auto",
+            "enabled": true
+        }"#;
+        let parsed: AppRule = serde_json::from_str(legacy).unwrap();
+        assert_eq!(parsed.share_window_title, None);
+    }
+
+    #[test]
+    fn window_titles_are_not_shared_by_default() {
+        assert!(!Settings::default().share_window_titles);
     }
 }

@@ -18,6 +18,8 @@ interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
   /** Stretch to the container's width, splitting it evenly between the options. */
   fullWidth?: boolean;
+  /** Shorter buttons that line up with a text input, for use inside forms. */
+  compact?: boolean;
 }
 
 /** One-of-many choice shown as joined buttons. A radio group: arrow keys move the selection. */
@@ -27,6 +29,7 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   fullWidth = false,
+  compact = false,
 }: SegmentedControlProps<T>) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const hintId = useId();
@@ -88,7 +91,8 @@ export function SegmentedControl<T extends string>({
           const selected = option.value === value;
           const Icon = option.icon;
           let className =
-            "flex items-center justify-center gap-2 px-4 py-2.5 text-[13px] font-display font-bold uppercase whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-offset-[-3px] focus-visible:outline-white";
+            "flex items-center justify-center gap-2 font-display font-bold uppercase whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-offset-[-3px] focus-visible:outline-white";
+          className += compact ? " px-3 py-1.5 text-[12px]" : " px-4 py-2.5 text-[13px]";
           if (fullWidth) className += " flex-1 min-w-0";
           if (index > 0) className += " border-l-[3px] border-[var(--neo-border-color)]";
           className += selected

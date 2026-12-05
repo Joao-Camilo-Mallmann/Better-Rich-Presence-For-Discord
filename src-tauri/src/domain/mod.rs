@@ -6,6 +6,7 @@ pub mod editor;
 pub mod language;
 pub mod presence;
 pub mod startup;
+pub mod title_privacy;
 pub mod tray;
 pub mod update;
 pub mod window_focus;

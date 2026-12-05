@@ -1,6 +1,6 @@
 [package]
 name = "better-rich-presence"
-version = "1.1.0"
+version = "1.1.1"
 description = "Better Rich Presence for Discord - Smart, customizable Discord Rich Presence manager"
 authors = ["Joao"]
 edition = "2021"

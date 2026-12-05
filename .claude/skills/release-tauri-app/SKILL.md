@@ -44,6 +44,7 @@ Add a `## <version>` section at the top of `CHANGELOG.md`, above the previous on
 - **Fixed**: bugs, described by the symptom the user saw.
 - **Project**: license, docs, site, tooling, and build changes.
 - **Upgrading**: only when the user has to do something.
+- **Contributors**: always last. One line per person who has a commit since `<last>`, as their GitHub handle linked to their profile (`- [@handle](https://github.com/handle)`). Find handles with `gh api repos/<owner>/<repo>/compare/<last>...HEAD --jq '.commits[].author.login' | sort -u`. Leave out bots (`web-flow`, `dependabot[bot]`, AI agents committing for a maintainer). Never list names or emails from `git log`. Add anyone new to the Contributors list in `README.md`.
 
 Rules:
 

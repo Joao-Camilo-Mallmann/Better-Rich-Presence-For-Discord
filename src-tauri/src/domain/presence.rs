@@ -7,17 +7,39 @@ pub const DEFAULT_ACTIVITY_NAME: &str = "Better Rich Presence";
 
 /// The shared Discord application has no uploaded art assets, so every image
 /// sent to it must be a URL. This is the fallback when no app icon is known.
+/// jsDelivr base of this repository, without the git ref.
+macro_rules! jsdelivr_repo {
+    () => {
+        "cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@"
+    };
+}
+
+/// Git ref the icon URLs are pinned to. Release builds pin the tag of their own
+/// version, so a released app never changes its icons.
+#[cfg(not(debug_assertions))]
+macro_rules! icon_ref {
+    () => {
+        concat!("v", env!("CARGO_PKG_VERSION"))
+    };
+}
+
+/// Debug builds use `main`: the tag of the version under development does not
+/// exist until the release, and Discord shows a placeholder for a missing image.
+#[cfg(debug_assertions)]
+macro_rules! icon_ref {
+    () => {
+        "main"
+    };
+}
+
 pub const LOGO_IMAGE_URL: &str = concat!(
-    "https://cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@v",
-    env!("CARGO_PKG_VERSION"),
+    "https://",
+    jsdelivr_repo!(),
+    icon_ref!(),
     "/public/logo-256.png"
 );
 
-pub const JSDELIVR_BASE: &str = concat!(
-    "cdn.jsdelivr.net/gh/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord@v",
-    env!("CARGO_PKG_VERSION"),
-    "/"
-);
+pub const JSDELIVR_BASE: &str = concat!(jsdelivr_repo!(), icon_ref!(), "/");
 const REPO_MUTABLE_BASES: [&str; 3] = [
     "raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/",
     "raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/main/",

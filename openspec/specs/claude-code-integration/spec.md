@@ -3,9 +3,7 @@
 ## Purpose
 
 Connects Better Rich Presence to Claude Code via native HTTP lifecycle hooks so live Claude Code coding sessions appear accurately in Discord Rich Presence across Windows and Linux, with one-click setup and status visibility in Settings.
-
 ## Requirements
-
 ### Requirement: Local HTTP hook receiver
 The system SHALL run an HTTP/1.1 listener bound strictly to `127.0.0.1` on the configured Claude Code port (default `47892`) ONLY when `claude_code_enabled` is `true` and Better RPC hooks are installed, accepting authenticated Claude Code hook POST requests at `/hooks/claude-code` and health checks at `/health`. The listener SHALL require a per-install hook token (`?token=<token>`), `Content-Type: application/json`, and a loopback `Host` header, SHALL reject requests carrying `Origin` or `Sec-Fetch-Site` browser headers, and SHALL bound request bodies to 256 KiB and concurrent connections to 16.
 
@@ -93,16 +91,37 @@ The system SHALL format Claude Code session state into concise, privacy-safe Dis
 - **THEN** `large_text` is `Claude Opus 4.6 · main · 2 chats`
 
 ### Requirement: Session tracking, precedence, and auto-expiry
-The system SHALL track concurrent Claude Code sessions by `session_id` and restore normal app detection when sessions end, expire, or integration is disabled. Whether the most recently active session replaces the window presence SHALL follow the position of the Claude Code entry (`process_name` `claude_code`) in the Apps priority list.
+The system SHALL track concurrent Claude Code sessions by `session_id` and restore normal app detection when sessions end, expire, or integration is disabled. Whether the most recently active session replaces the window presence SHALL depend on the presence mode. In Priority list mode it SHALL follow the position of the Claude Code entry (`process_name` `claude_code`) in the Apps priority list. In Dynamic mode the session SHALL be shown only while the focused app can host Claude Code (the Claude desktop app or a terminal) and has no enabled rule ranked above the Claude Code entry. In both modes a disabled entry SHALL never show a session, and an enabled entry SHALL show one while window detection has not reported any window.
 
 #### Scenario: Active session overrides window detection
-- **WHEN** `claude_code_enabled` is `true`, a Claude Code session is active, and the app selected by window detection has no enabled rule ranked above the Claude Code entry
+- **WHEN** Priority list mode is selected, `claude_code_enabled` is `true`, a Claude Code session is active, and the app selected by window detection has no enabled rule ranked above the Claude Code entry
 - **THEN** the engine publishes the Claude Code presence (`details: "Claude Code"`, `large_image` resolved to `claude.png`, `large_text: "Claude Code"`, `timestamp` set to session start)
 
 #### Scenario: Higher-ranked app wins over Claude Code
-- **WHEN** a Claude Code session is active and the selected window app is `code` whose enabled rule is ranked above the Claude Code entry
+- **WHEN** Priority list mode is selected, a Claude Code session is active, and the selected window app is `code` whose enabled rule is ranked above the Claude Code entry
 - **THEN** the engine publishes the Visual Studio Code window presence
 - **AND** when the selected window app changes to an app ranked below the Claude Code entry, the Claude Code presence is published again
+
+#### Scenario: Dynamic mode follows focus away from Claude Code
+- **WHEN** Dynamic mode is selected, a Claude Code session is active, the Claude Code entry is first in the Apps list, and the user focuses Firefox, Visual Studio Code, or an app with no rule
+- **THEN** the engine publishes that app's window presence
+- **AND** later hook events of the session do not replace it, and an update of the session still queued by the rate limit is dropped
+
+#### Scenario: Dynamic mode shows Claude Code in its host
+- **WHEN** Dynamic mode is selected, a Claude Code session is active, and the user focuses the Claude desktop app or a terminal with no enabled rule ranked above the Claude Code entry
+- **THEN** the engine publishes the Claude Code presence
+
+#### Scenario: Dynamic mode with no app in focus
+- **WHEN** Dynamic mode is selected, a Claude Code session is active, and window detection reports that no app is in focus
+- **THEN** the Claude Code presence is not published
+
+#### Scenario: Mode switched during a session
+- **WHEN** the user switches from Priority list to Dynamic while a Claude Code session is shown and Firefox is the app in focus
+- **THEN** the engine replaces the Claude Code presence with the window presence without waiting for another hook event
+
+#### Scenario: Session ends while idle
+- **WHEN** the last Claude Code session ends or expires while the user is idle, and the user becomes active again
+- **THEN** the engine restores the window presence, not the ended session
 
 #### Scenario: Disabled Claude Code entry
 - **WHEN** the Claude Code entry in the Apps list is disabled
@@ -178,8 +197,9 @@ The system SHALL expose all active unexpired Claude Code sessions ordered by mos
 - **THEN** the pin is cleared and the system tracks the most recently active session
 
 ### Requirement: Chat title visibility setting
-The system SHALL provide a `claude_code_show_chat_title` setting (defaulting to `false`) that controls whether an explicit chat title is included in the Discord `state` line. Prompt-derived fallback titles SHALL remain local to the app and SHALL NOT be published to Discord even when `claude_code_show_chat_title` is `true`.
+The system SHALL provide a `claude_code_show_chat_title` setting (defaulting to `true`) that controls whether an explicit chat title is included in the Discord `state` line. Prompt-derived fallback titles SHALL remain local to the app and SHALL NOT be published to Discord even when `claude_code_show_chat_title` is `true`.
 
 #### Scenario: Hiding chat title on Discord
 - **WHEN** `claude_code_show_chat_title` is `false` or the session only has a prompt-derived fallback title
 - **THEN** Discord `state` shows only the sanitized action without the chat title, while the in-app chats list continues displaying chat titles locally
+
