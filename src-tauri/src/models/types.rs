@@ -362,9 +362,18 @@ fn default_update_check_enabled() -> bool {
     true
 }
 
+// Existing installations have already completed their initial setup.
+fn default_onboarding_completed() -> bool {
+    true
+}
+
 /// User-configurable application settings, persisted via `tauri-plugin-store`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Settings {
+    /// Whether the first-run guide has been completed or skipped.
+    /// Missing values are treated as completed to avoid showing onboarding to existing users.
+    #[serde(default = "default_onboarding_completed")]
+    pub onboarding_completed: bool,
     /// Whether idle detection is enabled.
     pub idle_enabled: bool,
     /// Minutes of inactivity before switching to Idle presence.
@@ -406,6 +415,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            onboarding_completed: false,
             idle_enabled: true,
             idle_threshold_minutes: 5,
             idle_message: String::from("Away"),
@@ -853,6 +863,7 @@ mod tests {
         );
         assert!(parsed.claude_code_show_chat_title);
         assert!(!parsed.share_window_titles);
+        assert!(parsed.onboarding_completed);
     }
 
     #[test]
@@ -872,5 +883,10 @@ mod tests {
     #[test]
     fn window_titles_are_not_shared_by_default() {
         assert!(!Settings::default().share_window_titles);
+    }
+
+    #[test]
+    fn new_settings_start_with_onboarding_incomplete() {
+        assert!(!Settings::default().onboarding_completed);
     }
 }
