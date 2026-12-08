@@ -14,6 +14,7 @@
 - [x] 2.4 Persist skip and completion through the existing settings update path; keep the guide open if saving fails.
 - [x] 2.5 Add a Settings → Help action to reopen the guide.
 - [x] 2.6 Add keyboard focus, Tab wrapping, Escape handling, and save-error feedback.
+- [x] 2.7 Add the main-window delta requirement for the new Help group and guide reopening behavior.
 
 ## 3. Verification
 
