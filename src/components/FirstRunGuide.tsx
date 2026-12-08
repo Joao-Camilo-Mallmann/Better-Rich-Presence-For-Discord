@@ -27,9 +27,16 @@ export function FirstRunGuide({ onComplete }: FirstRunGuideProps) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const primaryActionRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     primaryActionRef.current?.focus();
+
+    return () => {
+      previousFocusRef.current?.focus();
+    };
   }, []);
 
   const finish = async () => {
@@ -132,7 +139,7 @@ export function FirstRunGuide({ onComplete }: FirstRunGuideProps) {
           ))}
         </div>
 
-        <div id="first-run-description" className="min-h-[260px]">
+        <div id="first-run-description" className="min-h-[260px]" aria-live="polite">
           {step === 0 && (
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-2 text-primary">
@@ -204,12 +211,11 @@ export function FirstRunGuide({ onComplete }: FirstRunGuideProps) {
               </p>
               <div className="neo-card flex flex-col gap-2 bg-surface-black p-3">
                 <p className="text-[12px] font-bold text-ink">
-                  Window titles are private by default
+                  Window titles are not shared by default
                 </p>
                 <p className="text-[12px] leading-relaxed text-muted-ink">
                   Sharing page, document, and media titles is disabled until
-                  you enable it in Settings → Privacy. Private browser windows
-                  are excluded.
+                  you enable it in Settings → Privacy. Private browser windows are not included in page-title sharing.
                 </p>
               </div>
               <p className="text-[12px] leading-relaxed text-muted-ink">
