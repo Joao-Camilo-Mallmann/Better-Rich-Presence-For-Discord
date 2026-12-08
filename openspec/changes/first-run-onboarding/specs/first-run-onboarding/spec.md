@@ -2,7 +2,7 @@
 
 ### Requirement: First-run setup guide
 
-The application SHALL show a first-run setup guide on a new installation after settings have loaded and before the user can continue interacting with the main window. The guide SHALL explain the purpose of Better Rich Presence, the local Discord Desktop connection, and the current activity-sharing privacy controls. It SHALL NOT ask for a Discord password, OAuth sign-in, Bot Token, or Client Secret.
+The application SHALL show a first-run setup guide on a new installation after settings have loaded and before the user can continue interacting with the main window. The guide SHALL explain the purpose of Better Rich Presence, the local Discord Desktop connection, and the current activity-sharing privacy controls without implying that non-title activity data is private. It SHALL NOT ask for a Discord password, OAuth sign-in, Bot Token, or Client Secret.
 
 #### Scenario: Fresh installation
 
@@ -23,7 +23,7 @@ The application SHALL show a first-run setup guide on a new installation after s
 #### Scenario: Explain privacy defaults
 
 - **WHEN** the user reads the privacy step
-- **THEN** the guide explains that window-title sharing is disabled by default and that the user can pause activity sharing with the Share switch
+- **THEN** the guide explains that window-title sharing is not enabled by default and that the user can pause activity sharing with the Share switch
 
 #### Scenario: Skip the guide
 
