@@ -340,6 +340,9 @@
     user-select: text;
     -webkit-user-select: text;
   }
+  .neo-number-input:focus-visible {
+    box-shadow: inset 0 -2px 0 var(--primary);
+  }
   .neo-number-input::-webkit-inner-spin-button,
   .neo-number-input::-webkit-outer-spin-button {
     -webkit-appearance: none;
