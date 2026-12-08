@@ -293,7 +293,9 @@ Every interactive element has physical weight. Buttons, cards, and containers ar
 - **Hard Shadows**: All cards, buttons, and elevated elements use solid, offset black shadows (`box-shadow: 6px 6px 0px #000000`). Soft glows are banned.
 - **Thick Black Borders**: Every interactive container gets `border: 3px solid #000000` for high-contrast definition.
 - **Retro Display Elements**: Giant text uses `-webkit-text-stroke: 3px #000`; section labels are tilted solid-color tags with hard shadows.
-- **Interactive Press Effects**: Hover translates the element `4px, 4px` and reduces the shadow to `2px 2px 0`. Active press translates `6px, 6px` and zeroes the shadow.
+- **Interactive Press Effects**: Standard `.neo-press` controls use the arcade travel effect: hover translates `4px, 4px` and active press translates `6px, 6px`.
+- **Anchored Mechanical Controls**: Window controls and compact utility actions use `.neo-press-fixed`. Hover never translates the control; press collapses its hard shadow inward and shifts only the `.neo-press-fixed__content` wrapper by `1px`, keeping the control anchored without overriding transforms on the icon itself. Reduced-motion users do not receive the inner translation.
+- **Settings Number Controls**: Numeric values are centered in a dedicated, width-adaptive input region. A neighboring Blurple stepper rail is separated by a hard border and split into two equal square buttons. Hover changes appearance without moving the button; active press compresses the button and shifts only its inner chevron wrapper by `1px`.
 - **Dot-grid Textures**: Content sections on the Onyx canvas use a subtle `radial-gradient` dot-grid pattern (`rgba(255,255,255,0.1) 2px`, 32px spacing) for texture.
 - **Diagonal Stripe Overlays**: Feature cards and CTA bands use repeating `45deg` stripe patterns (`rgba(0,0,0,0.05)`) for depth without gradients.
 - **Page rhythm**: Blurple hero → Magenta marquee → Onyx feature cards → Black demo band → Blurple performance → Magenta CTA → Yellow footer.
@@ -407,8 +409,10 @@ Product mockups and 3D character art sit inside rounded media frames (`{rounded.
 | 0 — Flat           | No shadow; separation by solid colour field + border   | Full-bleed colour bands (hero, marquee)   |
 | 1 — Hard offset    | `6px 6px 0px #000000` — solid black, no blur           | Cards, buttons, containers, mockups       |
 | 2 — Heavy offset   | `12px 12px 0px #000000` — larger offset for key pieces | Hero mockup frame, demo container         |
-| Hover — Compressed | `2px 2px 0px #000000` + `translate(4px, 4px)`          | Interactive hover state on all Level 1/2  |
-| Active — Flat      | `0px 0px 0px #000000` + `translate(6px, 6px)`          | Active/pressed state                      |
+| Hover — Compressed | `2px 2px 0px #000000` + `translate(4px, 4px)`          | Standard `.neo-press` interactive controls |
+| Active — Flat      | `0px 0px 0px #000000` + `translate(6px, 6px)`          | Standard `.neo-press` pressed state       |
+| Anchored hover     | `4px 4px 0px #000000`; no transform                    | `.neo-press-fixed` controls               |
+| Anchored active    | Inset shadow; content moves down `1px`                 | Mechanical press without control movement  |
 
 Depth in this system comes from **hard offset shadows and thick borders**, not blur or transparency. Soft drop shadows, glassmorphism, and gradient glows are not used.
 
@@ -584,7 +588,7 @@ Media is presented at soft-cornered rectangles (`{rounded.lg}`–`{rounded.xl}`)
 
 - Use solid blocks of saturated colour (Blurple, Magenta, Yellow) as section backgrounds — never soft gradient meshes.
 - Apply `border: 3px solid #000` and `box-shadow: 6px 6px 0 #000` to every card, button, and container.
-- Implement press effects: hover → `translate(4px,4px)` + `2px 2px 0 #000`; active → `translate(6px,6px)` + `0 0 0 #000`.
+- Use the standard `.neo-press` travel effect where the control is allowed to move; use `.neo-press-fixed` for anchored controls such as the title-bar, update-check and guide actions. Put movable icon or label content inside `.neo-press-fixed__content`.
 - Reserve `{colors.green}` for the single highest-intent CTA on a page; use `{colors.primary}` Blurple for everything else.
 - Shout with heavy all-caps display type (weight 700–800) and drop hard to body weight (400–500) for copy.
 - Use dot-grid patterns and diagonal stripes for texture instead of blurred gradients or noise.
@@ -625,5 +629,6 @@ Rules that keep the window calm:
 - One loud element per view: the tilted "What friends see" tag on Now, the green "Add app" button on Apps, nothing on Settings.
 - Uppercase display type only for the brand, band label, tabs, section headings and buttons. Labels and help text are sentence case in Inter, never below 11 px.
 - Every on/off control is the shared arcade switch (`src/components/Toggle.tsx`), a real `role="switch"` button.
+- Numeric Settings fields use the shared bounded number control: centered editable value, separate colored stepper rail, equal stacked increment/decrement buttons, and stable hover geometry.
 - A choice between named options is the segmented control (`src/components/SegmentedControl.tsx`), a real `role="radiogroup"`: joined buttons inside one 3 px border, the selected option filled with Blurple `{colors.primary}`, never green. It is used for the presence mode selector at the top of Apps ("Dynamic" / "Priority list") and, in its compact size, for the "Window title" choice in an app's editor ("Default" / "Show" / "Hide").
 - An option that needs explaining carries a one-sentence hint. It shows in a small hard-bordered tooltip below the control on hover and on keyboard focus, hides on Escape, and is linked with `aria-describedby`. Keep hints friendly and under about 100 characters.

@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ClaudeCodeSection } from "../components/ClaudeCodeSection";
 import { DetectionDetails, DetectionHint } from "../components/DetectionStatus";
@@ -5,6 +6,11 @@ import { Toggle } from "../components/Toggle";
 import { describeUpdate, isInstalling } from "../components/UpdateBanner";
 import { usePlatformStatus } from "../hooks/usePlatformStatus";
 import { Settings as SettingsType, UpdateStatus } from "../types";
+import {
+  getNumberInputDisplayLength,
+  resolveNumberInputDraft,
+  stepNumberInputValue,
+} from "../utils/numberInput";
 
 /**
  * Settings edited on this view. `global_enabled` (Share switch) and `priority_mode_enabled`
@@ -38,23 +44,89 @@ const NumberInput = ({
   min: number;
   max: number;
   unit: "sec" | "min";
-}) => (
-  <div className="flex shrink-0 items-center gap-1.5">
-    <input
-      aria-label={label}
-      className="w-20 text-right neo-input text-[13px] py-1 pl-2 pr-1"
-      style={{ borderRadius: "6px" }}
-      type="number"
-      min={min}
-      max={max}
-      value={value}
-      onChange={(e) => onChange(parseInt(e.target.value) || min)}
-    />
-    <span aria-hidden="true" className="w-7 text-[12px] font-bold text-muted-ink">
-      {unit}
-    </span>
-  </div>
-);
+}) => {
+  const [draftValue, setDraftValue] = useState(String(value));
+
+  useEffect(() => {
+    setDraftValue(String(value));
+  }, [value]);
+
+  const currentValue = resolveNumberInputDraft(draftValue, value, min, max);
+
+  const commitDraft = () => {
+    const nextValue = resolveNumberInputDraft(draftValue, value, min, max);
+    setDraftValue(String(nextValue));
+    onChange(nextValue);
+  };
+
+  const stepValue = (direction: -1 | 1) => {
+    const nextValue = stepNumberInputValue(
+      draftValue,
+      value,
+      direction,
+      min,
+      max,
+    );
+    setDraftValue(String(nextValue));
+    onChange(nextValue);
+  };
+
+  const displayLength = getNumberInputDisplayLength(min, max);
+
+  return (
+    <div className="flex shrink-0 items-center gap-1.5">
+      <div
+        className="neo-number-control"
+        style={{ width: `calc(4rem + ${displayLength}ch)` }}
+      >
+        <input
+          aria-label={label}
+          className="neo-number-input"
+          type="number"
+          min={min}
+          max={max}
+          step={1}
+          value={draftValue}
+          onChange={(event) => setDraftValue(event.target.value)}
+          onBlur={commitDraft}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+              event.preventDefault();
+              stepValue(event.key === "ArrowUp" ? 1 : -1);
+            }
+          }}
+        />
+        <div className="neo-number-stepper" role="group" aria-label={`${label} controls`}>
+          <button
+            type="button"
+            className="neo-number-stepper-button"
+            aria-label={`Increase ${label}`}
+            disabled={currentValue >= max}
+            onClick={() => stepValue(1)}
+          >
+            <span className="neo-number-stepper-content">
+              <ChevronUp size={11} strokeWidth={2.75} />
+            </span>
+          </button>
+          <button
+            type="button"
+            className="neo-number-stepper-button"
+            aria-label={`Decrease ${label}`}
+            disabled={currentValue <= min}
+            onClick={() => stepValue(-1)}
+          >
+            <span className="neo-number-stepper-content">
+              <ChevronDown size={11} strokeWidth={2.75} />
+            </span>
+          </button>
+        </div>
+      </div>
+      <span aria-hidden="true" className="w-7 text-[12px] font-bold text-muted-ink">
+        {unit}
+      </span>
+    </div>
+  );
+};
 
 const Group = ({
   title,
@@ -115,12 +187,15 @@ const UpdateRow = ({
       description={describeUpdate(status)}
     >
       <button
-        className="shrink-0 px-2.5 py-1 neo-border-2 neo-press bg-primary text-white text-[12px] font-extrabold font-display uppercase disabled:opacity-50 disabled:cursor-not-allowed"
+        type="button"
+        className="shrink-0 px-2.5 py-1 neo-border-2 neo-press-fixed bg-primary text-white text-[12px] font-extrabold font-display uppercase disabled:opacity-50 disabled:cursor-not-allowed"
         style={{ borderRadius: "4px" }}
         onClick={canInstall ? install : check}
         disabled={status.phase === "checking" || isInstalling(status)}
       >
-        {canInstall ? "Update now" : "Check now"}
+        <span className="neo-press-fixed__content">
+          {canInstall ? "Update now" : "Check now"}
+        </span>
       </button>
     </SettingRow>
   );
@@ -349,11 +424,11 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
         >
           <button
             type="button"
-            className="shrink-0 px-2.5 py-1 neo-border-2 neo-press bg-surface-indigo text-ink text-[12px] font-extrabold font-display uppercase"
+            className="shrink-0 px-2.5 py-1 neo-border-2 neo-press-fixed bg-surface-indigo text-ink text-[12px] font-extrabold font-display uppercase"
             style={{ borderRadius: "4px" }}
             onClick={onOpenFirstRunGuide}
           >
-            Open guide
+            <span className="neo-press-fixed__content">Open guide</span>
           </button>
         </SettingRow>
       </Group>

@@ -193,6 +193,42 @@
     box-shadow: 0px 0px 0px var(--neo-shadow-color);
   }
 
+  /* ── Anchored Mechanical Press Effect ── */
+  .neo-press-fixed {
+    box-shadow: 4px 4px 0px var(--neo-shadow-color);
+    transition: box-shadow 0.1s ease, filter 0.1s ease;
+    cursor: pointer;
+  }
+  .neo-press-fixed:hover {
+    transform: none;
+    box-shadow: 4px 4px 0px var(--neo-shadow-color);
+    filter: brightness(1.06);
+  }
+  .neo-press-fixed:active {
+    transform: none;
+    box-shadow: inset 0 2px 0px var(--neo-shadow-color);
+    filter: brightness(0.92);
+  }
+  .neo-press-fixed:active > .neo-press-fixed__content {
+    transform: translateY(1px);
+  }
+  .neo-press-fixed > .neo-press-fixed__content {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s ease;
+  }
+  .neo-press-fixed:disabled,
+  .neo-press-fixed:disabled:hover,
+  .neo-press-fixed:disabled:active {
+    box-shadow: 4px 4px 0px var(--neo-shadow-color);
+    filter: none;
+    cursor: not-allowed;
+  }
+  .neo-press-fixed:disabled > .neo-press-fixed__content {
+    transform: none;
+  }
+
   /* ── Dot-Grid Texture ── */
   .dot-grid {
     background-image: radial-gradient(
@@ -273,6 +309,96 @@
     outline: none;
   }
 
+  .neo-number-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20px;
+    align-items: stretch;
+    height: 42px;
+    overflow: hidden;
+    border: 3px solid var(--neo-border-color);
+    border-radius: 6px;
+    background-color: var(--surface-onyx);
+    color: var(--ink);
+  }
+  .neo-number-input {
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    appearance: textfield;
+    -moz-appearance: textfield;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .neo-number-input::-webkit-inner-spin-button,
+  .neo-number-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .neo-number-stepper {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    border-left: 2px solid var(--neo-border-color);
+    background-color: var(--primary);
+  }
+  .neo-number-stepper-button {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    color: #ffffff;
+    background-color: var(--primary);
+    cursor: pointer;
+    transition: filter 0.1s ease, box-shadow 0.1s ease;
+  }
+  .neo-number-stepper-button + .neo-number-stepper-button {
+    border-top: 2px solid var(--neo-border-color);
+  }
+  .neo-number-stepper-button:hover:not(:disabled) {
+    transform: none;
+    filter: brightness(1.12);
+  }
+  .neo-number-stepper-button:active:not(:disabled) {
+    transform: none;
+    filter: brightness(0.88);
+    box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35);
+  }
+  .neo-number-stepper-content {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+    transition: transform 0.1s ease;
+  }
+  .neo-number-stepper-button:active:not(:disabled) > .neo-number-stepper-content {
+    transform: translateY(1px);
+  }
+  .neo-number-stepper-button:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -4px;
+  }
+  .neo-number-stepper-button:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    filter: saturate(0.45);
+    box-shadow: none;
+  }
+
   /* ── Toggle Switch (Arcade) ── */
   .neo-toggle {
     position: relative;
@@ -331,8 +457,21 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .neo-press, .neo-btn, .neo-tab, .neo-toggle, .neo-toggle-knob {
+  .neo-press,
+  .neo-press-fixed,
+  .neo-press-fixed > .neo-press-fixed__content,
+  .neo-number-stepper-button,
+  .neo-number-stepper-content,
+  .neo-btn,
+  .neo-tab,
+  .neo-toggle,
+  .neo-toggle-knob {
     transition: none;
+  }
+
+  .neo-press-fixed:active > .neo-press-fixed__content,
+  .neo-number-stepper-button:active:not(:disabled) > .neo-number-stepper-content {
+    transform: none;
   }
 }
 

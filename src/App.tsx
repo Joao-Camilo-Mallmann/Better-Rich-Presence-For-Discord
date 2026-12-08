@@ -26,7 +26,7 @@ const VIEWS: { id: View; label: string }[] = [
 const COLUMN = "w-full max-w-[560px] mx-auto px-4";
 
 const windowButton =
-  "w-6 h-6 flex items-center justify-center neo-border-2 neo-press";
+  "w-6 h-6 flex items-center justify-center neo-border-2 neo-press-fixed";
 
 function App() {
   const { settings, updateSettings } = useSettings();
@@ -123,35 +123,44 @@ function App() {
 
         <div className="flex gap-2 shrink-0">
           <button
+            type="button"
             onClick={() => appWindow.minimize()}
             className={`${windowButton} bg-yellow-accent text-ink-dark`}
             style={{ borderRadius: "4px" }}
             title="Minimize"
             aria-label="Minimize"
           >
-            <Minus size={12} strokeWidth={3.5} />
+            <span className="neo-press-fixed__content">
+              <Minus size={12} strokeWidth={3.5} />
+            </span>
           </button>
           <button
+            type="button"
             onClick={() => appWindow.toggleMaximize()}
             className={`${windowButton} bg-green-accent text-ink-dark`}
             style={{ borderRadius: "4px" }}
             title={isMaximized ? "Restore" : "Maximize"}
             aria-label={isMaximized ? "Restore" : "Maximize"}
           >
-            {isMaximized ? (
-              <Copy size={11} strokeWidth={3} className="-scale-x-100" />
-            ) : (
-              <Square size={11} strokeWidth={3} />
-            )}
+            <span className="neo-press-fixed__content">
+              {isMaximized ? (
+                <Copy size={11} strokeWidth={3} className="-scale-x-100" />
+              ) : (
+                <Square size={11} strokeWidth={3} />
+              )}
+            </span>
           </button>
           <button
+            type="button"
             onClick={() => appWindow.close()}
             className={`${windowButton} bg-danger text-white`}
             style={{ borderRadius: "4px" }}
             title="Close"
             aria-label="Close"
           >
-            <X size={13} strokeWidth={3.5} />
+            <span className="neo-press-fixed__content">
+              <X size={13} strokeWidth={3.5} />
+            </span>
           </button>
         </div>
       </header>
