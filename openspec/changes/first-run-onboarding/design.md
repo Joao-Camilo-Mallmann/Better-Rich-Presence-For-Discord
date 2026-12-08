@@ -42,7 +42,7 @@ The guide describes the upstream desktop connection and the upstream privacy con
 
 ### Use the existing visual language
 
-The guide uses the established neo-brutalist surfaces, button classes, typography, and Lucide icon set already used by the application. It does not introduce a new design system, animation, or dependencies.
+The guide uses the established neo-brutalist surfaces, button classes, typography, and Lucide icon set already used by the application. Step changes are announced politely to assistive technology, focus returns to the control that opened the guide, and the dialog does not introduce a new design system, animation, or dependencies.
 
 ### Keyboard operation
 
