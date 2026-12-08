@@ -38,6 +38,8 @@ export interface ConnectionInfo {
 }
 
 export interface Settings {
+  /** Whether the first-run guide has been completed or skipped. */
+  onboarding_completed: boolean;
   global_enabled: boolean;
   idle_enabled: boolean;
   idle_threshold_minutes: number;
