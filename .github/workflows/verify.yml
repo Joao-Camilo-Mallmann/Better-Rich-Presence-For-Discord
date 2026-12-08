@@ -50,8 +50,10 @@ jobs:
       - name: Run frontend unit tests
         run: bun run test
 
-      - name: Format and test Rust backend
+      - name: Check Rust formatting
         working-directory: src-tauri
-        run: |
-          cargo fmt --all --check
-          cargo test --locked
+        run: cargo fmt --all --check
+
+      - name: Test Rust backend
+        working-directory: src-tauri
+        run: cargo test --locked
