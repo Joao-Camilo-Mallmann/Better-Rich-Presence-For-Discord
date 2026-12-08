@@ -31,6 +31,15 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
+      - name: Validate Discord Application ID
+        env:
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+        run: |
+          if ! [[ "$DISCORD_CLIENT_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::The DISCORD_CLIENT_ID secret is missing or is not a positive integer. Configure it before building the AppImage."
+            exit 1
+          fi
+
       - name: Build Linux AppImage
         env:
           DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
