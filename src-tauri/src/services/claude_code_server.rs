@@ -491,8 +491,7 @@ fn is_loopback_host(host: &str, expected_port: Option<u16>) -> bool {
     }
     if let Some((name, port_str)) = trimmed.rsplit_once(':') {
         if (name == "127.0.0.1" || name == "localhost") && port_str.parse::<u16>().is_ok() {
-            return expected_port
-                .is_none_or(|port| port_str.parse::<u16>().ok() == Some(port));
+            return expected_port.is_none_or(|port| port_str.parse::<u16>().ok() == Some(port));
         }
     }
     false

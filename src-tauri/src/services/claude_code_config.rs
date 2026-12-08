@@ -416,7 +416,10 @@ fn write_json_atomic(path: &Path, value: &Value) -> Result<(), String> {
         if target_path.exists() {
             if let Err(err) = std::fs::remove_file(&target_path) {
                 let _ = std::fs::remove_file(&tmp_path);
-                return Err(format!("Failed to replace {}: {err}", target_path.display()));
+                return Err(format!(
+                    "Failed to replace {}: {err}",
+                    target_path.display()
+                ));
             }
             if let Err(err) = std::fs::rename(&tmp_path, &target_path) {
                 let _ = std::fs::remove_file(&tmp_path);
@@ -542,7 +545,11 @@ mod tests {
             ClaudeHookInstallState::Outdated
         );
         assert_eq!(
-            inspect_hooks_in_json(&root, 47892, "fedcba9876543210fedcba9876543210fedcba9876543210"),
+            inspect_hooks_in_json(
+                &root,
+                47892,
+                "fedcba9876543210fedcba9876543210fedcba9876543210"
+            ),
             ClaudeHookInstallState::Outdated
         );
 

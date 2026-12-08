@@ -1192,7 +1192,10 @@ mod tests {
 
         let s = tracker.active_session().unwrap();
         assert!(!s.has_explicit_title);
-        assert_eq!(s.chat_title.as_deref(), Some("SECRET_API_KEY=12345 help me"));
+        assert_eq!(
+            s.chat_title.as_deref(),
+            Some("SECRET_API_KEY=12345 help me")
+        );
         assert_eq!(s.state_text_rich(true), "Thinking");
     }
 
@@ -1201,13 +1204,19 @@ mod tests {
         let mut tracker = ClaudeSessionTracker::new();
         for i in 0..(MAX_TRACKED_SESSIONS + 5) {
             tracker.apply_event(
-                &payload("UserPromptSubmit", &format!("sess-{i:02}"), Some("/work/app")),
+                &payload(
+                    "UserPromptSubmit",
+                    &format!("sess-{i:02}"),
+                    Some("/work/app"),
+                ),
                 100 + i as i64,
             );
         }
         assert_eq!(tracker.active_count(), MAX_TRACKED_SESSIONS);
         assert!(tracker.get_session("sess-00").is_none());
-        assert!(tracker.get_session(&format!("sess-{:02}", MAX_TRACKED_SESSIONS + 4)).is_some());
+        assert!(tracker
+            .get_session(&format!("sess-{:02}", MAX_TRACKED_SESSIONS + 4))
+            .is_some());
     }
 
     #[test]

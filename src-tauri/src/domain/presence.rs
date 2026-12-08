@@ -333,9 +333,8 @@ mod tests {
     #[test]
     fn image_url_rewrites_raw_github_to_jsdelivr() {
         let input = "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/main/public/assets/icons/simple-icons-zenbrowser.png";
-        let expected = format!(
-            "https://{JSDELIVR_BASE}public/assets/icons/simple-icons-zenbrowser.png"
-        );
+        let expected =
+            format!("https://{JSDELIVR_BASE}public/assets/icons/simple-icons-zenbrowser.png");
         assert_eq!(discord_image_url(input), expected);
     }
 
@@ -350,10 +349,22 @@ mod tests {
 
     #[test]
     fn privacy_sensitive_apps_are_identified() {
-        assert!(is_privacy_sensitive_app("1password.exe", Some("1password"), Some("security")));
+        assert!(is_privacy_sensitive_app(
+            "1password.exe",
+            Some("1password"),
+            Some("security")
+        ));
         assert!(is_privacy_sensitive_app("keepassxc", None, None));
-        assert!(is_privacy_sensitive_app("firefox", Some("torbrowser"), Some("browser")));
-        assert!(!is_privacy_sensitive_app("code.exe", Some("vscode"), Some("editor")));
+        assert!(is_privacy_sensitive_app(
+            "firefox",
+            Some("torbrowser"),
+            Some("browser")
+        ));
+        assert!(!is_privacy_sensitive_app(
+            "code.exe",
+            Some("vscode"),
+            Some("editor")
+        ));
     }
 
     #[test]

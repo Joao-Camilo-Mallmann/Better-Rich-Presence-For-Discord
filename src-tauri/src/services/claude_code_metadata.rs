@@ -243,9 +243,10 @@ fn read_git_branch_from_cwd(start: &Path) -> Option<String> {
                     };
                     if let Ok(resolved) = std::fs::canonicalize(&joined) {
                         if resolved.components().any(|c| c.as_os_str() == ".git") {
-                            if let Some(head) =
-                                read_regular_file_bounded(&resolved.join("HEAD"), MAX_GIT_FILE_BYTES)
-                            {
+                            if let Some(head) = read_regular_file_bounded(
+                                &resolved.join("HEAD"),
+                                MAX_GIT_FILE_BYTES,
+                            ) {
                                 if let Some(branch) = parse_git_head(&head) {
                                     return Some(branch);
                                 }
@@ -311,7 +312,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
         let claude_root = base.join(".claude");
         let work_dir = base.join("repo").join("sub");
-        let git_dir = base.join("main-repo").join(".git").join("worktrees").join("wt1");
+        let git_dir = base
+            .join("main-repo")
+            .join(".git")
+            .join("worktrees")
+            .join("wt1");
         std::fs::create_dir_all(&claude_root).unwrap();
         std::fs::create_dir_all(&work_dir).unwrap();
         std::fs::create_dir_all(&git_dir).unwrap();

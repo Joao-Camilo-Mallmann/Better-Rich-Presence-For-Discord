@@ -303,7 +303,8 @@ mod tests {
 
     #[test]
     fn parses_proc_stat_starttime_including_parens_in_comm() {
-        let normal = "1234 (firefox) S 1 1234 1234 0 -1 4194304 100 0 0 0 10 5 0 0 20 0 12 0 772083 1000 50";
+        let normal =
+            "1234 (firefox) S 1 1234 1234 0 -1 4194304 100 0 0 0 10 5 0 0 20 0 12 0 772083 1000 50";
         assert_eq!(parse_proc_stat_starttime(normal), Some(772083));
 
         let tricky = "42 (Web Content (1)) S 1 42 42 0 -1 4194304 100 0 0 0 10 5 0 0 20 0 12 0 987654 1000 50";
