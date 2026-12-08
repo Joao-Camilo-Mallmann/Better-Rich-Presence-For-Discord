@@ -22,6 +22,6 @@ The Rust settings tests cover the two defaults: older stored settings deserializ
 ## Privacy and accessibility
 
 1. Confirm window-title sharing remains off by default.
-2. Confirm the guide says private browser windows are excluded.
-3. Confirm the guide can be completed with the keyboard, including Escape to skip.
+2. Confirm the guide says private browser windows are not included in page-title sharing.
+3. Confirm the guide can be completed with the keyboard, including Escape to skip, focus wrapping, focus restoration, and step announcements.
 4. Simulate a settings-save failure and confirm the guide stays open with an error.
