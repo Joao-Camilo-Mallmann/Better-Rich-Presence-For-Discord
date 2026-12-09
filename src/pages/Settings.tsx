@@ -17,6 +17,8 @@ import {
  * (presence mode in the Apps view) are saved where they are changed, never from here.
  */
 const EDITABLE_KEYS: (keyof SettingsType)[] = [
+  "discord_application_id",
+  "use_custom_discord_application_id",
   "autostart_enabled",
   "share_window_titles",
   "claude_code_enabled",
@@ -234,6 +236,10 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
   const set = <K extends keyof SettingsType>(key: K, value: SettingsType[K]) =>
     setDraft({ ...draft, [key]: value });
 
+  const applicationIdInvalid =
+    draft.use_custom_discord_application_id &&
+    !/^\d{17,20}$/.test(draft.discord_application_id.trim());
+
   const isDirty = EDITABLE_KEYS.some((key) => draft[key] !== settings[key]);
 
   const handleSave = async () => {
@@ -271,6 +277,57 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
             onChange={(v) => set("autostart_enabled", v)}
           />
         </SettingRow>
+      </Group>
+
+      <Group title="Discord">
+        <SettingRow
+          label="Use my own Discord Application ID"
+          description="Off: use the ID configured for this build, when available. On: use an Application ID you own."
+        >
+          <Toggle
+            label="Use my own Discord Application ID"
+            checked={draft.use_custom_discord_application_id}
+            onChange={(v) => set("use_custom_discord_application_id", v)}
+          />
+        </SettingRow>
+        {draft.use_custom_discord_application_id && (
+          <SettingRow
+            label="Custom Application ID"
+            description="Copy the Application ID from your app's General Information page. It is saved locally in this installation's settings."
+          >
+            <input
+              aria-label="Custom Discord Application ID"
+              className="w-36 text-right neo-input text-[13px] py-1 pl-2 pr-1"
+              style={{ borderRadius: "6px" }}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={20}
+              placeholder="17–20 digits"
+              value={draft.discord_application_id}
+              onChange={(e) =>
+                set("discord_application_id", e.target.value.replace(/\D/g, "").slice(0, 20))
+              }
+            />
+          </SettingRow>
+        )}
+        {applicationIdInvalid && (
+          <p className="pb-3 text-[12px] font-semibold text-red-600">
+            Enter a valid 17–20 digit Application ID.
+          </p>
+        )}
+        {draft.use_custom_discord_application_id ? (
+          <p className="pb-3 text-[12px] leading-snug text-muted-ink">
+            Only the numeric Application ID is required. Never enter a Bot Token
+            or Client Secret. The ID is stored in this installation's local
+            settings and is not committed to source control.
+          </p>
+        ) : (
+          <p className="pb-3 text-[12px] leading-snug text-muted-ink">
+            Some test builds do not include a shared Application ID. Enable this
+            option and enter an ID you own to connect to Discord.
+          </p>
+        )}
       </Group>
 
       <Group title="Privacy">
@@ -446,7 +503,7 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
           className="w-full neo-btn bg-primary text-white text-[13px] py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
           style={{ borderRadius: "6px" }}
           onClick={handleSave}
-          disabled={!isDirty || isSaving}
+          disabled={!isDirty || isSaving || applicationIdInvalid}
         >
           {saveLabel}
         </button>

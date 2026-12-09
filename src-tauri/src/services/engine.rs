@@ -17,7 +17,7 @@ use crate::domain::presence::{
 use crate::domain::title_privacy::{publishable_title, TitleSource};
 use crate::models::types::{
     AppRule, AppState, ClaudeSessionSummary, EngineCommand, EngineEvent, PresenceData,
-    PresenceState, PriorityInfo, Settings, DEFAULT_CLIENT_ID,
+    PresenceState, PriorityInfo, Settings, DEFAULT_CLIENT_ID, BUILT_IN_CLIENT_ID,
 };
 use crate::models::IdeContext;
 use crate::services::app_registry::{format_app_presence, AppEntry, AppRegistry};
@@ -991,13 +991,28 @@ impl PresenceEngine {
 
     /// Makes a presence match what Discord will show: the large image becomes a
     /// URL Discord can render and `activity_name` the title Discord prints.
-    fn prepare_for_discord(&self, client_id: u64, data: &mut PresenceData) {
+    async fn prepare_for_discord(&self, client_id: u64, data: &mut PresenceData) {
+        let effective_client_id = if client_id == DEFAULT_CLIENT_ID {
+            let settings = self.app_state.get_settings().await;
+            crate::models::types::effective_discord_application_id(
+                settings.use_custom_discord_application_id,
+                &settings.discord_application_id,
+            )
+        } else {
+            client_id
+        };
         let discord_name = self
             .client_cache
-            .get(&client_id)
+            .get(&effective_client_id)
             .map(|(name, _)| name.as_str());
-        prepare_for_discord(&self.app_registry, client_id, discord_name, data);
+        prepare_for_discord(
+            &self.app_registry,
+            effective_client_id,
+            discord_name,
+            data,
+        );
     }
+
 
     /// Applies `new_data` immediately when outside Discord's 15-second rate-limit
     /// window, or coalesces it into a single pending slot flushed once the window
@@ -1009,7 +1024,7 @@ impl PresenceEngine {
         rate_limit_task: &mut Option<tauri::async_runtime::JoinHandle<()>>,
         flush_tx: &mpsc::Sender<()>,
     ) {
-        self.prepare_for_discord(client_id, &mut new_data);
+        self.prepare_for_discord(client_id, &mut new_data).await;
 
         if self.pending_presence.is_none()
             && client_id == self.current_client_id
@@ -1051,6 +1066,15 @@ impl PresenceEngine {
     }
 
     async fn commit_presence(&mut self, client_id: u64, mut new_data: PresenceData, sharing: bool) {
+        let client_id = if client_id == DEFAULT_CLIENT_ID {
+            let settings = self.app_state.get_settings().await;
+            crate::models::types::effective_discord_application_id(
+                settings.use_custom_discord_application_id,
+                &settings.discord_application_id,
+            )
+        } else {
+            client_id
+        };
         if client_id == self.current_client_id
             && same_visible_content(&new_data, &self.current_data)
         {
@@ -1495,7 +1519,7 @@ fn prepare_for_discord(
     discord_name: Option<&str>,
     data: &mut PresenceData,
 ) {
-    let shared_client = client_id == DEFAULT_CLIENT_ID;
+    let shared_client = client_id == BUILT_IN_CLIENT_ID;
     let lookup = |key: &str| {
         registry
             .find_by_id_or_executable(key)

@@ -7,16 +7,15 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The shared Discord Application ID, set at build time from the
-/// `DISCORD_CLIENT_ID` environment variable (see `build.rs`). `0` means the
-/// build has no ID and the app does not connect to Discord.
-pub const DEFAULT_CLIENT_ID: u64 = parse_client_id(env!("BRP_DISCORD_CLIENT_ID"));
+/// Sentinel meaning an app/rule uses the selected shared Application ID.
+pub const DEFAULT_CLIENT_ID: u64 = 0;
 
-/// Parses a decimal Application ID at compile time. `build.rs` has already
-/// validated the value; anything else yields `0`.
+/// Application ID supplied by this build, if configured.
+pub const BUILT_IN_CLIENT_ID: u64 = parse_client_id(env!("BRP_DISCORD_CLIENT_ID"));
+
 const fn parse_client_id(raw: &str) -> u64 {
     let bytes = raw.as_bytes();
-    let mut value: u64 = 0;
+    let mut value = 0u64;
     let mut i = 0;
     while i < bytes.len() {
         let digit = bytes[i];
@@ -35,9 +34,27 @@ const fn parse_client_id(raw: &str) -> u64 {
     value
 }
 
-/// Whether this build has a Discord Application ID to connect with.
+/// Whether this build includes a built-in Discord Application ID.
 pub const fn has_client_id() -> bool {
-    DEFAULT_CLIENT_ID != 0
+    BUILT_IN_CLIENT_ID != 0
+}
+
+/// Parse a user-owned Discord Application ID (17–20 decimal digits).
+pub fn parse_discord_application_id(value: &str) -> Option<u64> {
+    let value = value.trim();
+    if !(17..=20).contains(&value.len()) || !value.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    value.parse::<u64>().ok().filter(|id| *id != 0)
+}
+
+/// Resolve the shared ID selected by the user, falling back to this build's ID.
+pub fn effective_discord_application_id(use_custom: bool, custom_id: &str) -> u64 {
+    if use_custom {
+        parse_discord_application_id(custom_id).unwrap_or(DEFAULT_CLIENT_ID)
+    } else {
+        BUILT_IN_CLIENT_ID
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -370,6 +387,12 @@ fn default_onboarding_completed() -> bool {
 /// User-configurable application settings, persisted via `tauri-plugin-store`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Settings {
+    /// User-owned Discord Application ID; persisted locally.
+    #[serde(default)]
+    pub discord_application_id: String,
+    /// Whether to use the user's own Application ID instead of the built-in one.
+    #[serde(default)]
+    pub use_custom_discord_application_id: bool,
     /// Whether the first-run guide has been completed or skipped.
     /// Missing values are treated as completed to avoid showing onboarding to existing users.
     #[serde(default = "default_onboarding_completed")]
@@ -415,6 +438,8 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            discord_application_id: String::new(),
+            use_custom_discord_application_id: false,
             onboarding_completed: false,
             idle_enabled: true,
             idle_threshold_minutes: 5,
@@ -634,10 +659,28 @@ impl AppState {
     }
 
     pub async fn update_settings(&self, settings: Settings) -> Result<(), AppError> {
+        let application_id = if settings.use_custom_discord_application_id {
+            parse_discord_application_id(&settings.discord_application_id)
+                .ok_or_else(|| AppError::System("Invalid Discord Application ID".into()))?
+        } else {
+            BUILT_IN_CLIENT_ID
+        };
+
         {
             let mut inner = self.inner.write().await;
             let was_enabled = inner.settings.global_enabled;
+            let previous_id = effective_discord_application_id(
+                inner.settings.use_custom_discord_application_id,
+                &inner.settings.discord_application_id,
+            );
+            let changed_id = previous_id != application_id;
+            let uses_shared_id = inner.current_client_id == previous_id
+                || inner.current_client_id == DEFAULT_CLIENT_ID;
+
             inner.settings = settings.clone();
+            if changed_id && uses_shared_id {
+                inner.current_client_id = application_id;
+            }
 
             let store = self
                 .app_handle
@@ -648,6 +691,13 @@ impl AppState {
 
             if was_enabled && !settings.global_enabled {
                 self.discord_handle.send(EngineCommand::ClearActivity);
+            } else if changed_id && uses_shared_id && settings.global_enabled {
+                if let Some(presence) = &inner.current_presence {
+                    self.discord_handle.send(EngineCommand::SetActivity {
+                        client_id: application_id,
+                        data: presence.clone(),
+                    });
+                }
             } else if !was_enabled && settings.global_enabled {
                 if let Some(presence) = &inner.current_presence {
                     self.discord_handle.send(EngineCommand::SetActivity {
@@ -663,6 +713,7 @@ impl AppState {
 
         Ok(())
     }
+
 
     // State Queries
     pub async fn get_current_presence(&self) -> Option<PresenceData> {
@@ -722,6 +773,14 @@ impl AppState {
 
     pub async fn update_presence_data(&self, client_id: u64, new_data: PresenceData) -> bool {
         let mut inner = self.inner.write().await;
+        let client_id = if client_id == DEFAULT_CLIENT_ID {
+            effective_discord_application_id(
+                inner.settings.use_custom_discord_application_id,
+                &inner.settings.discord_application_id,
+            )
+        } else {
+            client_id
+        };
         let mut changed = false;
 
         if inner.current_presence.as_ref() != Some(&new_data)
@@ -837,6 +896,25 @@ mod tests {
         assert_eq!(parse_client_id(""), 0);
         assert_eq!(parse_client_id("18446744073709551615"), u64::MAX);
         assert_eq!(parse_client_id("18446744073709551616"), 0);
+    }
+
+    #[test]
+    fn discord_application_id_parser_accepts_valid_ids() {
+        assert_eq!(parse_discord_application_id("123456789012345678"), Some(123456789012345678));
+        assert_eq!(parse_discord_application_id("1234567890123456789"), Some(1234567890123456789));
+        assert_eq!(
+            effective_discord_application_id(false, "123456789012345678"),
+            BUILT_IN_CLIENT_ID
+        );
+        assert_eq!(effective_discord_application_id(true, "123456789012345678"), 123456789012345678);
+        assert_eq!(effective_discord_application_id(true, ""), DEFAULT_CLIENT_ID);
+    }
+
+    #[test]
+    fn discord_application_id_parser_rejects_invalid_ids() {
+        for invalid in ["", "0", "123", "12345678901234567x", "-12345678901234567"] {
+            assert_eq!(parse_discord_application_id(invalid), None);
+        }
     }
 
     #[test]
