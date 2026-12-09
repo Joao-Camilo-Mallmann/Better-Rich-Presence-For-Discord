@@ -221,6 +221,8 @@ pub enum EngineEvent {
     SelectClaudeCodeSession(Option<String>),
     /// The user disconnected Claude Code hooks from Settings.
     ClaudeCodeDisconnected,
+    /// The shared Discord Application ID selection changed; rebuild the active presence.
+    SharedApplicationIdChanged,
     /// Settings affecting Claude Code integration changed.
     ClaudeCodeConfigChanged,
     /// The application is shutting down.
@@ -679,13 +681,8 @@ impl AppState {
                 &inner.settings.discord_application_id,
             );
             let changed_id = previous_id != application_id;
-            let uses_shared_id = inner.current_client_id == previous_id
-                || inner.current_client_id == DEFAULT_CLIENT_ID;
 
             inner.settings = settings.clone();
-            if changed_id && uses_shared_id {
-                inner.current_client_id = application_id;
-            }
 
             let store = self
                 .app_handle
@@ -696,14 +693,7 @@ impl AppState {
 
             if was_enabled && !settings.global_enabled {
                 self.discord_handle.send(EngineCommand::ClearActivity);
-            } else if changed_id && uses_shared_id && settings.global_enabled {
-                if let Some(presence) = &inner.current_presence {
-                    self.discord_handle.send(EngineCommand::SetActivity {
-                        client_id: application_id,
-                        data: presence.clone(),
-                    });
-                }
-            } else if !was_enabled && settings.global_enabled {
+            } else if !was_enabled && settings.global_enabled && !changed_id {
                 if let Some(presence) = &inner.current_presence {
                     self.discord_handle.send(EngineCommand::SetActivity {
                         client_id: inner.current_client_id,

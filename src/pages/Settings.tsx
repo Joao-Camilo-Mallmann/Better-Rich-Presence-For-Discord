@@ -6,6 +6,7 @@ import { Toggle } from "../components/Toggle";
 import { describeUpdate, isInstalling } from "../components/UpdateBanner";
 import { usePlatformStatus } from "../hooks/usePlatformStatus";
 import { Settings as SettingsType, UpdateStatus } from "../types";
+import { isValidDiscordApplicationId } from "../utils/discordApplicationId";
 import {
   getNumberInputDisplayLength,
   resolveNumberInputDraft,
@@ -219,6 +220,7 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
   const [draft, setDraft] = useState<SettingsType | null>(settings);
   const [isSaving, setIsSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const platformStatus = usePlatformStatus();
 
   useEffect(() => {
@@ -238,11 +240,12 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
 
   const applicationIdInvalid =
     draft.use_custom_discord_application_id &&
-    !/^\d{17,20}$/.test(draft.discord_application_id.trim());
+    !isValidDiscordApplicationId(draft.discord_application_id);
 
   const isDirty = EDITABLE_KEYS.some((key) => draft[key] !== settings[key]);
 
   const handleSave = async () => {
+    setSaveError(null);
     // Only the keys edited here come from the draft; the rest (Share switch,
     // presence mode) keep whatever they are right now.
     const edited = Object.fromEntries(EDITABLE_KEYS.map((key) => [key, draft[key]]));
@@ -254,6 +257,7 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
       setTimeout(() => setJustSaved(false), 1500);
     } catch (e) {
       console.error("Failed to save settings:", e);
+      setSaveError("Could not save settings. Check the Application ID and try again.");
     }
     setIsSaving(false);
   };
@@ -313,7 +317,7 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
         )}
         {applicationIdInvalid && (
           <p className="pb-3 text-[12px] font-semibold text-red-600">
-            Enter a valid 17–20 digit Application ID.
+            Enter a non-zero 17–20 digit Application ID within the supported numeric range.
           </p>
         )}
         {draft.use_custom_discord_application_id ? (
@@ -499,6 +503,11 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
         className="sticky bottom-0 -mx-4 px-4 pt-3 pb-4 bg-canvas"
         style={{ borderTop: "3px solid var(--neo-border-color)" }}
       >
+        {saveError && (
+          <p role="alert" className="pb-2 text-[12px] font-semibold text-red-600">
+            {saveError}
+          </p>
+        )}
         <button
           className="w-full neo-btn bg-primary text-white text-[13px] py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
           style={{ borderRadius: "6px" }}
