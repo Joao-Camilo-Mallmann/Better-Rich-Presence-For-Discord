@@ -894,7 +894,7 @@ impl PresenceEngine {
         rate_limit_task: &mut Option<tauri::async_runtime::JoinHandle<()>>,
         flush_tx: &mpsc::Sender<()>,
     ) {
-        self.invalidate_settle_task(&mut settle_task);
+        self.invalidate_settle_task(settle_task);
         let Some(snapshot) = self.last_window_snapshot.clone() else {
             self.schedule_or_apply_presence(
                 DEFAULT_CLIENT_ID,
