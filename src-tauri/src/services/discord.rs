@@ -165,7 +165,6 @@ impl DiscordManager {
     /// return immediately so a shutting-down client cannot mutate shared state.
     fn register_callbacks(
         client: &mut discord_presence::Client,
-        client_id: u64,
         generation: u64,
         shared: Arc<ConnectionState>,
         app_handle: tauri::AppHandle,
@@ -192,7 +191,7 @@ impl DiscordManager {
                         let avatar = user.avatar.clone().unwrap_or_default();
 
                         if !username.is_empty() {
-                            info!("RPC ready as @{} (client_id={})", username, client_id);
+                            info!("RPC ready");
                             logged_user = true;
                         }
 
@@ -229,7 +228,7 @@ impl DiscordManager {
                 }
 
                 if !logged_user {
-                    info!("RPC ready (client_id={})", client_id);
+                    info!("RPC ready");
                 }
             })
             .persist();
@@ -253,7 +252,7 @@ impl DiscordManager {
                     return;
                 }
                 if shared_disc.connected.swap(false, Ordering::AcqRel) {
-                    handle_connection_lost(client_id, &shared_disc, &app_disc);
+                    handle_connection_lost(&shared_disc, &app_disc);
                 }
                 // Request a restart so shutdown() resets the crate's global READY
                 // flag and Ready fires again with user info once Discord returns.
@@ -269,12 +268,9 @@ impl DiscordManager {
                     return;
                 }
                 if shared_err.connected.swap(false, Ordering::AcqRel) {
-                    handle_connection_lost(client_id, &shared_err, &app_err);
+                    handle_connection_lost(&shared_err, &app_err);
                 } else if !shared_err.outage_logged.swap(true, Ordering::AcqRel) {
-                    warn!(
-                        "Discord is not running — waiting for it to start (checking every 5s) (client_id={})",
-                        client_id
-                    );
+                    warn!("Discord is not running — waiting for it to start (checking every 5s)");
                 }
             })
             .persist();
@@ -289,7 +285,6 @@ impl DiscordManager {
         let mut client = discord_presence::Client::new(client_id);
         Self::register_callbacks(
             &mut client,
-            client_id,
             generation,
             Arc::clone(shared),
             app_handle.clone(),
@@ -432,9 +427,8 @@ impl DiscordManager {
                         if restart_requested || forced_restart {
                             if forced_restart {
                                 debug!(
-                                    "Discord still unavailable after {}s — restarting IPC client (client_id={})",
-                                    FORCED_RESTART_INTERVAL.as_secs(),
-                                    current_client_id
+                                    "Discord still unavailable after {}s — restarting IPC client",
+                                    FORCED_RESTART_INTERVAL.as_secs()
                                 );
                             }
                             client = Some(Self::restart_client(
@@ -552,14 +546,13 @@ impl DiscordManager {
     }
 }
 
-fn handle_connection_lost(client_id: u64, shared: &ConnectionState, app_handle: &tauri::AppHandle) {
+fn handle_connection_lost(shared: &ConnectionState, app_handle: &tauri::AppHandle) {
     use crate::models::types::DiscordUser;
     use tauri::{Emitter, Manager};
 
     shared.outage_logged.store(true, Ordering::Release);
     warn!(
-        "Discord connection lost — waiting for it to come back (client_id={})",
-        client_id
+        "Discord connection lost — waiting for it to come back"
     );
 
     if let Some(state) = app_handle.try_state::<crate::models::types::AppState>() {

@@ -17,7 +17,7 @@ use crate::domain::presence::{
 use crate::domain::title_privacy::{publishable_title, TitleSource};
 use crate::models::types::{
     AppRule, AppState, ClaudeSessionSummary, EngineCommand, EngineEvent, PresenceData,
-    PresenceState, PriorityInfo, Settings, DEFAULT_CLIENT_ID, BUILT_IN_CLIENT_ID,
+    PresenceState, PriorityInfo, Settings, BUILT_IN_CLIENT_ID, DEFAULT_CLIENT_ID,
 };
 use crate::models::IdeContext;
 use crate::services::app_registry::{format_app_presence, AppEntry, AppRegistry};
@@ -1005,14 +1005,8 @@ impl PresenceEngine {
             .client_cache
             .get(&effective_client_id)
             .map(|(name, _)| name.as_str());
-        prepare_for_discord(
-            &self.app_registry,
-            effective_client_id,
-            discord_name,
-            data,
-        );
+        prepare_for_discord(&self.app_registry, effective_client_id, discord_name, data);
     }
-
 
     /// Applies `new_data` immediately when outside Discord's 15-second rate-limit
     /// window, or coalesces it into a single pending slot flushed once the window

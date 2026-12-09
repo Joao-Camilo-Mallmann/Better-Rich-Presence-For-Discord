@@ -553,13 +553,18 @@ impl AppState {
             }
         }
 
+        let current_client_id = effective_discord_application_id(
+            settings.use_custom_discord_application_id,
+            &settings.discord_application_id,
+        );
+
         let inner = AppStateInner {
             app_rules,
             current_presence: None,
             presence_state: PresenceState::Disconnected,
             connection_info: ConnectionInfo::default(),
             settings,
-            current_client_id: DEFAULT_CLIENT_ID,
+            current_client_id,
             discord_user: None,
             claude_code_status,
         };
@@ -713,7 +718,6 @@ impl AppState {
 
         Ok(())
     }
-
 
     // State Queries
     pub async fn get_current_presence(&self) -> Option<PresenceData> {
@@ -884,37 +888,47 @@ mod tests {
 
     #[test]
     fn parse_client_id_reads_decimal_ids() {
-        assert_eq!(parse_client_id("1234567890123456789"), 1234567890123456789);
+        let valid_id = "1".repeat(20);
+        let expected = valid_id.parse::<u64>().unwrap();
+        assert_eq!(parse_client_id(&valid_id), expected);
         assert_eq!(parse_client_id("0"), 0);
+        assert_eq!(parse_client_id(&u64::MAX.to_string()), u64::MAX);
     }
 
     #[test]
     fn parse_client_id_rejects_malformed_values() {
-        assert_eq!(parse_client_id("12a4"), 0);
-        assert_eq!(parse_client_id("-1"), 0);
-        assert_eq!(parse_client_id("99999999999999999999"), 0);
-        assert_eq!(parse_client_id(""), 0);
-        assert_eq!(parse_client_id("18446744073709551615"), u64::MAX);
-        assert_eq!(parse_client_id("18446744073709551616"), 0);
+        let overflow = format!("{}0", u64::MAX);
+        for invalid in ["12a4", "-1", ""] {
+            assert_eq!(parse_client_id(invalid), 0);
+        }
+        assert_eq!(parse_client_id(&overflow), 0);
     }
 
     #[test]
     fn discord_application_id_parser_accepts_valid_ids() {
-        assert_eq!(parse_discord_application_id("123456789012345678"), Some(123456789012345678));
-        assert_eq!(parse_discord_application_id("1234567890123456789"), Some(1234567890123456789));
+        let valid_id = "1".repeat(20);
+        let expected = valid_id.parse::<u64>().unwrap();
+        assert_eq!(parse_discord_application_id(&valid_id), Some(expected));
         assert_eq!(
-            effective_discord_application_id(false, "123456789012345678"),
+            effective_discord_application_id(false, &valid_id),
             BUILT_IN_CLIENT_ID
         );
-        assert_eq!(effective_discord_application_id(true, "123456789012345678"), 123456789012345678);
-        assert_eq!(effective_discord_application_id(true, ""), DEFAULT_CLIENT_ID);
+        assert_eq!(effective_discord_application_id(true, &valid_id), expected);
+        assert_eq!(
+            effective_discord_application_id(true, ""),
+            DEFAULT_CLIENT_ID
+        );
     }
 
     #[test]
     fn discord_application_id_parser_rejects_invalid_ids() {
-        for invalid in ["", "0", "123", "12345678901234567x", "-12345678901234567"] {
+        let too_short = "1".repeat(16);
+        let too_long = "1".repeat(21);
+        for invalid in ["", "0", "123", "-"] {
             assert_eq!(parse_discord_application_id(invalid), None);
         }
+        assert_eq!(parse_discord_application_id(&too_short), None);
+        assert_eq!(parse_discord_application_id(&too_long), None);
     }
 
     #[test]
@@ -931,6 +945,8 @@ mod tests {
         }"#;
         let parsed: Settings = serde_json::from_str(legacy).unwrap();
         assert!(parsed.claude_code_enabled);
+        assert!(parsed.discord_application_id.is_empty());
+        assert!(!parsed.use_custom_discord_application_id);
         assert_eq!(
             parsed.claude_code_port,
             crate::domain::claude_code::DEFAULT_CLAUDE_CODE_PORT
