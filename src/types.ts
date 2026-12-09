@@ -38,6 +38,10 @@ export interface ConnectionInfo {
 }
 
 export interface Settings {
+  /** User-owned Discord Application ID, stored locally in settings.json. */
+  discord_application_id: string;
+  /** Use the user's own Discord application instead of the build's configured ID. */
+  use_custom_discord_application_id: boolean;
   /** Whether the first-run guide has been completed or skipped. */
   onboarding_completed: boolean;
   global_enabled: boolean;

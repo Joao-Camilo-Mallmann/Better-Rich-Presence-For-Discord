@@ -17,7 +17,7 @@ use crate::domain::presence::{
 use crate::domain::title_privacy::{publishable_title, TitleSource};
 use crate::models::types::{
     AppRule, AppState, ClaudeSessionSummary, EngineCommand, EngineEvent, PresenceData,
-    PresenceState, PriorityInfo, Settings, DEFAULT_CLIENT_ID,
+    PresenceState, PriorityInfo, Settings, BUILT_IN_CLIENT_ID, DEFAULT_CLIENT_ID,
 };
 use crate::models::IdeContext;
 use crate::services::app_registry::{format_app_presence, AppEntry, AppRegistry};
@@ -96,7 +96,7 @@ pub struct PresenceEngine {
     last_update_time: Option<Instant>,
 
     // For storing the last non-idle presence
-    pre_idle_data: Option<PresenceData>,
+    pre_idle_data: Option<(u64, PresenceData)>,
 
     // Cache for Discord application details (client_id -> (name, icon_hash))
     client_cache: HashMap<u64, (String, String)>,
@@ -176,7 +176,7 @@ impl PresenceEngine {
                                     )
                                     .await;
                                 } else {
-                                    self.pre_idle_data = Some(data);
+                                    self.pre_idle_data = Some((DEFAULT_CLIENT_ID, data));
                                 }
                             } else if !self.is_idle {
                                 // While idle the flag stays set so that resuming restores
@@ -242,7 +242,7 @@ impl PresenceEngine {
                                         )
                                         .await;
                                     } else {
-                                        self.pre_idle_data = Some(claude_data);
+                                        self.pre_idle_data = Some((DEFAULT_CLIENT_ID, claude_data));
                                     }
                                 } else {
                                     debug!(
@@ -293,7 +293,7 @@ impl PresenceEngine {
                                             let _ = tx.send((client_id, data_clone)).await;
                                         }));
                                     } else {
-                                        self.pre_idle_data = Some(new_data);
+                                        self.pre_idle_data = Some((client_id, new_data));
                                     }
                                 }
                             }
@@ -359,7 +359,7 @@ impl PresenceEngine {
                                     )
                                     .await;
                                 } else {
-                                    self.pre_idle_data = Some(claude_data);
+                                    self.pre_idle_data = Some((DEFAULT_CLIENT_ID, claude_data));
                                 }
                             } else if self.claude_override_active && !self.is_idle {
                                 self.claude_override_active = false;
@@ -413,7 +413,7 @@ impl PresenceEngine {
                                         )
                                         .await;
                                     } else {
-                                        self.pre_idle_data = Some(claude_data);
+                                        self.pre_idle_data = Some((DEFAULT_CLIENT_ID, claude_data));
                                     }
                                 }
                             }
@@ -424,6 +424,84 @@ impl PresenceEngine {
                             if self.claude_override_active && !self.is_idle {
                                 self.claude_override_active = false;
                                 info!("Claude Code hidden → restoring window presence");
+                                self.restore_window_presence(
+                                    &mut settle_task,
+                                    &mut rate_limit_task,
+                                    &flush_tx,
+                                )
+                                .await;
+                            }
+                        }
+                        EngineEvent::SharedApplicationIdChanged => {
+                            if let Some(task) = settle_task.take() {
+                                task.abort();
+                            }
+                            self.clear_pending(&mut rate_limit_task);
+                            // A different Application ID uses a different RPC client; do not
+                            // let a stale rate-limit timer or reconnect resend the old client.
+                            self.last_update_time = None;
+
+                            let settings = self.app_state.get_settings().await;
+                            if self.is_idle {
+                                let restored = if settings.claude_code_enabled {
+                                    if let Some(session) =
+                                        self.shown_claude_session(&settings).await
+                                    {
+                                        self.claude_override_active = true;
+                                        Some((
+                                            DEFAULT_CLIENT_ID,
+                                            build_claude_code_presence(
+                                                &session,
+                                                self.claude_tracker.active_count(),
+                                                settings.claude_code_show_chat_title,
+                                            ),
+                                        ))
+                                    } else {
+                                        self.claude_override_active = false;
+                                        self.resolve_last_window_presence().await
+                                    }
+                                } else {
+                                    self.claude_override_active = false;
+                                    self.resolve_last_window_presence().await
+                                };
+                                self.pre_idle_data = restored;
+
+                                let idle_data = idle_presence(&settings.idle_message);
+                                self.schedule_or_apply_presence(
+                                    DEFAULT_CLIENT_ID,
+                                    idle_data,
+                                    &mut rate_limit_task,
+                                    &flush_tx,
+                                )
+                                .await;
+                            } else if settings.claude_code_enabled {
+                                if let Some(session) =
+                                    self.shown_claude_session(&settings).await
+                                {
+                                    self.claude_override_active = true;
+                                    let claude_data = build_claude_code_presence(
+                                        &session,
+                                        self.claude_tracker.active_count(),
+                                        settings.claude_code_show_chat_title,
+                                    );
+                                    self.schedule_or_apply_presence(
+                                        DEFAULT_CLIENT_ID,
+                                        claude_data,
+                                        &mut rate_limit_task,
+                                        &flush_tx,
+                                    )
+                                    .await;
+                                } else {
+                                    self.claude_override_active = false;
+                                    self.restore_window_presence(
+                                        &mut settle_task,
+                                        &mut rate_limit_task,
+                                        &flush_tx,
+                                    )
+                                    .await;
+                                }
+                            } else {
+                                self.claude_override_active = false;
                                 self.restore_window_presence(
                                     &mut settle_task,
                                     &mut rate_limit_task,
@@ -467,7 +545,7 @@ impl PresenceEngine {
                                         )
                                         .await;
                                     } else {
-                                        self.pre_idle_data = Some(claude_data);
+                                        self.pre_idle_data = Some((DEFAULT_CLIENT_ID, claude_data));
                                     }
                                     continue;
                                 }
@@ -507,7 +585,7 @@ impl PresenceEngine {
                                     if let Some(task) = settle_task.take() {
                                         task.abort();
                                     }
-                                    self.pre_idle_data = Some(self.current_data.clone());
+                                    self.pre_idle_data = Some((self.current_client_id, self.current_data.clone()));
                                     self.is_idle = true;
 
                                     let idle_data = idle_presence(&settings.idle_message);
@@ -551,12 +629,12 @@ impl PresenceEngine {
                                         &flush_tx,
                                     )
                                     .await;
-                                } else if let Some(pre_idle) = self.pre_idle_data.take() {
+                                } else if let Some((client_id, pre_idle)) = self.pre_idle_data.take() {
                                     // Update timestamp to now to reset timer
                                     let mut restored = pre_idle;
                                     restored.timestamp = chrono::Utc::now().timestamp();
                                     self.schedule_or_apply_presence(
-                                        self.current_client_id,
+                                        client_id,
                                         restored,
                                         &mut rate_limit_task,
                                         &flush_tx,
@@ -671,9 +749,20 @@ impl PresenceEngine {
                     .filter(|&id| id > 0)
             })
             .unwrap_or(DEFAULT_CLIENT_ID);
+        let client_id = if client_id == DEFAULT_CLIENT_ID {
+            let settings = self.app_state.get_settings().await;
+            crate::models::types::effective_discord_application_id(
+                settings.use_custom_discord_application_id,
+                &settings.discord_application_id,
+            )
+        } else {
+            client_id
+        };
+        let shared_client = BUILT_IN_CLIENT_ID != 0 && client_id == BUILT_IN_CLIENT_ID;
         let default_app_name = app_info.as_ref().map(|app| app.name.clone());
 
         let (discord_name, discord_icon) = self.resolve_discord_details(client_id).await;
+        let discord_name = if shared_client { None } else { discord_name };
 
         // Editor/IDE windows get rich presence (file, workspace, language icon)
         // unless their Apps rule carries custom text.
@@ -725,7 +814,7 @@ impl PresenceEngine {
                         &snapshot.window_title,
                         titles,
                         discord_icon,
-                        client_id == DEFAULT_CLIENT_ID,
+                        shared_client,
                     ),
                     None => build_fallback_presence(
                         &self.app_registry,
@@ -749,7 +838,7 @@ impl PresenceEngine {
                     &snapshot.window_title,
                     titles,
                     discord_icon,
-                    client_id == DEFAULT_CLIENT_ID,
+                    shared_client,
                 ),
                 None => build_fallback_presence(
                     &self.app_registry,
@@ -798,6 +887,12 @@ impl PresenceEngine {
             settings.priority_mode_enabled,
         )
         .then(|| session.clone())
+    }
+
+    async fn resolve_last_window_presence(&mut self) -> Option<(u64, PresenceData)> {
+        let snapshot = self.last_window_snapshot.clone()?;
+        let rules = self.app_state.get_app_rules().await;
+        self.resolve_window_presence(&snapshot, &rules).await
     }
 
     async fn restore_window_presence(
@@ -991,12 +1086,27 @@ impl PresenceEngine {
 
     /// Makes a presence match what Discord will show: the large image becomes a
     /// URL Discord can render and `activity_name` the title Discord prints.
-    fn prepare_for_discord(&self, client_id: u64, data: &mut PresenceData) {
+    async fn prepare_for_discord(&self, client_id: u64, data: &mut PresenceData) {
+        let effective_client_id = if client_id == DEFAULT_CLIENT_ID {
+            let settings = self.app_state.get_settings().await;
+            crate::models::types::effective_discord_application_id(
+                settings.use_custom_discord_application_id,
+                &settings.discord_application_id,
+            )
+        } else {
+            client_id
+        };
         let discord_name = self
             .client_cache
-            .get(&client_id)
+            .get(&effective_client_id)
             .map(|(name, _)| name.as_str());
-        prepare_for_discord(&self.app_registry, client_id, discord_name, data);
+        prepare_for_discord(
+            &self.app_registry,
+            effective_client_id,
+            BUILT_IN_CLIENT_ID,
+            discord_name,
+            data,
+        );
     }
 
     /// Applies `new_data` immediately when outside Discord's 15-second rate-limit
@@ -1009,7 +1119,7 @@ impl PresenceEngine {
         rate_limit_task: &mut Option<tauri::async_runtime::JoinHandle<()>>,
         flush_tx: &mpsc::Sender<()>,
     ) {
-        self.prepare_for_discord(client_id, &mut new_data);
+        self.prepare_for_discord(client_id, &mut new_data).await;
 
         if self.pending_presence.is_none()
             && client_id == self.current_client_id
@@ -1051,6 +1161,15 @@ impl PresenceEngine {
     }
 
     async fn commit_presence(&mut self, client_id: u64, mut new_data: PresenceData, sharing: bool) {
+        let client_id = if client_id == DEFAULT_CLIENT_ID {
+            let settings = self.app_state.get_settings().await;
+            crate::models::types::effective_discord_application_id(
+                settings.use_custom_discord_application_id,
+                &settings.discord_application_id,
+            )
+        } else {
+            client_id
+        };
         if client_id == self.current_client_id
             && same_visible_content(&new_data, &self.current_data)
         {
@@ -1492,10 +1611,11 @@ fn build_fallback_presence(
 fn prepare_for_discord(
     registry: &AppRegistry,
     client_id: u64,
+    shared_client_id: u64,
     discord_name: Option<&str>,
     data: &mut PresenceData,
 ) {
-    let shared_client = client_id == DEFAULT_CLIENT_ID;
+    let shared_client = shared_client_id != 0 && client_id == shared_client_id;
     let lookup = |key: &str| {
         registry
             .find_by_id_or_executable(key)
