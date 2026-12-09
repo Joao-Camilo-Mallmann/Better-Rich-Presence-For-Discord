@@ -551,9 +551,7 @@ fn handle_connection_lost(shared: &ConnectionState, app_handle: &tauri::AppHandl
     use tauri::{Emitter, Manager};
 
     shared.outage_logged.store(true, Ordering::Release);
-    warn!(
-        "Discord connection lost — waiting for it to come back"
-    );
+    warn!("Discord connection lost — waiting for it to come back");
 
     if let Some(state) = app_handle.try_state::<crate::models::types::AppState>() {
         let mut inner = tauri::async_runtime::block_on(state.inner.write());

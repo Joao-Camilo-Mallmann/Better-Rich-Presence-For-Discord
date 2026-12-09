@@ -10,7 +10,7 @@
 
 - [x] 2.1 Add a dedicated no-secret AppImage workflow on the test branch
 - [x] 2.2 Run the frontend production build and unit tests
-- [ ] 2.3 Run `bun run compiler:check`
+- [x] 2.3 Run `bun run compiler:check`
 - [ ] 2.4 Run `cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check`
 - [ ] 2.5 Run `cargo test --manifest-path src-tauri/Cargo.toml --locked`
 - [ ] 2.6 Build and upload the Linux AppImage artifact
