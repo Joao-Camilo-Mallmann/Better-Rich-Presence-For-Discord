@@ -113,6 +113,7 @@ pub struct PresenceEngine {
     last_window_snapshot: Option<WindowSnapshot>,
     pending_presence: Option<(u64, PresenceData)>,
     has_committed_presence: bool,
+    settle_generation: u64,
 }
 
 impl PresenceEngine {
@@ -134,6 +135,7 @@ impl PresenceEngine {
             last_window_snapshot: None,
             pending_presence: None,
             has_committed_presence: false,
+            settle_generation: 0,
         }
     }
 
@@ -141,7 +143,7 @@ impl PresenceEngine {
         info!("Presence Engine started");
 
         let mut settle_task: Option<tauri::async_runtime::JoinHandle<()>> = None;
-        let (settle_tx, mut settle_rx) = mpsc::channel::<(u64, PresenceData)>(10);
+        let (settle_tx, mut settle_rx) = mpsc::channel::<(u64, u64, PresenceData)>(10);
         let mut rate_limit_task: Option<tauri::async_runtime::JoinHandle<()>> = None;
         let (flush_tx, mut flush_rx) = mpsc::channel::<()>(4);
         let mut connection_check_interval = tokio::time::interval(Duration::from_secs(1));
@@ -225,9 +227,7 @@ impl PresenceEngine {
                                         window_label, project_or_session
                                     );
                                     self.claude_override_active = true;
-                                    if let Some(task) = settle_task.take() {
-                                        task.abort();
-                                    }
+                                    self.invalidate_settle_task(&mut settle_task);
                                     let claude_data = build_claude_code_presence(
                                         &session,
                                         self.claude_tracker.active_count(),
@@ -262,9 +262,7 @@ impl PresenceEngine {
                             match self.resolve_window_presence(&snapshot, &rules).await {
                                 None => {
                                     info!("Clearing presence (no active app)");
-                                    if let Some(task) = settle_task.take() {
-                                        task.abort();
-                                    }
+                                    self.invalidate_settle_task(&mut settle_task);
                                     self.clear_pending(&mut rate_limit_task);
                                     self.app_state.discord_handle.send(EngineCommand::ClearActivity);
                                     self.current_data = PresenceData::default();
@@ -273,9 +271,7 @@ impl PresenceEngine {
                                 }
                                 Some((client_id, new_data)) => {
                                     if !self.is_idle {
-                                        if let Some(task) = settle_task.take() {
-                                            task.abort();
-                                        }
+                                        self.invalidate_settle_task(&mut settle_task);
 
                                         let delay = settings.settle_delay_seconds;
                                         if delay > 0 {
@@ -287,10 +283,11 @@ impl PresenceEngine {
                                         }
                                         let tx = settle_tx.clone();
                                         let data_clone = new_data.clone();
+                                        let generation = self.settle_generation;
 
                                         settle_task = Some(tauri::async_runtime::spawn(async move {
                                             sleep(Duration::from_secs(delay)).await;
-                                            let _ = tx.send((client_id, data_clone)).await;
+                                            let _ = tx.send((generation, client_id, data_clone)).await;
                                         }));
                                     } else {
                                         self.pre_idle_data = Some((client_id, new_data));
@@ -334,9 +331,7 @@ impl PresenceEngine {
                             self.sync_claude_status().await;
 
                             if let Some(session) = self.shown_claude_session(&settings).await {
-                                if let Some(task) = settle_task.take() {
-                                    task.abort();
-                                }
+                                self.invalidate_settle_task(&mut settle_task);
                                 let _ = self
                                     .app_state
                                     .app_handle
@@ -385,9 +380,7 @@ impl PresenceEngine {
                             let settings = self.app_state.get_settings().await;
                             if settings.claude_code_enabled {
                                 if let Some(session) = self.shown_claude_session(&settings).await {
-                                    if let Some(task) = settle_task.take() {
-                                        task.abort();
-                                    }
+                                    self.invalidate_settle_task(&mut settle_task);
                                     let _ = self
                                         .app_state
                                         .app_handle
@@ -433,9 +426,7 @@ impl PresenceEngine {
                             }
                         }
                         EngineEvent::SharedApplicationIdChanged => {
-                            if let Some(task) = settle_task.take() {
-                                task.abort();
-                            }
+                            self.invalidate_settle_task(&mut settle_task);
                             self.clear_pending(&mut rate_limit_task);
                             // A different Application ID uses a different RPC client; do not
                             // let a stale rate-limit timer or reconnect resend the old client.
@@ -517,9 +508,7 @@ impl PresenceEngine {
                             }
                             if settings.claude_code_enabled {
                                 if let Some(session) = self.shown_claude_session(&settings).await {
-                                    if let Some(task) = settle_task.take() {
-                                        task.abort();
-                                    }
+                                    self.invalidate_settle_task(&mut settle_task);
                                     let _ = self
                                         .app_state
                                         .app_handle
@@ -564,9 +553,7 @@ impl PresenceEngine {
                             }
                         }
                         EngineEvent::ClearPresence => {
-                            if let Some(task) = settle_task.take() {
-                                task.abort();
-                            }
+                            self.invalidate_settle_task(&mut settle_task);
                             self.clear_pending(&mut rate_limit_task);
                             self.app_state.discord_handle.send(EngineCommand::ClearActivity);
                         }
@@ -582,9 +569,7 @@ impl PresenceEngine {
                                         "Idle after {}m → \"{}\"",
                                         idle_minutes, settings.idle_message
                                     );
-                                    if let Some(task) = settle_task.take() {
-                                        task.abort();
-                                    }
+                                    self.invalidate_settle_task(&mut settle_task);
                                     self.pre_idle_data = Some((self.current_client_id, self.current_data.clone()));
                                     self.is_idle = true;
 
@@ -620,7 +605,10 @@ impl PresenceEngine {
                                     }
                                 }
 
-                                if self.claude_override_active {
+                                if should_restore_window_on_idle_exit(
+                                    self.claude_override_active,
+                                    self.pre_idle_data.is_some(),
+                                ) {
                                     self.claude_override_active = false;
                                     self.pre_idle_data = None;
                                     self.restore_window_presence(
@@ -652,7 +640,12 @@ impl PresenceEngine {
                     }
                 }
 
-                Some((client_id, settled_data)) = settle_rx.recv() => {
+                Some((generation, client_id, settled_data)) = settle_rx.recv() => {
+                    // Aborting a task cannot remove a message it has already queued.
+                    // Ignore work from any selection that has since been invalidated.
+                    if !is_current_settle_generation(generation, self.settle_generation) {
+                        continue;
+                    }
                     // This data has survived the anti-flicker delay. Ignore if idle or
                     // if Claude Code took precedence while the settle timer ran.
                     if self.is_idle {
@@ -901,9 +894,7 @@ impl PresenceEngine {
         rate_limit_task: &mut Option<tauri::async_runtime::JoinHandle<()>>,
         flush_tx: &mpsc::Sender<()>,
     ) {
-        if let Some(task) = settle_task.take() {
-            task.abort();
-        }
+        self.invalidate_settle_task(settle_task);
         let Some(snapshot) = self.last_window_snapshot.clone() else {
             self.schedule_or_apply_presence(
                 DEFAULT_CLIENT_ID,
@@ -982,6 +973,16 @@ impl PresenceEngine {
                 .app_state
                 .app_handle
                 .emit("claude-code-status-changed", &status);
+        }
+    }
+
+    fn invalidate_settle_task(
+        &mut self,
+        settle_task: &mut Option<tauri::async_runtime::JoinHandle<()>>,
+    ) {
+        self.settle_generation = next_settle_generation(self.settle_generation);
+        if let Some(task) = settle_task.take() {
+            task.abort();
         }
     }
 
@@ -1718,6 +1719,21 @@ pub fn start_engine(rx: mpsc::Receiver<EngineEvent>, app_state: AppState) {
     tauri::async_runtime::spawn(async move {
         engine.run(rx).await;
     });
+}
+
+fn next_settle_generation(current: u64) -> u64 {
+    current.wrapping_add(1)
+}
+
+fn is_current_settle_generation(message_generation: u64, current_generation: u64) -> bool {
+    message_generation == current_generation
+}
+
+fn should_restore_window_on_idle_exit(
+    claude_override_active: bool,
+    has_saved_presence: bool,
+) -> bool {
+    claude_override_active || !has_saved_presence
 }
 
 #[cfg(test)]

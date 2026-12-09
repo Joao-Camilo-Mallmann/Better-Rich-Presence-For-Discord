@@ -9,3 +9,5 @@ mod rule_presence;
 mod support;
 mod title_privacy;
 mod window_snapshot;
+
+mod settle;
