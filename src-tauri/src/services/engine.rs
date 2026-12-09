@@ -680,8 +680,7 @@ impl PresenceEngine {
         } else {
             client_id
         };
-        let shared_client =
-            BUILT_IN_CLIENT_ID != 0 && client_id == BUILT_IN_CLIENT_ID;
+        let shared_client = BUILT_IN_CLIENT_ID != 0 && client_id == BUILT_IN_CLIENT_ID;
         let default_app_name = app_info.as_ref().map(|app| app.name.clone());
 
         let (discord_name, discord_icon) = self.resolve_discord_details(client_id).await;
