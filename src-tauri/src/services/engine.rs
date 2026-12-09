@@ -1100,7 +1100,13 @@ impl PresenceEngine {
             .client_cache
             .get(&effective_client_id)
             .map(|(name, _)| name.as_str());
-        prepare_for_discord(&self.app_registry, effective_client_id, discord_name, data);
+        prepare_for_discord(
+            &self.app_registry,
+            effective_client_id,
+            BUILT_IN_CLIENT_ID,
+            discord_name,
+            data,
+        );
     }
 
     /// Applies `new_data` immediately when outside Discord's 15-second rate-limit
@@ -1605,10 +1611,11 @@ fn build_fallback_presence(
 fn prepare_for_discord(
     registry: &AppRegistry,
     client_id: u64,
+    shared_client_id: u64,
     discord_name: Option<&str>,
     data: &mut PresenceData,
 ) {
-    let shared_client = BUILT_IN_CLIENT_ID != 0 && client_id == BUILT_IN_CLIENT_ID;
+    let shared_client = shared_client_id != 0 && client_id == shared_client_id;
     let lookup = |key: &str| {
         registry
             .find_by_id_or_executable(key)
