@@ -2,7 +2,7 @@
 
 ### Requirement: Application ID selection
 
-The shared Discord Application ID SHALL be resolved from the user's local setting when custom mode is enabled, and otherwise from the build environment. An app/rule without its own Application ID SHALL use that resolved shared ID. A zero sentinel SHALL mean that no shared ID is currently available.
+The shared Discord Application ID SHALL be resolved from the user's local setting when custom mode is enabled, and otherwise from the build environment. An app/rule without its own Application ID SHALL use that resolved shared ID before the presence payload is constructed. A zero sentinel SHALL mean that no shared ID is currently available. The activity builder SHALL classify an activity as using the built-in app only when its resolved ID equals a non-zero build-configured ID.
 
 #### Scenario: Build with a built-in ID and custom mode disabled
 

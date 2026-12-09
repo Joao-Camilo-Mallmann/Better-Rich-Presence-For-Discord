@@ -5,6 +5,7 @@
 - [x] 1.3 Resolve the effective shared ID in the presence engine and local settings persistence
 - [x] 1.4 Keep the RPC worker idle without an ID and start/switch it after a valid ID is selected
 - [x] 1.5 Preserve dev's release-pinned icon URL resolver and use the built-in ID—not the sentinel—to identify the built-in app
+- [x] 1.6 Resolve the shared ID before constructing rule presence so a user-owned application is never treated as the built-in app
 
 ## 2. Test build and verification
 

@@ -671,6 +671,17 @@ impl PresenceEngine {
                     .filter(|&id| id > 0)
             })
             .unwrap_or(DEFAULT_CLIENT_ID);
+        let client_id = if client_id == DEFAULT_CLIENT_ID {
+            let settings = self.app_state.get_settings().await;
+            crate::models::types::effective_discord_application_id(
+                settings.use_custom_discord_application_id,
+                &settings.discord_application_id,
+            )
+        } else {
+            client_id
+        };
+        let shared_client =
+            BUILT_IN_CLIENT_ID != 0 && client_id == BUILT_IN_CLIENT_ID;
         let default_app_name = app_info.as_ref().map(|app| app.name.clone());
 
         let (discord_name, discord_icon) = self.resolve_discord_details(client_id).await;
@@ -725,7 +736,7 @@ impl PresenceEngine {
                         &snapshot.window_title,
                         titles,
                         discord_icon,
-                        client_id == DEFAULT_CLIENT_ID,
+                        shared_client,
                     ),
                     None => build_fallback_presence(
                         &self.app_registry,
@@ -749,7 +760,7 @@ impl PresenceEngine {
                     &snapshot.window_title,
                     titles,
                     discord_icon,
-                    client_id == DEFAULT_CLIENT_ID,
+                    shared_client,
                 ),
                 None => build_fallback_presence(
                     &self.app_registry,

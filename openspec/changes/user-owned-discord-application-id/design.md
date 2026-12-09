@@ -22,7 +22,7 @@ The RPC worker remains alive when the test build has no built-in ID, but does no
 
 ### 4. Resolve the effective ID before preparing and publishing presence
 
-The presence engine maps the no-explicit-ID sentinel to the locally selected shared ID before image resolution and before committing the activity. The icon resolver distinguishes the built-in app from a user-owned app by comparing with `BUILT_IN_CLIENT_ID`; URL rewriting remains enabled for both.
+The presence engine maps the no-explicit-ID sentinel to the locally selected shared ID before building the activity. This ordering is required because rule-presence construction must know whether the resolved ID belongs to the built-in application; otherwise a user-owned ID could be treated as the shared application and replace an external app icon with the default logo. The icon resolver independently confirms the built-in app by comparing against a non-zero `BUILT_IN_CLIENT_ID`; URL rewriting remains enabled for both built-in and user-owned applications.
 
 ### 5. Keep the scope isolated
 
