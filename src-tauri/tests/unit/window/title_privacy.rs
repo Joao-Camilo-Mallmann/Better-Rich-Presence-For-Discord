@@ -1,7 +1,7 @@
 //! Window-title privacy: opt-in, per-app override, never-title apps, private windows.
 
 use super::support::*;
-use crate::services::engine::*;
+use crate::domain::window_presence::*;
 
 #[test]
 fn test_each_app_can_override_the_title_setting() {

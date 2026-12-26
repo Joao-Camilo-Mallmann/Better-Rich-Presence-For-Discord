@@ -22,11 +22,12 @@ type WindowSnapshot = (
 );
 
 /// Spawns a tokio task that polls for window and idle changes.
-pub fn start_window_watcher(tx: Sender<EngineEvent>, app_state: AppState) {
+pub fn start_window_watcher(
+    tx: Sender<EngineEvent>,
+    app_state: AppState,
+    catalog: std::sync::Arc<crate::domain::catalog::AppCatalog>,
+) {
     tauri::async_runtime::spawn(async move {
-        #[cfg(any(target_os = "windows", target_os = "linux"))]
-        let catalog = crate::services::app_registry::load_catalog();
-
         #[cfg(target_os = "windows")]
         let mut sys = sysinfo::System::new_all(); // Need all for full process list
         #[cfg(target_os = "windows")]

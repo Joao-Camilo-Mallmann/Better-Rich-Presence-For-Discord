@@ -1,0 +1,508 @@
+//! From a window to a presence: which app it is, which rule applies, and the
+//! text and images Discord gets. Pure rules; the engine decides when to publish.
+
+use crate::domain::activity_text::format_app_presence;
+use crate::domain::app_name::{display_process_name, normalize_process_name};
+use crate::domain::browser::{classify_browser_window, is_browser_process, WindowPrivacy};
+use crate::domain::catalog::{AppCatalog, AppEntry};
+use crate::domain::claude_code::{ClaudeSession, CLAUDE_CODE_CATALOG_ID};
+use crate::domain::editor::{parse_editor_title, EditorTitleContext};
+use crate::domain::ide::title_parser::TitleParser;
+use crate::domain::ide::IdeContext;
+use crate::domain::language::{detect_language, language_icon_url};
+use crate::domain::presence::{
+    activity_name, ide_details, ide_state, is_privacy_sensitive_app, meaningful_window_title,
+    resolve_large_image, resolve_small_image, rule_details, rule_has_default_text, PresenceData,
+};
+use crate::domain::rule::AppRule;
+use crate::domain::rule_match::{match_rule, Program, RuleMatch};
+use crate::domain::title_privacy::{publishable_title, TitleSource};
+
+/// A window as detection reported it.
+#[derive(Debug, Clone)]
+pub struct WindowSnapshot {
+    pub process_name: String,
+    pub exe_path: Option<String>,
+    pub aliases: Vec<String>,
+    pub window_title: String,
+    pub is_prioritized: bool,
+    pub foreground_app: Option<String>,
+}
+
+impl WindowSnapshot {
+    /// Builds a snapshot from a detection event. Detection reports the process
+    /// name as the title when it cannot read a real one; that placeholder is
+    /// dropped here so nothing downstream parses it as window content.
+    pub fn from_detection(
+        process_name: String,
+        exe_path: Option<String>,
+        aliases: Vec<String>,
+        window_title: String,
+        is_prioritized: bool,
+        foreground_app: Option<String>,
+    ) -> Self {
+        let window_title = meaningful_window_title(&process_name, &window_title).to_string();
+        Self {
+            process_name,
+            exe_path,
+            aliases,
+            window_title,
+            is_prioritized,
+            foreground_app,
+        }
+    }
+}
+
+/// Chooses the timestamp for an outgoing presence: honors explicit non-zero
+/// session/workspace timestamps (e.g. Claude Code sessions, IDEs, idle),
+/// otherwise preserves the current timer on the same client ID.
+pub fn resolve_timestamp(
+    current_client_id: u64,
+    current_timestamp: i64,
+    next_client_id: u64,
+    requested_timestamp: i64,
+    now: i64,
+) -> i64 {
+    if requested_timestamp > 0 {
+        requested_timestamp
+    } else if next_client_id == current_client_id && current_timestamp > 0 {
+        current_timestamp
+    } else {
+        now
+    }
+}
+
+/// Builds the presence payload for an active Claude Code session.
+pub fn build_claude_code_presence(
+    session: &ClaudeSession,
+    active_count: usize,
+    show_chat_title: bool,
+) -> PresenceData {
+    PresenceData {
+        activity_name: String::new(),
+        details: session.details_text(),
+        state: session.state_text_rich(show_chat_title),
+        large_image: CLAUDE_CODE_CATALOG_ID.to_string(),
+        large_text: session.large_text(active_count),
+        small_image: String::new(),
+        small_text: String::new(),
+        timestamp: session.started_at,
+    }
+}
+
+/// The rule that applies to a window, enabled or not.
+pub fn window_rule(
+    snapshot: &WindowSnapshot,
+    rules: &[AppRule],
+    catalog: &AppCatalog,
+) -> Option<RuleMatch> {
+    let program = Program::new(
+        &snapshot.process_name,
+        snapshot.exe_path.as_deref(),
+        &snapshot.window_title,
+        &snapshot.aliases,
+    );
+    match_rule(rules, catalog, &program)
+}
+
+/// Resolves a window snapshot to its effective app name, applying browser
+/// fork disambiguation (e.g. Helium running as `chrome.exe`) before rule and
+/// catalog alias lookup.
+pub fn resolve_window_effective_name(
+    snapshot: &WindowSnapshot,
+    rules: &[AppRule],
+    catalog: &AppCatalog,
+) -> String {
+    if let Some(browser_id) = crate::domain::browser::disambiguate_browser(
+        &snapshot.process_name,
+        snapshot.exe_path.as_deref(),
+        &snapshot.window_title,
+    ) {
+        return browser_id.to_string();
+    }
+    resolve_effective_name(&snapshot.process_name, &snapshot.aliases, rules, catalog)
+}
+
+/// Picks the name the engine uses for a window: the first candidate
+/// (`process_name`, then `aliases`) that matches an enabled rule, else the
+/// first that matches the app catalog, else `process_name` unchanged.
+pub fn resolve_effective_name(
+    process_name: &str,
+    aliases: &[String],
+    rules: &[AppRule],
+    catalog: &AppCatalog,
+) -> String {
+    if aliases.is_empty() {
+        return process_name.to_string();
+    }
+
+    let candidates: Vec<&str> = std::iter::once(process_name)
+        .chain(aliases.iter().map(String::as_str))
+        .filter(|c| !c.trim().is_empty())
+        .collect();
+
+    if let Some(c) = candidates.iter().find(|c| {
+        let name = normalize_process_name(c);
+        rules
+            .iter()
+            .any(|r| r.enabled && normalize_process_name(&r.process_name) == name)
+    }) {
+        return c.to_string();
+    }
+
+    if let Some(c) = candidates.iter().find(|c| catalog.find_app(c).is_some()) {
+        return c.to_string();
+    }
+
+    process_name.to_string()
+}
+
+/// Extracts IDE/editor context from a window title, gated so non-editor
+/// processes (such as browsers) are never misclassified as IDEs.
+pub fn extract_editor_context(
+    app: Option<&AppEntry>,
+    window_title: &str,
+) -> (Option<IdeContext>, Option<EditorTitleContext>) {
+    if app.is_none_or(|a| a.category == "editor") {
+        if let Some(ide_ctx) = TitleParser::parse(window_title) {
+            return (Some(ide_ctx), None);
+        }
+    }
+    if let Some(editor_app) = app.filter(|a| a.category == "editor") {
+        return (
+            None,
+            Some(parse_editor_title(
+                &editor_app.id,
+                &editor_app.name,
+                window_title,
+            )),
+        );
+    }
+    (None, None)
+}
+
+pub fn build_editor_presence(
+    app: &AppEntry,
+    discord_name: Option<String>,
+    discord_icon: Option<String>,
+    custom_large_image: Option<&str>,
+    editor_ctx: &EditorTitleContext,
+    timestamp: i64,
+) -> PresenceData {
+    let editor_name = discord_name.unwrap_or_else(|| app.name.clone());
+    let large_image = custom_large_image
+        .map(str::to_string)
+        .or_else(|| app.icon_url.clone())
+        .or(discord_icon)
+        .unwrap_or_default();
+    let (small_image, small_text) = editor_ctx.language_badge();
+
+    PresenceData {
+        activity_name: String::new(),
+        details: ide_details(&editor_name, editor_ctx.workspace_name.as_deref()),
+        state: ide_state(
+            editor_ctx.file_name.as_deref(),
+            editor_ctx.workspace_name.as_deref(),
+            editor_ctx.language.map(|lang| lang.name),
+        ),
+        large_image,
+        large_text: editor_name,
+        small_image,
+        small_text,
+        timestamp,
+    }
+}
+
+/// What the title rules need to know about the window being shown. Built once
+/// per window by [`title_context`] and used for every piece of title text.
+#[derive(Debug, Clone, Copy)]
+pub struct TitleContext<'a> {
+    /// Catalog category the title rules apply: the app's own, `security` for
+    /// any privacy-sensitive app, `generic` for an app outside the catalog.
+    category: &'a str,
+    /// Whether the app is privacy-sensitive (password managers, Tor Browser).
+    sensitive_app: bool,
+    /// Classification of the window when it belongs to a browser.
+    browser_privacy: Option<WindowPrivacy>,
+    /// The user's `share_window_titles` setting.
+    share_window_titles: bool,
+}
+
+impl TitleContext<'_> {
+    /// The title text a generated activity line may use.
+    pub fn generated<'t>(&self, window_title: &'t str) -> &'t str {
+        publishable_title(
+            window_title,
+            self.category,
+            self.browser_privacy,
+            TitleSource::Generated {
+                share_window_titles: self.share_window_titles,
+            },
+        )
+    }
+
+    /// Whether the window shows no presence at all when no rule matches it: a
+    /// privacy-sensitive app or a private browser window. A browser that cannot
+    /// signal a private window is not suppressed; it is shown without its
+    /// page title.
+    pub fn suppresses_presence(&self) -> bool {
+        self.sensitive_app || self.browser_privacy == Some(WindowPrivacy::Private)
+    }
+
+    /// The title text a rule's `{title}` placeholder may render.
+    pub fn placeholder<'t>(&self, window_title: &'t str) -> &'t str {
+        publishable_title(
+            window_title,
+            self.category,
+            self.browser_privacy,
+            TitleSource::RulePlaceholder,
+        )
+    }
+}
+
+/// Builds the [`TitleContext`] for a window. `detected_process` is the name
+/// detection reported and `process_name` the effective name after browser
+/// disambiguation and alias lookup; a window counts as a browser window when
+/// either one is a browser.
+pub fn title_context<'a>(
+    detected_process: &str,
+    process_name: &str,
+    app: Option<&'a AppEntry>,
+    window_title: &str,
+    share_window_titles: bool,
+) -> TitleContext<'a> {
+    let sensitive_app = is_privacy_sensitive_app(
+        process_name,
+        app.map(|a| a.id.as_str()),
+        app.map(|a| a.category.as_str()),
+    );
+    let browser_id = match app {
+        Some(app) if app.category == "browser" => Some(app.id.as_str()),
+        _ if is_browser_process(process_name) => Some(process_name),
+        _ if is_browser_process(detected_process) => Some(detected_process),
+        _ => None,
+    };
+    TitleContext {
+        category: if sensitive_app {
+            "security"
+        } else {
+            app.map_or("generic", |a| a.category.as_str())
+        },
+        sensitive_app,
+        browser_privacy: browser_id.map(|id| classify_browser_window(id, window_title)),
+        share_window_titles,
+    }
+}
+
+pub fn build_presence_from_rule(
+    catalog: &AppCatalog,
+    rule: &AppRule,
+    process_name: &str,
+    window_title: &str,
+    titles: TitleContext,
+    discord_icon: Option<String>,
+    shared_client: bool,
+) -> PresenceData {
+    let app = catalog.find_app(process_name);
+    // `{file}` falls back to this line, so it follows the same title rules as
+    // a generated presence.
+    let activity_title = titles.generated(window_title);
+    let activity = match app {
+        Some(app) => format_app_presence(&app.category, &app.id, &app.name, activity_title),
+        None => format_app_presence("generic", "", &rule.display_name, activity_title),
+    };
+    let (ide_ctx, editor_ctx) = extract_editor_context(app, window_title);
+    let (editor_file, editor_lang) = if let Some(ctx) = ide_ctx {
+        let lang = ctx.file_name.as_deref().and_then(detect_language);
+        (ctx.file_name, lang)
+    } else if let Some(ctx) = editor_ctx {
+        (ctx.file_name, ctx.language)
+    } else {
+        (None, None)
+    };
+    let fallback_file = activity.strip_prefix("Editing ").unwrap_or(&activity);
+    let file_name = editor_file.as_deref().unwrap_or(fallback_file);
+
+    // The placeholder is the user's opt-in for this app, but a private window,
+    // a title-free app or sensitive text still renders as nothing.
+    let title_text = titles.placeholder(window_title);
+    let rendered_details = rule
+        .details
+        .replace("{file}", file_name)
+        .replace("{title}", title_text);
+    let state = rule
+        .state
+        .replace("{file}", file_name)
+        .replace("{title}", title_text)
+        .trim()
+        .to_string();
+    // A rule that still has the picker's default text shows the generated
+    // activity (`Browsing GitHub`) once title sharing is on for the app and
+    // there is title text to show. Custom text always stays.
+    let is_editor = app.is_some_and(|app| app.category == "editor");
+    let state = if !is_editor
+        && !activity_title.is_empty()
+        && rule_has_default_text(&rule.display_name, &rule.details, &rule.state)
+    {
+        activity.clone()
+    } else {
+        state
+    };
+
+    let image = rule.large_image.trim();
+    let large_image = if image.is_empty() || image == "auto" || image == "default" {
+        app.and_then(|app| app.icon_url.clone())
+            .or(discord_icon)
+            .unwrap_or_default()
+    } else {
+        // Resolved to a URL by `prepare_for_discord`.
+        image.to_string()
+    };
+
+    let (small_image, small_text) = match editor_lang {
+        Some(lang) => (language_icon_url(lang.icon), lang.name.to_string()),
+        None => (String::new(), String::new()),
+    };
+
+    PresenceData {
+        activity_name: String::new(),
+        details: rule_details(&rule.display_name, &rendered_details, shared_client),
+        state,
+        large_image,
+        large_text: rule.display_name.clone(),
+        small_image,
+        small_text,
+        timestamp: 0,
+    }
+}
+
+/// Presence for an app no rule matches: the catalog (or Discord) name as
+/// `details`, the category's activity line as `state`.
+pub fn build_fallback_presence(
+    catalog: &AppCatalog,
+    process_name: &str,
+    window_title: &str,
+    titles: TitleContext,
+    discord_name: Option<String>,
+    discord_icon: Option<String>,
+    default_app_name: Option<String>,
+) -> PresenceData {
+    let app = catalog.find_app(process_name);
+    let app_name = discord_name
+        .or(default_app_name)
+        .unwrap_or_else(|| display_process_name(process_name));
+    let category = app.map_or("generic", |app| app.category.as_str());
+    let app_id = app.map_or("", |app| app.id.as_str());
+
+    PresenceData {
+        activity_name: String::new(),
+        details: app_name.clone(),
+        state: format_app_presence(category, app_id, &app_name, titles.generated(window_title)),
+        large_image: app
+            .and_then(|app| app.icon_url.clone())
+            .or(discord_icon)
+            .unwrap_or_default(),
+        large_text: app_name,
+        small_image: String::new(),
+        small_text: String::new(),
+        timestamp: 0,
+    }
+}
+
+/// See `PresenceEngine::prepare_for_discord`. `discord_name` is the name Discord
+/// reported for `client_id`'s application, if it was looked up.
+pub fn prepare_for_discord(
+    catalog: &AppCatalog,
+    client_id: u64,
+    shared_client_id: u64,
+    discord_name: Option<&str>,
+    data: &mut PresenceData,
+) {
+    let shared_client = shared_client_id != 0 && client_id == shared_client_id;
+    let lookup = |key: &str| {
+        catalog
+            .find_by_id_or_executable(key)
+            .and_then(|app| app.icon_url.clone())
+    };
+    data.large_image = resolve_large_image(&data.large_image, shared_client, &lookup);
+    data.small_image = resolve_small_image(&data.small_image, shared_client, &lookup);
+    data.activity_name = activity_name(shared_client, discord_name, &data.large_text);
+}
+
+/// Whether two presences show the same thing (everything but the timer start).
+pub fn same_visible_content(a: &PresenceData, b: &PresenceData) -> bool {
+    PresenceData {
+        timestamp: 0,
+        ..a.clone()
+    } == PresenceData {
+        timestamp: 0,
+        ..b.clone()
+    }
+}
+
+/// Presence shown while the user is idle; `message` is the user's idle message.
+pub fn idle_presence(message: &str, now: i64) -> PresenceData {
+    PresenceData {
+        activity_name: String::new(),
+        details: message.to_string(),
+        state: "Idle".to_string(),
+        large_image: String::new(),
+        large_text: "Idle".to_string(),
+        small_image: String::new(),
+        small_text: String::new(),
+        timestamp: now,
+    }
+}
+
+pub fn presence_app_label(data: &PresenceData) -> &str {
+    let details = data.details.trim();
+    if details.starts_with("Claude Code") {
+        return "Claude Code";
+    }
+    let large_text = data.large_text.trim();
+    if !large_text.is_empty() {
+        return large_text;
+    }
+    if !details.is_empty() {
+        return details;
+    }
+    "Unknown"
+}
+
+pub fn format_presence_summary(data: &PresenceData) -> String {
+    let details = data.details.trim();
+    let state = data.state.trim();
+    match (details.is_empty(), state.is_empty()) {
+        (false, false) => format!("\"{details}\" · \"{state}\""),
+        (false, true) => format!("\"{details}\""),
+        (true, false) => format!("\"{state}\""),
+        (true, true) => "No details".to_string(),
+    }
+}
+
+pub fn resolve_window_label(
+    snapshot: &WindowSnapshot,
+    rules: &[AppRule],
+    catalog: &AppCatalog,
+) -> String {
+    let effective = resolve_window_effective_name(snapshot, rules, catalog);
+    if effective.is_empty() {
+        return "Unknown".to_string();
+    }
+    if let Some(rule) = window_rule(snapshot, rules, catalog)
+        .filter(|rule| rule.enabled)
+        .map(|rule| &rules[rule.index])
+    {
+        if !rule.display_name.trim().is_empty() {
+            return rule.display_name.trim().to_string();
+        }
+    }
+    if let Some(app) = catalog.find_app(&effective) {
+        return app.name.clone();
+    }
+    display_process_name(&effective)
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/window/mod.rs"]
+mod tests;

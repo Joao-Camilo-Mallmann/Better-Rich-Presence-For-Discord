@@ -11,5 +11,6 @@ mod support;
 mod catalog_executables;
 mod catalog_icons;
 mod discord_images;
+mod frontend_contract;
 mod language_icons;
 mod release_version;

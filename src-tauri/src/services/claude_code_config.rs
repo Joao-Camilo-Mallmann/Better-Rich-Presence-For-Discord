@@ -34,11 +34,6 @@ fn encode_hex(bytes: &[u8]) -> String {
     out
 }
 
-/// Builds the token-free localhost endpoint URL for UI display and logging.
-pub fn hook_endpoint_url(port: u16) -> String {
-    format!("http://127.0.0.1:{port}{CLAUDE_CODE_HOOK_PATH}")
-}
-
 /// Builds the authenticated localhost endpoint URL written to Claude Code's `settings.json`.
 pub fn hook_authenticated_url(port: u16, token: &str) -> String {
     format!("http://127.0.0.1:{port}{CLAUDE_CODE_HOOK_PATH}?token={token}")

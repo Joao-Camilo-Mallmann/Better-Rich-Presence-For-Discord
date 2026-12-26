@@ -1,5 +1,5 @@
-use super::ide_registry::IdeRegistry;
-use crate::models::IdeContext;
+use super::registry::IdeRegistry;
+use crate::domain::ide::IdeContext;
 
 const REMOTE_SUFFIX_PREFIXES: [&str; 4] = ["[WSL:", "[SSH:", "[Dev Container:", "[Codespaces:"];
 
@@ -102,7 +102,7 @@ impl TitleParser {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::Ide;
+    use crate::domain::ide::Ide;
 
     #[test]
     fn modified_suffix_is_ignored() {

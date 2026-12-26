@@ -1,6 +1,6 @@
 //! Tests for what the engine sends when Discord comes back.
 
-use crate::models::types::DEFAULT_CLIENT_ID;
+use crate::domain::application_id::DEFAULT_CLIENT_ID;
 use crate::services::engine::should_resend_on_reconnect;
 
 const SHOWN_CLIENT_ID: u64 = 42;

@@ -1,8 +1,8 @@
-use super::ide_registry::IdeRegistry;
+use super::registry::IdeRegistry;
+use crate::domain::ide::IdeContext;
 use crate::domain::language::{detect_language, language_icon_url};
-use crate::domain::presence::{ide_details, ide_state};
-use crate::models::types::PresenceData;
-use crate::models::IdeContext;
+use crate::domain::presence::PresenceData;
+use crate::domain::presence::{ide_details, ide_state, DEFAULT_ACTIVITY_NAME};
 
 pub struct ActivityBuilder;
 
@@ -34,7 +34,7 @@ impl ActivityBuilder {
             small_image,
             small_text,
             timestamp,
-            ..PresenceData::default()
+            activity_name: DEFAULT_ACTIVITY_NAME.to_string(),
         }
     }
 }
@@ -42,7 +42,7 @@ impl ActivityBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::Ide;
+    use crate::domain::ide::Ide;
 
     fn context(ide: Ide, file: Option<&str>, workspace: Option<&str>) -> IdeContext {
         IdeContext {

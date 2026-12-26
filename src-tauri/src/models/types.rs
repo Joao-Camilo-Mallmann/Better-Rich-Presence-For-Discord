@@ -1,135 +1,12 @@
-//! # Core Types Module
-//!
-//! Defines all shared data structures used throughout the Better Rich Presence app.
-//! Every type that crosses the IPC boundary derives `Serialize` and `Deserialize`.
-//! The priority system ensures that higher-priority sources (lower number) always
-//! take precedence when multiple presence sources compete.
+//! Shared state and messages. The plain data types live in `domain/`; the
+//! re-exports below go away when the last caller has moved.
 
-use serde::{Deserialize, Serialize};
-
-/// Sentinel meaning an app/rule uses the selected shared Application ID.
-pub const DEFAULT_CLIENT_ID: u64 = 0;
-
-/// Application ID supplied by this build, if configured.
-pub const BUILT_IN_CLIENT_ID: u64 = parse_client_id(env!("BRP_DISCORD_CLIENT_ID"));
-
-const fn parse_client_id(raw: &str) -> u64 {
-    let bytes = raw.as_bytes();
-    let mut value = 0u64;
-    let mut i = 0;
-    while i < bytes.len() {
-        let digit = bytes[i];
-        if digit < b'0' || digit > b'9' {
-            return 0;
-        }
-        value = match value.checked_mul(10) {
-            Some(v) => match v.checked_add((digit - b'0') as u64) {
-                Some(v) => v,
-                None => return 0,
-            },
-            None => return 0,
-        };
-        i += 1;
-    }
-    value
-}
-
-/// Parse a user-owned Discord Application ID (17–20 decimal digits).
-pub fn parse_discord_application_id(value: &str) -> Option<u64> {
-    let value = value.trim();
-    if !(17..=20).contains(&value.len()) || !value.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    value.parse::<u64>().ok().filter(|id| *id != 0)
-}
-
-/// Resolve the shared ID selected by the user, falling back to this build's ID.
-pub fn effective_discord_application_id(use_custom: bool, custom_id: &str) -> u64 {
-    if use_custom {
-        parse_discord_application_id(custom_id).unwrap_or(DEFAULT_CLIENT_ID)
-    } else {
-        BUILT_IN_CLIENT_ID
-    }
-}
-
-/// Lifecycle state of the Discord connection and presence engine.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum PresenceState {
-    /// Not connected to Discord.
-    #[default]
-    Disconnected,
-    /// Connected to IPC but waiting for Discord Ready event.
-    WaitingDiscord,
-    /// Fully connected and operational.
-    Connected,
-    /// Presence paused because a game with its own Rich Presence was detected.
-    PausedByGame,
-    /// Currently pushing an activity update.
-    Updating,
-}
-
-// ---------------------------------------------------------------------------
-// AppRule — a user-defined or preset rule that maps a process to a presence
-// ---------------------------------------------------------------------------
-
+pub use crate::domain::application_id::*;
+pub use crate::domain::claude_code::{ClaudeCodeStatus, ClaudeSessionSummary};
+pub use crate::domain::connection::*;
+pub use crate::domain::presence::{PresenceData, PriorityInfo};
 pub use crate::domain::rule::AppRule;
-
-// ---------------------------------------------------------------------------
-// PresenceData — the payload sent to Discord
-// ---------------------------------------------------------------------------
-
-/// The data payload that describes the current Rich Presence shown on Discord.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PresenceData {
-    /// Bold title Discord shows: the Discord application's registered name
-    /// (Discord ignores overrides). Filled in by the engine before publishing.
-    #[serde(default)]
-    pub activity_name: String,
-    /// First line under the title; the app name for generated presences (e.g., "Firefox").
-    pub details: String,
-    /// Second line under the title; what the user is doing (e.g., "Browsing GitHub").
-    pub state: String,
-    /// Large image: an image URL, or a catalog id / asset key the engine resolves to one.
-    pub large_image: String,
-    /// Tooltip text for the large image.
-    pub large_text: String,
-    /// Asset key for the small image.
-    pub small_image: String,
-    /// Tooltip text for the small image.
-    pub small_text: String,
-    /// Unix epoch timestamp (seconds) for the elapsed timer.
-    pub timestamp: i64,
-}
-
-impl Default for PresenceData {
-    fn default() -> Self {
-        Self {
-            activity_name: String::from(crate::domain::presence::DEFAULT_ACTIVITY_NAME),
-            details: String::from("Browsing the PC"),
-            state: String::from("Just chilling..."),
-            large_image: String::from(crate::domain::presence::LOGO_IMAGE_URL),
-            large_text: String::from("Better Rich Presence"),
-            small_image: String::new(),
-            small_text: String::new(),
-            timestamp: chrono::Utc::now().timestamp(),
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// DiscordUser — Discord user profile info
-// ---------------------------------------------------------------------------
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct DiscordUser {
-    pub id: String,
-    pub username: String,
-    pub avatar_url: String,
-}
-
-// ---------------------------------------------------------------------------
-// EngineEvent — events flowing from watchers into the engine
-// ---------------------------------------------------------------------------
+pub use crate::domain::settings::Settings;
 
 /// Events produced by watchers and consumed by the presence engine.
 #[derive(Debug, Clone)]
@@ -163,74 +40,6 @@ pub enum EngineEvent {
     ClaudeCodeConfigChanged,
 }
 
-// ---------------------------------------------------------------------------
-// ClaudeCodeStatus — snapshot of Claude Code hook & session state for UI
-// ---------------------------------------------------------------------------
-
-/// Summary of a single live Claude Code chat session, exposed to the frontend.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct ClaudeSessionSummary {
-    pub session_id: String,
-    pub project_name: Option<String>,
-    pub chat_title: Option<String>,
-    pub activity: String,
-    pub is_waiting: bool,
-    pub model: Option<String>,
-    pub git_branch: Option<String>,
-    pub started_at: i64,
-    pub last_event_at: i64,
-}
-
-/// Live status of the Claude Code HTTP hook integration, exposed to the frontend.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct ClaudeCodeStatus {
-    /// Whether Better RPC's hooks are installed in `~/.claude/settings.json`.
-    pub install_state: crate::domain::claude_code::ClaudeHookInstallState,
-    /// Resolved path to the Claude Code `settings.json` file.
-    pub settings_path: String,
-    /// Localhost HTTP endpoint URL configured for hooks.
-    pub endpoint_url: String,
-    /// Whether the embedded localhost HTTP receiver is listening.
-    pub server_listening: bool,
-    /// Bind error if the listener failed to start, or config read error if any.
-    pub server_error: Option<String>,
-    /// Number of currently tracked unexpired Claude Code sessions.
-    pub active_sessions: usize,
-    /// Project name of the active Claude Code session, if any.
-    pub active_project: Option<String>,
-    /// Formatted activity line of the active Claude Code session, if any.
-    pub active_activity: Option<String>,
-    /// All active unexpired sessions ordered by most recent activity.
-    pub sessions: Vec<ClaudeSessionSummary>,
-    /// Session currently driving Discord Rich Presence (pinned or auto-selected).
-    pub selected_session_id: Option<String>,
-    /// User-pinned session ID, or `None` when auto-following the latest chat.
-    pub pinned_session_id: Option<String>,
-}
-
-impl Default for ClaudeCodeStatus {
-    fn default() -> Self {
-        let port = crate::domain::claude_code::DEFAULT_CLAUDE_CODE_PORT;
-        Self {
-            install_state: crate::domain::claude_code::ClaudeHookInstallState::NotInstalled,
-            settings_path: String::new(),
-            endpoint_url: crate::services::claude_code_config::hook_endpoint_url(port),
-            server_listening: false,
-            server_error: None,
-            active_sessions: 0,
-            active_project: None,
-            active_activity: None,
-            sessions: Vec::new(),
-            selected_session_id: None,
-            pinned_session_id: None,
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// EngineCommand — commands sent to the Discord RPC thread
-// ---------------------------------------------------------------------------
-
 /// Commands sent from the engine to the dedicated Discord RPC thread.
 #[derive(Debug, Clone)]
 pub enum EngineCommand {
@@ -241,142 +50,6 @@ pub enum EngineCommand {
     /// Gracefully disconnect from Discord IPC.
     Disconnect,
 }
-
-// ---------------------------------------------------------------------------
-// ConnectionInfo — snapshot of Discord connection health
-// ---------------------------------------------------------------------------
-
-/// Snapshot of the Discord IPC connection health, emitted to the frontend.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct ConnectionInfo {
-    /// Whether the IPC pipe is connected.
-    pub connected: bool,
-    /// Current lifecycle state.
-    pub state: PresenceState,
-    /// Last error message, if any.
-    pub last_error: Option<String>,
-    /// How many reconnect attempts have been made since last success.
-    pub reconnect_attempts: u32,
-}
-
-// ---------------------------------------------------------------------------
-// PriorityInfo — priority mode feedback sent to UI
-// ---------------------------------------------------------------------------
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct PriorityInfo {
-    pub active: bool,
-    pub prioritized_app: Option<String>,
-    pub foreground_app: Option<String>,
-}
-
-// ---------------------------------------------------------------------------
-// Settings — user-configurable application settings
-// ---------------------------------------------------------------------------
-
-fn default_claude_code_enabled() -> bool {
-    true
-}
-
-fn default_claude_code_port() -> u16 {
-    crate::domain::claude_code::DEFAULT_CLAUDE_CODE_PORT
-}
-
-fn default_claude_code_timeout_minutes() -> u32 {
-    crate::domain::claude_code::DEFAULT_CLAUDE_CODE_TIMEOUT_MINUTES
-}
-
-fn default_claude_code_show_chat_title() -> bool {
-    true
-}
-
-fn default_update_check_enabled() -> bool {
-    true
-}
-
-// Existing installations have already completed their initial setup.
-fn default_onboarding_completed() -> bool {
-    true
-}
-
-/// User-configurable application settings, persisted via `tauri-plugin-store`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Settings {
-    /// User-owned Discord Application ID; persisted locally.
-    #[serde(default)]
-    pub discord_application_id: String,
-    /// Whether to use the user's own Application ID instead of the built-in one.
-    #[serde(default)]
-    pub use_custom_discord_application_id: bool,
-    /// Whether the first-run guide has been completed or skipped.
-    /// Missing values are treated as completed to avoid showing onboarding to existing users.
-    #[serde(default = "default_onboarding_completed")]
-    pub onboarding_completed: bool,
-    /// Whether idle detection is enabled.
-    pub idle_enabled: bool,
-    /// Minutes of inactivity before switching to Idle presence.
-    pub idle_threshold_minutes: u32,
-    /// Custom message shown when idle.
-    pub idle_message: String,
-    /// Whether the app should start with the OS.
-    pub autostart_enabled: bool,
-    /// Minimum seconds between processing window-change events (debounce).
-    pub debounce_seconds: u64,
-    /// Seconds to wait before committing a window change (anti-flicker).
-    pub settle_delay_seconds: u64,
-    /// Whether priority mode is enabled (scans background tasks for higher priority rules).
-    pub priority_mode_enabled: bool,
-    /// Master switch to enable/disable the rich presence entirely.
-    pub global_enabled: bool,
-    /// Whether an active Claude Code session takes priority over window detection.
-    #[serde(default = "default_claude_code_enabled")]
-    pub claude_code_enabled: bool,
-    /// Localhost port for the Claude Code HTTP hook receiver.
-    #[serde(default = "default_claude_code_port")]
-    pub claude_code_port: u16,
-    /// Minutes of inactivity before a waiting Claude Code session auto-expires.
-    #[serde(default = "default_claude_code_timeout_minutes")]
-    pub claude_code_timeout_minutes: u32,
-    /// Whether to include the active chat title in Discord's `state` line.
-    #[serde(default = "default_claude_code_show_chat_title")]
-    pub claude_code_show_chat_title: bool,
-    /// Whether new versions are looked up automatically.
-    #[serde(default = "default_update_check_enabled")]
-    pub update_check_enabled: bool,
-    /// Whether generated presences may carry window-title text (page,
-    /// document and media titles). Off unless the user turns it on, also for
-    /// settings saved by a version that did not have the field.
-    #[serde(default)]
-    pub share_window_titles: bool,
-}
-
-impl Default for Settings {
-    fn default() -> Self {
-        Self {
-            discord_application_id: String::new(),
-            use_custom_discord_application_id: false,
-            onboarding_completed: false,
-            idle_enabled: true,
-            idle_threshold_minutes: 5,
-            idle_message: String::from("Away"),
-            autostart_enabled: false,
-            debounce_seconds: 2,
-            settle_delay_seconds: 3,
-            priority_mode_enabled: true,
-            global_enabled: true,
-            claude_code_enabled: default_claude_code_enabled(),
-            claude_code_port: default_claude_code_port(),
-            claude_code_timeout_minutes: default_claude_code_timeout_minutes(),
-            claude_code_show_chat_title: default_claude_code_show_chat_title(),
-            update_check_enabled: default_update_check_enabled(),
-            share_window_titles: false,
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// AppError — custom error type returned to the frontend
-// ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(tag = "type", content = "message")]
@@ -404,10 +77,6 @@ impl From<serde_json::Error> for AppError {
     }
 }
 
-// ---------------------------------------------------------------------------
-// AppStateInner — raw shared state
-// ---------------------------------------------------------------------------
-
 #[derive(Debug, Clone)]
 pub struct AppStateInner {
     pub app_rules: Vec<AppRule>,
@@ -419,10 +88,6 @@ pub struct AppStateInner {
     pub discord_user: Option<DiscordUser>,
     pub claude_code_status: ClaudeCodeStatus,
 }
-
-// ---------------------------------------------------------------------------
-// AppState — unified application state manager
-// ---------------------------------------------------------------------------
 
 use crate::services::discord::DiscordHandle;
 use std::sync::Arc;
@@ -450,7 +115,7 @@ impl AppState {
     ) -> Self {
         let mut claude_code_status = ClaudeCodeStatus::default();
         claude_code_status.endpoint_url =
-            crate::services::claude_code_config::hook_endpoint_url(settings.claude_code_port);
+            crate::domain::claude_code::hook_endpoint_url(settings.claude_code_port);
         if let Ok(path) = crate::services::claude_code_config::resolve_settings_path() {
             claude_code_status.settings_path = path.display().to_string();
             if let Ok(state) = crate::services::claude_code_config::inspect_settings_file(
@@ -526,7 +191,7 @@ impl AppState {
 
     pub async fn reset_app_rules_to_defaults(&self) -> Result<(), AppError> {
         let mut inner = self.inner.write().await;
-        inner.app_rules = crate::models::presets::default_app_rules();
+        inner.app_rules = crate::domain::rule::default_app_rules();
         self.save_rules_to_store(&inner.app_rules)?;
         Ok(())
     }
@@ -696,8 +361,7 @@ impl AppState {
         error: Option<String>,
     ) {
         let mut inner = self.inner.write().await;
-        inner.claude_code_status.endpoint_url =
-            crate::services::claude_code_config::hook_endpoint_url(port);
+        inner.claude_code_status.endpoint_url = crate::domain::claude_code::hook_endpoint_url(port);
         inner.claude_code_status.server_listening = listening;
         inner.claude_code_status.server_error = error;
     }
@@ -746,8 +410,7 @@ impl AppState {
         let mut inner = self.inner.write().await;
         inner.claude_code_status.install_state = install_state;
         inner.claude_code_status.settings_path = path.display().to_string();
-        inner.claude_code_status.endpoint_url =
-            crate::services::claude_code_config::hook_endpoint_url(port);
+        inner.claude_code_status.endpoint_url = crate::domain::claude_code::hook_endpoint_url(port);
         Ok(inner.claude_code_status.clone())
     }
 
@@ -765,108 +428,5 @@ impl AppState {
         self.claude_server
             .sync(should_run, port, self.hook_token.clone(), tx, self.clone())
             .await;
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parse_client_id_reads_decimal_ids() {
-        let valid_id = "1".repeat(20);
-        let expected = valid_id.parse::<u64>().unwrap();
-        assert_eq!(parse_client_id(&valid_id), expected);
-        assert_eq!(parse_client_id("0"), 0);
-        assert_eq!(parse_client_id(&u64::MAX.to_string()), u64::MAX);
-    }
-
-    #[test]
-    fn parse_client_id_rejects_malformed_values() {
-        let overflow = format!("{}0", u64::MAX);
-        for invalid in ["12a4", "-1", ""] {
-            assert_eq!(parse_client_id(invalid), 0);
-        }
-        assert_eq!(parse_client_id(&overflow), 0);
-    }
-
-    #[test]
-    fn discord_application_id_parser_accepts_valid_ids() {
-        let valid_id = "1".repeat(20);
-        let expected = valid_id.parse::<u64>().unwrap();
-        assert_eq!(parse_discord_application_id(&valid_id), Some(expected));
-        assert_eq!(
-            effective_discord_application_id(false, &valid_id),
-            BUILT_IN_CLIENT_ID
-        );
-        assert_eq!(effective_discord_application_id(true, &valid_id), expected);
-        assert_eq!(
-            effective_discord_application_id(true, ""),
-            DEFAULT_CLIENT_ID
-        );
-    }
-
-    #[test]
-    fn discord_application_id_parser_rejects_invalid_ids() {
-        let too_short = "1".repeat(16);
-        let too_long = "1".repeat(21);
-        for invalid in ["", "0", "123", "-"] {
-            assert_eq!(parse_discord_application_id(invalid), None);
-        }
-        assert_eq!(parse_discord_application_id(&too_short), None);
-        assert_eq!(parse_discord_application_id(&too_long), None);
-    }
-
-    #[test]
-    fn legacy_settings_json_deserializes_with_claude_code_defaults() {
-        let legacy = r#"{
-            "idle_enabled": true,
-            "idle_threshold_minutes": 10,
-            "idle_message": "Away",
-            "autostart_enabled": false,
-            "debounce_seconds": 15,
-            "settle_delay_seconds": 3,
-            "priority_mode_enabled": true,
-            "global_enabled": true
-        }"#;
-        let parsed: Settings = serde_json::from_str(legacy).unwrap();
-        assert!(parsed.claude_code_enabled);
-        assert!(parsed.discord_application_id.is_empty());
-        assert!(!parsed.use_custom_discord_application_id);
-        assert_eq!(
-            parsed.claude_code_port,
-            crate::domain::claude_code::DEFAULT_CLAUDE_CODE_PORT
-        );
-        assert_eq!(
-            parsed.claude_code_timeout_minutes,
-            crate::domain::claude_code::DEFAULT_CLAUDE_CODE_TIMEOUT_MINUTES
-        );
-        assert!(parsed.claude_code_show_chat_title);
-        assert!(!parsed.share_window_titles);
-        assert!(parsed.onboarding_completed);
-    }
-
-    #[test]
-    fn rule_saved_without_a_title_choice_follows_the_setting() {
-        let legacy = r#"{
-            "process_name": "firefox.exe",
-            "display_name": "Firefox",
-            "details": "",
-            "state": "Working",
-            "large_image": "auto",
-            "enabled": true
-        }"#;
-        let parsed: AppRule = serde_json::from_str(legacy).unwrap();
-        assert_eq!(parsed.share_window_title, None);
-    }
-
-    #[test]
-    fn window_titles_are_not_shared_by_default() {
-        assert!(!Settings::default().share_window_titles);
-    }
-
-    #[test]
-    fn new_settings_start_with_onboarding_incomplete() {
-        assert!(!Settings::default().onboarding_completed);
     }
 }

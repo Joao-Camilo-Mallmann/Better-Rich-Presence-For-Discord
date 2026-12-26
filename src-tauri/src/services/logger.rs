@@ -560,4 +560,38 @@ mod tests {
         assert!(colored.contains("\x1b[1;92m"));
         assert!(!colored.contains("\x1b]52"));
     }
+
+    /// Uses the real module paths, so moving a module without updating
+    /// [`component_tag`] fails here instead of silently logging as `[App]`.
+    #[test]
+    fn every_tagged_module_keeps_its_tag() {
+        use std::any::{type_name, type_name_of_val};
+
+        let tag = |path: &str| component_tag(path).0.to_string();
+        assert_eq!(
+            tag(type_name::<crate::services::engine::PresenceEngine>()),
+            "Engine"
+        );
+        assert_eq!(
+            tag(type_name_of_val(
+                &crate::services::watcher::start_window_watcher
+            )),
+            "Watcher"
+        );
+        assert_eq!(
+            tag(type_name::<crate::services::discord::DiscordHandle>()),
+            "Discord"
+        );
+        assert_eq!(
+            tag(type_name::<
+                crate::services::claude_code_server::ClaudeServerManager,
+            >()),
+            "Claude"
+        );
+        #[cfg(target_os = "linux")]
+        assert_eq!(
+            tag(type_name::<crate::services::linux::LinuxDetector>()),
+            "Linux"
+        );
+    }
 }

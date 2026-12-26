@@ -858,6 +858,71 @@ pub fn claude_code_takes_precedence(
     }
 }
 
+/// Builds the token-free localhost endpoint URL for UI display and logging.
+pub fn hook_endpoint_url(port: u16) -> String {
+    format!("http://127.0.0.1:{port}{CLAUDE_CODE_HOOK_PATH}")
+}
+
+/// Summary of a single live Claude Code chat session, exposed to the frontend.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ClaudeSessionSummary {
+    pub session_id: String,
+    pub project_name: Option<String>,
+    pub chat_title: Option<String>,
+    pub activity: String,
+    pub is_waiting: bool,
+    pub model: Option<String>,
+    pub git_branch: Option<String>,
+    pub started_at: i64,
+    pub last_event_at: i64,
+}
+
+/// Live status of the Claude Code HTTP hook integration, exposed to the frontend.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ClaudeCodeStatus {
+    /// Whether Better RPC's hooks are installed in `~/.claude/settings.json`.
+    pub install_state: ClaudeHookInstallState,
+    /// Resolved path to the Claude Code `settings.json` file.
+    pub settings_path: String,
+    /// Localhost HTTP endpoint URL configured for hooks.
+    pub endpoint_url: String,
+    /// Whether the embedded localhost HTTP receiver is listening.
+    pub server_listening: bool,
+    /// Bind error if the listener failed to start, or config read error if any.
+    pub server_error: Option<String>,
+    /// Number of currently tracked unexpired Claude Code sessions.
+    pub active_sessions: usize,
+    /// Project name of the active Claude Code session, if any.
+    pub active_project: Option<String>,
+    /// Formatted activity line of the active Claude Code session, if any.
+    pub active_activity: Option<String>,
+    /// All active unexpired sessions ordered by most recent activity.
+    pub sessions: Vec<ClaudeSessionSummary>,
+    /// Session currently driving Discord Rich Presence (pinned or auto-selected).
+    pub selected_session_id: Option<String>,
+    /// User-pinned session ID, or `None` when auto-following the latest chat.
+    pub pinned_session_id: Option<String>,
+}
+
+impl Default for ClaudeCodeStatus {
+    fn default() -> Self {
+        let port = DEFAULT_CLAUDE_CODE_PORT;
+        Self {
+            install_state: ClaudeHookInstallState::NotInstalled,
+            settings_path: String::new(),
+            endpoint_url: hook_endpoint_url(port),
+            server_listening: false,
+            server_error: None,
+            active_sessions: 0,
+            active_project: None,
+            active_activity: None,
+            sessions: Vec::new(),
+            selected_session_id: None,
+            pinned_session_id: None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

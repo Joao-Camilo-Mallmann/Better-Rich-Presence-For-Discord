@@ -6,9 +6,9 @@
 //! `Origin`/`Sec-Fetch-Site` headers. Always responds immediately with
 //! `200 OK` and `{}` on valid events so Claude Code is never blocked.
 
+use crate::domain::claude_code::hook_endpoint_url;
 use crate::domain::claude_code::{ClaudeHookPayload, CLAUDE_CODE_HOOK_PATH};
 use crate::models::types::{AppState, EngineEvent};
-use crate::services::claude_code_config::hook_endpoint_url;
 use log::{debug, info, warn};
 use std::sync::Arc;
 use tauri::Emitter;

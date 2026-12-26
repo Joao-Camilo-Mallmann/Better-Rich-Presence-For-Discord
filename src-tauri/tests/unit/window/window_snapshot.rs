@@ -1,7 +1,7 @@
 //! Cleaning the window snapshot before it is resolved.
 
 use super::support::*;
-use crate::services::engine::*;
+use crate::domain::window_presence::*;
 
 #[test]
 fn test_snapshot_drops_a_title_that_repeats_the_process_name() {
@@ -66,9 +66,7 @@ fn test_process_name_title_is_not_parsed_as_window_content() {
     let snapshot = detected("code", None, "main.rs - code - Visual Studio Code");
     let (ide_ctx, _) = extract_editor_context(Some(app), &snapshot.window_title);
     let ide_ctx = ide_ctx.expect("a VS Code title parses as an IDE window");
-    let data = prepared(crate::services::activity_builder::ActivityBuilder::build(
-        &ide_ctx, 0,
-    ));
+    let data = prepared(crate::domain::ide::activity_builder::ActivityBuilder::build(&ide_ctx, 0));
     assert_eq!(data.details, "Visual Studio Code · code");
     assert_eq!(data.state, "Editing main.rs (Rust)");
     assert!(

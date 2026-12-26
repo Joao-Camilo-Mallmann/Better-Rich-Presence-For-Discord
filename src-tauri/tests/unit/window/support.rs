@@ -1,6 +1,7 @@
 //! Builders shared by the engine tests.
 
-use crate::services::engine::*;
+use crate::domain::window_presence::*;
+pub(super) use crate::infrastructure::catalog::load_catalog;
 
 pub(super) fn rule(process_name: &str, enabled: bool) -> AppRule {
     let mut r = AppRule::new(process_name, process_name, "", "", "auto");

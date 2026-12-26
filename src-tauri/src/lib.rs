@@ -41,6 +41,8 @@ pub fn run() {
 
             infrastructure::autostart::sync_autostart_entry();
 
+            let catalog = Arc::new(infrastructure::catalog::load_catalog());
+
             // 1. Load settings from store
             let settings_store = app
                 .store("settings.json")
@@ -57,17 +59,14 @@ pub fn run() {
                 .expect("Failed to create rules store");
             let mut app_rules = if let Some(rules_val) = rules_store.get("app_rules") {
                 serde_json::from_value::<Vec<AppRule>>(rules_val)
-                    .unwrap_or_else(|_| models::presets::default_app_rules())
+                    .unwrap_or_else(|_| domain::rule::default_app_rules())
             } else {
-                models::presets::default_app_rules()
+                domain::rule::default_app_rules()
             };
 
             // Claude Code ranks against other apps through its own list entry.
-            let mut modified = models::presets::ensure_claude_code_rule(&mut app_rules);
-            modified |= domain::rule::repair_catalog_names(
-                &mut app_rules,
-                &services::app_registry::load_catalog(),
-            );
+            let mut modified = domain::rule::ensure_claude_code_rule(&mut app_rules);
+            modified |= domain::rule::repair_catalog_names(&mut app_rules, &catalog);
 
             if modified || rules_store.get("app_rules").is_none() {
                 let _ = rules_store.set("app_rules", serde_json::to_value(&app_rules).unwrap());
@@ -110,7 +109,7 @@ pub fn run() {
             app.manage(tx.clone());
 
             // 7. Spawn Watcher Task
-            services::watcher::start_window_watcher(tx.clone(), app_state.clone());
+            services::watcher::start_window_watcher(tx.clone(), app_state.clone(), catalog.clone());
 
             // 8. Sync Claude Code HTTP Hook Receiver (only binds when enabled and installed)
             {
@@ -122,7 +121,7 @@ pub fn run() {
             }
 
             // 9. Spawn Engine Task
-            services::engine::start_engine(rx, app_state.clone());
+            services::engine::start_engine(rx, app_state.clone(), catalog);
 
             // 10. Update service and its automatic checks
             let updates: AppUpdateService = Arc::new(UpdateService::new(

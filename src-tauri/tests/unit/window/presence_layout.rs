@@ -1,13 +1,13 @@
 //! Presence layout, default and idle presences, labels and timestamps.
 
 use super::support::*;
-use crate::services::engine::*;
+use crate::domain::window_presence::*;
 
 #[test]
 fn test_same_visible_content_ignores_only_the_timestamp() {
     let a = PresenceData {
         timestamp: 1,
-        ..PresenceData::default()
+        ..PresenceData::default_at(0)
     };
     let b = PresenceData {
         timestamp: 2,
@@ -73,7 +73,7 @@ fn test_display_process_name() {
 
 #[test]
 fn test_idle_presence_is_english() {
-    let idle = idle_presence("Away");
+    let idle = idle_presence("Away", 0);
     assert_eq!(idle.details, "Away");
     assert_eq!(idle.state, "Idle");
     assert_eq!(idle.large_text, "Idle");
@@ -81,7 +81,7 @@ fn test_idle_presence_is_english() {
 
 #[test]
 fn test_default_presence_is_english_with_logo() {
-    let data = PresenceData::default();
+    let data = PresenceData::default_at(0);
     assert_eq!(data.details, "Browsing the PC");
     assert_eq!(data.state, "Just chilling...");
     assert_eq!(data.large_image, crate::domain::presence::LOGO_IMAGE_URL);
@@ -97,7 +97,7 @@ fn test_presence_app_label_and_summary() {
         details: "Visual Studio Code · demo".to_string(),
         state: "Editing main.rs (Rust)".to_string(),
         large_text: "Visual Studio Code".to_string(),
-        ..PresenceData::default()
+        ..PresenceData::default_at(0)
     };
     assert_eq!(presence_app_label(&ide), "Visual Studio Code");
     assert_eq!(
@@ -109,11 +109,11 @@ fn test_presence_app_label_and_summary() {
         details: "Claude Code · Better-RPC".to_string(),
         state: "Thinking".to_string(),
         large_text: "Claude Opus 4.6".to_string(),
-        ..PresenceData::default()
+        ..PresenceData::default_at(0)
     };
     assert_eq!(presence_app_label(&claude), "Claude Code");
 
-    let idle = idle_presence("BRB");
+    let idle = idle_presence("BRB", 0);
     assert_eq!(presence_app_label(&idle), "Idle");
     assert_eq!(format_presence_summary(&idle), "\"BRB\" · \"Idle\"");
 
@@ -121,7 +121,7 @@ fn test_presence_app_label_and_summary() {
         details: "Notes".to_string(),
         state: String::new(),
         large_text: String::new(),
-        ..PresenceData::default()
+        ..PresenceData::default_at(0)
     };
     assert_eq!(presence_app_label(&details_only), "Notes");
     assert_eq!(format_presence_summary(&details_only), "\"Notes\"");
@@ -130,7 +130,7 @@ fn test_presence_app_label_and_summary() {
         details: String::new(),
         state: String::new(),
         large_text: String::new(),
-        ..PresenceData::default()
+        ..PresenceData::default_at(0)
     };
     assert_eq!(presence_app_label(&empty), "Unknown");
     assert_eq!(format_presence_summary(&empty), "No details");

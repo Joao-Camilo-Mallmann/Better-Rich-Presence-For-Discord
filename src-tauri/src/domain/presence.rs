@@ -1,7 +1,56 @@
 //! Pure rules for what a Discord activity contains: its title, text lines and
 //! images. The engine applies them; the Status Preview renders the result.
 
+use serde::{Deserialize, Serialize};
+
 use crate::domain::app_name::without_exe_suffix;
+
+/// The data payload that describes the current Rich Presence shown on Discord.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PresenceData {
+    /// Bold title Discord shows: the Discord application's registered name
+    /// (Discord ignores overrides). Filled in by the engine before publishing.
+    #[serde(default)]
+    pub activity_name: String,
+    /// First line under the title; the app name for generated presences (e.g., "Firefox").
+    pub details: String,
+    /// Second line under the title; what the user is doing (e.g., "Browsing GitHub").
+    pub state: String,
+    /// Large image: an image URL, or a catalog id / asset key the engine resolves to one.
+    pub large_image: String,
+    /// Tooltip text for the large image.
+    pub large_text: String,
+    /// Asset key for the small image.
+    pub small_image: String,
+    /// Tooltip text for the small image.
+    pub small_text: String,
+    /// Unix epoch timestamp (seconds) for the elapsed timer.
+    pub timestamp: i64,
+}
+
+impl PresenceData {
+    /// What the preview shows while no app is published.
+    pub fn default_at(now: i64) -> Self {
+        Self {
+            activity_name: DEFAULT_ACTIVITY_NAME.to_string(),
+            details: String::from("Browsing the PC"),
+            state: String::from("Just chilling..."),
+            large_image: LOGO_IMAGE_URL.to_string(),
+            large_text: String::from("Better Rich Presence"),
+            small_image: String::new(),
+            small_text: String::new(),
+            timestamp: now,
+        }
+    }
+}
+
+/// Which app is shown instead of the focused one, for the Now view.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct PriorityInfo {
+    pub active: bool,
+    pub prioritized_app: Option<String>,
+    pub foreground_app: Option<String>,
+}
 
 /// Registered name of the shared Discord application (`DEFAULT_CLIENT_ID`).
 /// Discord always shows it as the activity's bold title.

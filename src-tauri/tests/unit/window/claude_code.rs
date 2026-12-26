@@ -1,7 +1,7 @@
 //! Claude Code session presence.
 
 use super::support::*;
-use crate::services::engine::*;
+use crate::domain::window_presence::*;
 
 #[test]
 fn test_claude_code_presence_resolves_catalog_icon_and_session_timestamp() {

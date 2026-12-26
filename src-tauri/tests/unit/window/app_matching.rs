@@ -1,7 +1,7 @@
 //! Which app and rule a foreground window resolves to.
 
 use super::support::*;
-use crate::services::engine::*;
+use crate::domain::window_presence::*;
 
 #[test]
 fn test_effective_name_without_aliases_is_unchanged() {

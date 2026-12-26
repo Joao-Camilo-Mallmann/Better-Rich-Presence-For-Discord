@@ -2,17 +2,15 @@
 
 use super::support::*;
 use crate::domain::presence::JSDELIVR_BASE;
-use crate::services::engine::*;
+use crate::domain::window_presence::*;
 
 #[test]
 fn test_ide_presence_resolves_catalog_icon() {
-    let ctx = crate::services::title_parser::TitleParser::parse(
+    let ctx = crate::domain::ide::title_parser::TitleParser::parse(
         "main.rs - my-project - Visual Studio Code",
     )
     .unwrap();
-    let data = prepared(crate::services::activity_builder::ActivityBuilder::build(
-        &ctx, 0,
-    ));
+    let data = prepared(crate::domain::ide::activity_builder::ActivityBuilder::build(&ctx, 0));
     assert_eq!(data.details, "Visual Studio Code · my-project");
     assert_eq!(data.state, "Editing main.rs (Rust)");
     assert_eq!(data.large_text, "Visual Studio Code");
@@ -28,10 +26,8 @@ fn test_ide_presence_resolves_catalog_icon() {
     );
     assert_eq!(data.small_text, "Rust");
 
-    let ctx = crate::services::title_parser::TitleParser::parse("app.ts - ui - Cursor").unwrap();
-    let data = prepared(crate::services::activity_builder::ActivityBuilder::build(
-        &ctx, 0,
-    ));
+    let ctx = crate::domain::ide::title_parser::TitleParser::parse("app.ts - ui - Cursor").unwrap();
+    let data = prepared(crate::domain::ide::activity_builder::ActivityBuilder::build(&ctx, 0));
     assert_eq!(data.details, "Cursor · ui");
     assert_eq!(data.state, "Editing app.ts (TypeScript)");
     assert!(
@@ -47,10 +43,8 @@ fn test_ide_presence_resolves_catalog_icon() {
     );
     assert_eq!(data.small_text, "TypeScript");
 
-    let ctx = crate::services::title_parser::TitleParser::parse("a.rs - w - VSCodium").unwrap();
-    let data = prepared(crate::services::activity_builder::ActivityBuilder::build(
-        &ctx, 0,
-    ));
+    let ctx = crate::domain::ide::title_parser::TitleParser::parse("a.rs - w - VSCodium").unwrap();
+    let data = prepared(crate::domain::ide::activity_builder::ActivityBuilder::build(&ctx, 0));
     assert!(
         data.large_image.starts_with("https://cdn.jsdelivr.net/")
             && data.large_image.ends_with("/vscodium.png"),
@@ -65,10 +59,8 @@ fn test_ide_presence_resolves_catalog_icon() {
     );
 
     let ctx =
-        crate::services::title_parser::TitleParser::parse("test.unknown - ui - Cursor").unwrap();
-    let data = prepared(crate::services::activity_builder::ActivityBuilder::build(
-        &ctx, 0,
-    ));
+        crate::domain::ide::title_parser::TitleParser::parse("test.unknown - ui - Cursor").unwrap();
+    let data = prepared(crate::domain::ide::activity_builder::ActivityBuilder::build(&ctx, 0));
     assert_eq!(data.small_image, "");
     assert_eq!(data.small_text, "");
 }

@@ -1,4 +1,4 @@
-use crate::models::Ide;
+use crate::domain::ide::Ide;
 
 pub struct IdeDefinition {
     pub display_name: &'static str,

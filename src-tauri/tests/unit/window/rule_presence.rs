@@ -1,7 +1,7 @@
 //! Presences built from a user rule.
 
 use super::support::*;
-use crate::services::engine::*;
+use crate::domain::window_presence::*;
 
 #[test]
 fn test_rule_presence_keeps_user_text() {
