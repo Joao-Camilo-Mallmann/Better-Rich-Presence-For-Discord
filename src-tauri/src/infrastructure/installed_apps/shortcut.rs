@@ -25,7 +25,7 @@ fn file_name(path: &str) -> &str {
 
 /// The executable that will run for a shortcut to `target`, or `None` when that
 /// cannot be told or is not an app: uninstallers, installers, scripts, web apps
-/// in a browser, and Windows tools the catalog does not know.
+/// in a browser, and tools of Windows or its SDK that the catalog does not know.
 pub fn started_process(target: &str, arguments: &str, catalog: &AppCatalog) -> Option<String> {
     let target = target.trim().trim_matches('"');
     let executable = file_name(target).to_lowercase();
@@ -52,11 +52,12 @@ pub fn started_process(target: &str, arguments: &str, catalog: &AppCatalog) -> O
     if is_setup || runs_something_else || name.ends_with("_proxy") {
         return None;
     }
-    let in_windows_folder = target
-        .to_lowercase()
-        .split_once(":\\")
-        .is_some_and(|(_, path)| path.starts_with("windows\\"));
-    if in_windows_folder && catalog.find_app(&name).is_none() {
+    let path = target.to_lowercase();
+    let is_system_tool = path.contains("\\windows kits\\")
+        || path
+            .split_once(":\\")
+            .is_some_and(|(_, path)| path.starts_with("windows\\"));
+    if is_system_tool && catalog.find_app(&name).is_none() {
         return None;
     }
     Some(executable)
@@ -79,6 +80,14 @@ mod tests {
         );
         assert_eq!(started(r"C:\Docs\manual.pdf", ""), None);
         assert_eq!(started("", ""), None);
+    }
+
+    #[test]
+    fn tools_of_the_windows_sdk_are_no_apps() {
+        let kit = r"C:\Program Files (x86)\Windows Kits\10\Tools\x64";
+        assert_eq!(started(&format!(r"{kit}\tracer.exe"), ""), None);
+        assert_eq!(started(r"D:\Windows Kits\10\bin\tracer.exe", ""), None);
+        assert!(started(r"C:\My Windows Kits App\app.exe", "").is_some());
     }
 
     #[test]

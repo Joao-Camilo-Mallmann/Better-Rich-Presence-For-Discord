@@ -34,11 +34,15 @@ fn clock() -> i64 {
     1 + start.elapsed().as_secs() as i64
 }
 
-/// Knows one Discord application, `7`, and no session files.
+/// Knows one Discord application, `7`, takes three seconds to look up `8`, and
+/// has no session files.
 struct FakeLookups;
 
 impl EngineLookups for FakeLookups {
     async fn discord_app(&self, client_id: u64) -> Option<DiscordApp> {
+        if client_id == 8 {
+            sleep(Duration::from_secs(3)).await;
+        }
         (client_id == 7).then(|| ("My Own App".to_string(), String::new()))
     }
 

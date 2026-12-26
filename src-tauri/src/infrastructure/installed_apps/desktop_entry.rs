@@ -107,6 +107,20 @@ fn arguments(exec: &str) -> Vec<String> {
     found
 }
 
+/// Whether an `Exec` line passes options or an address, as a launcher's entry for
+/// one game does (`steam steam://rungameid/1`).
+pub fn has_options(exec: &str) -> bool {
+    arguments(exec)
+        .iter()
+        .any(|word| word.starts_with('-') || word.contains("://"))
+}
+
+/// Whether a file is an AppImage. The program inside has its own process name,
+/// which the file does not tell.
+pub fn is_app_image(file_name: &str) -> bool {
+    file_name.to_lowercase().ends_with(".appimage")
+}
+
 /// `None` when the line starts something whose process name it does not tell.
 pub fn parse_exec(exec: &str) -> Option<Launch> {
     let arguments = arguments(exec);
@@ -187,6 +201,23 @@ mod tests {
         assert!(!entry("OnlyShowIn=KDE;").is_shown_on("ubuntu:GNOME"));
         assert!(!entry("NotShowIn=GNOME;").is_shown_on("ubuntu:GNOME"));
         assert!(entry("NotShowIn=KDE;").is_shown_on(""));
+    }
+
+    #[test]
+    fn options_and_addresses_are_told_apart_from_files_to_open() {
+        for exec in ["steam steam://rungameid/1", "foo --new-window", "foo -a %U"] {
+            assert!(has_options(exec), "{exec}");
+        }
+        for exec in ["steam %U", "/usr/bin/foo", "env A=b foo %f"] {
+            assert!(!has_options(exec), "{exec}");
+        }
+    }
+
+    #[test]
+    fn an_app_image_is_recognized_by_its_file_name() {
+        assert!(is_app_image("Foo-1.2.AppImage"));
+        assert!(!is_app_image("foo"));
+        assert!(!is_app_image("appimagelauncher"));
     }
 
     #[test]

@@ -88,3 +88,20 @@ async fn an_app_with_its_own_application_stays_when_the_shared_one_is_removed() 
     h.wait(30).await;
     assert_eq!(h.sent(), ["StopClient"]);
 }
+
+#[tokio::test(start_paused = true)]
+async fn the_client_stops_after_a_hidden_app_when_there_is_no_application() {
+    let mut settings = settings();
+    settings.use_custom_discord_application_id = false;
+    if settings.shared_client_id().is_some() {
+        return; // This build ships with an application.
+    }
+    let h = Harness::with(rules_with_own_id("7"), settings).await;
+    h.show("firefox.exe").await;
+    h.window("diary.exe", "").await;
+    assert_eq!(h.sent(), ["clear"]);
+    // Nothing is shown, but the client of Firefox is still connected.
+    h.window("gimp.exe", "").await;
+    h.wait(30).await;
+    assert_eq!(h.sent(), ["StopClient"]);
+}

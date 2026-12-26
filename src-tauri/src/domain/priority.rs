@@ -25,6 +25,33 @@ pub struct SelectedProgram {
     pub pids: Vec<u32>,
 }
 
+impl SelectedProgram {
+    /// Whether a window belongs to this program. `names` are the names its
+    /// window goes by: the process, the window class. A window can belong to a
+    /// helper process (`steamwebhelper` for `steam`) or to one that is not
+    /// visible (a sandboxed app); those are recognized by name. A process with
+    /// this program's own name that was not selected is another program, such as
+    /// a browser fork.
+    pub fn owns_window(
+        &self,
+        pid: Option<u32>,
+        names: &[&str],
+        running: &[RunningProcess],
+    ) -> bool {
+        let is_same = |name: &str| program_key(name) == program_key(&self.process_name);
+        let process = running.iter().find(|process| Some(process.pid) == pid);
+        pid.is_some_and(|pid| self.pids.contains(&pid))
+            || (!process.is_some_and(|process| is_same(&process.process_name))
+                && names.iter().any(|name| is_same(name)))
+    }
+}
+
+/// A name without `.exe` and without the `.bin` of a wrapped program.
+fn program_key(name: &str) -> String {
+    let name = normalize_process_name(name);
+    name.strip_suffix(".bin").unwrap_or(&name).to_string()
+}
+
 /// The running program of the highest enabled rule. When several programs match
 /// that rule, the focused one wins, then the one with the lowest process id, so
 /// the choice does not change from one scan to the next.
@@ -179,6 +206,41 @@ mod tests {
             select(&running, None, &rules(&["helium"])),
             Some(("chrome.exe".to_string(), vec![10]))
         );
+    }
+
+    #[test]
+    fn a_window_of_a_helper_process_belongs_to_the_program() {
+        let running = [
+            process(10, "steam"),
+            process(20, "steamwebhelper"),
+            process(30, "gimp"),
+        ];
+        let steam = select_priority_program(&running, Some(20), &rules(&["steam"]), &catalog())
+            .expect("steam runs");
+        assert!(steam.owns_window(Some(10), &["steam"], &running));
+        assert!(steam.owns_window(Some(20), &["steamwebhelper", "steam"], &running));
+        assert!(!steam.owns_window(Some(30), &["gimp"], &running));
+        // A sandboxed app's process is not listed.
+        assert!(steam.owns_window(Some(99), &["steam.bin"], &running));
+        assert!(steam.owns_window(None, &["Steam"], &running));
+        assert!(!steam.owns_window(None, &["gimp"], &running));
+    }
+
+    #[test]
+    fn a_window_of_a_fork_with_the_same_name_belongs_to_the_fork() {
+        let helium = RunningProcess {
+            exe_path: Some("/opt/helium/chrome".to_string()),
+            ..process(10, "chrome")
+        };
+        let running = [helium, process(20, "chrome")];
+        let chrome = SelectedProgram {
+            process_name: "chrome".to_string(),
+            exe_path: None,
+            aliases: Vec::new(),
+            pids: vec![20],
+        };
+        assert!(chrome.owns_window(Some(20), &["chrome"], &running));
+        assert!(!chrome.owns_window(Some(10), &["chrome"], &running));
     }
 
     #[test]

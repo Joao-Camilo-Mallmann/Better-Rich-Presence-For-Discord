@@ -83,7 +83,10 @@ fn read_apps_folder(catalog: &AppCatalog) -> windows::core::Result<Vec<FoundApp>
             let arguments = take(details.GetString(&ARGUMENTS)).unwrap_or_default();
             if let Some(process_name) = started_process(&target, &arguments, catalog) {
                 let name = take(item.GetDisplayName(SIGDN_NORMALDISPLAY));
-                apps.push(FoundApp::new(&process_name, Some(&target), name, catalog));
+                apps.push(FoundApp {
+                    is_variant: !arguments.trim().is_empty(),
+                    ..FoundApp::new(&process_name, Some(&target), name, catalog)
+                });
             }
         }
     }

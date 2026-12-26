@@ -11,6 +11,32 @@ async fn nothing_is_sent_before_an_app_is_seen() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn changing_a_setting_before_an_app_is_seen_sends_nothing() {
+    let h = Harness::start().await;
+    h.change_settings(|s| s.onboarding_completed = true).await;
+    h.change_settings(|s| s.discord_application_id = "2".repeat(18))
+        .await;
+    h.wait(5).await;
+    assert!(h.sent().is_empty());
+    // Nothing was sent, so the first app only has to settle.
+    h.window("firefox.exe", "").await;
+    h.wait(3).await;
+    assert_eq!(h.sent(), [format!("{} Firefox | Working", "2".repeat(18))]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_app_left_during_a_slow_lookup_is_never_published() {
+    let mut list = rules();
+    list[2].client_id = Some("8".to_string());
+    let h = Harness::with(list, settings()).await;
+    h.window("gimp.exe", "").await;
+    h.wait(4).await;
+    h.window("firefox.exe", "").await;
+    h.wait(30).await;
+    assert_eq!(h.sent(), ["own Firefox | Working"]);
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_window_is_published_after_the_settle_delay() {
     let h = Harness::start().await;
     h.window("firefox.exe", "").await;

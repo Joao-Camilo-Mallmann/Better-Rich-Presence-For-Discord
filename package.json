@@ -14,7 +14,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-autostart": "^2.7.0",
     "@tauri-apps/plugin-store": "^2.5.1",
     "lucide-react": "^1.79.0",

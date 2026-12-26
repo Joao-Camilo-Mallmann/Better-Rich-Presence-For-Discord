@@ -15,10 +15,10 @@ pub mod parsers;
 pub mod process;
 
 use crate::application::watcher::{Activity, ActivitySource};
-use crate::domain::app_name::{is_own_process, normalize_process_name};
+use crate::domain::app_name::is_own_process;
 use crate::domain::browser::is_browser_process;
 use crate::domain::catalog::AppCatalog;
-use crate::domain::priority::{select_priority_program, RunningProcess};
+use crate::domain::priority::{select_priority_program, RunningProcess, SelectedProgram};
 use crate::domain::rule::AppRule;
 use crate::domain::window_presence::WindowSnapshot;
 use crate::infrastructure::detection_status::{self, DetectionStatus};
@@ -156,16 +156,6 @@ pub fn detection_hint(
     } else {
         Some(parts.join(" "))
     }
-}
-
-/// Whether two process names refer to the same app (`.exe`-insensitive,
-/// ignoring a `.bin` wrapper suffix on either side).
-fn same_app_name(a: &str, b: &str) -> bool {
-    let key = |name: &str| {
-        let name = normalize_process_name(name);
-        name.strip_suffix(".bin").unwrap_or(&name).to_string()
-    };
-    key(a) == key(b)
 }
 
 /// What a backend window turned out to be.
@@ -351,24 +341,22 @@ impl LinuxDetector {
             .collect()
     }
 
-    /// Title of a window that belongs to one of the selected program's
-    /// processes, if the backend can list windows. A window whose process is
-    /// not visible (a sandboxed app) is recognized by its class.
+    /// Title of a window that belongs to the selected program, if the backend can
+    /// list windows. Windows of its own processes come first.
     fn title_for_app(
         &self,
         backend: WindowBackend,
-        pids: &[u32],
-        name: &str,
+        selected: &SelectedProgram,
         running: &[RunningProcess],
     ) -> Option<String> {
         let mut windows = backend.windows();
         let index = windows
             .iter()
-            .position(|w| w.pid.is_some_and(|pid| pids.contains(&pid)))
+            .position(|w| w.pid.is_some_and(|pid| selected.pids.contains(&pid)))
             .or_else(|| {
                 windows
                     .iter()
-                    .position(|w| !is_listed(w.pid, running) && same_app_name(&w.class, name))
+                    .position(|w| selected.owns_window(w.pid, &[&w.class], running))
             })?;
         let mut window = windows.swap_remove(index);
         backend.complete_title(&mut window);
@@ -414,25 +402,18 @@ impl LinuxDetector {
         };
 
         if let Some(fg) = &foreground {
-            let same_app = if is_listed(fg.pid, &running) {
-                fg.pid.is_some_and(|pid| selected.pids.contains(&pid))
-            } else {
-                same_app_name(&fg.process_name, &selected.process_name)
-                    || fg
-                        .aliases
-                        .iter()
-                        .any(|alias| same_app_name(alias, &selected.process_name))
-            };
-            if same_app {
+            let names: Vec<&str> = std::iter::once(&fg.process_name)
+                .chain(&fg.aliases)
+                .map(String::as_str)
+                .collect();
+            if selected.owns_window(fg.pid, &names, &running) {
                 return foreground.map(|f| (f, false, None));
             }
         }
 
         let title = self
             .window_backend
-            .and_then(|backend| {
-                self.title_for_app(backend, &selected.pids, &selected.process_name, &running)
-            })
+            .and_then(|backend| self.title_for_app(backend, &selected, &running))
             .unwrap_or_else(|| selected.process_name.clone());
         let foreground_app = foreground.map(|f| f.process_name);
         let is_prioritized = foreground_app.is_some();
@@ -474,11 +455,6 @@ impl ActivitySource for LinuxDetector {
             own_window_focused: self.own_window_focused,
         }
     }
-}
-
-/// Whether a window's process is one the scan can see.
-fn is_listed(pid: Option<u32>, running: &[RunningProcess]) -> bool {
-    pid.is_some_and(|pid| running.iter().any(|process| process.pid == pid))
 }
 
 #[cfg(test)]
@@ -617,20 +593,6 @@ mod tests {
         let hint = detection_hint(&env, None, None, |tool| tool != "xprop").unwrap();
         assert!(hint.contains("x11-utils"));
         assert!(hint.contains("xprintidle"));
-    }
-
-    #[test]
-    fn same_app_name_is_symmetric() {
-        assert!(same_app_name("code.exe", "code"));
-        assert!(same_app_name(
-            "rocketchat-desktop",
-            "rocketchat-desktop.bin"
-        ));
-        assert!(same_app_name(
-            "rocketchat-desktop.bin",
-            "rocketchat-desktop"
-        ));
-        assert!(!same_app_name("code", "cursor"));
     }
 
     #[test]

@@ -5,7 +5,7 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use super::desktop_entry::{parse_exec, DesktopEntry, Launch};
+use super::desktop_entry::{has_options, is_app_image, parse_exec, DesktopEntry, Launch};
 use crate::domain::catalog::AppCatalog;
 use crate::domain::discovery::FoundApp;
 
@@ -84,7 +84,9 @@ fn started_process(exec: &str, catalog: &AppCatalog) -> Option<(String, Option<P
             if catalog.find_app(&command).is_some() {
                 return Some((command, Some(path)));
             }
-            (!is_script(&path)).then_some((base(&path)?, Some(path)))
+            let process_name = base(&path)?;
+            let is_program = !is_app_image(&process_name) && !is_script(&path);
+            is_program.then_some((process_name, Some(path)))
         }
     }
 }
@@ -115,7 +117,10 @@ pub fn find(catalog: &AppCatalog) -> Result<Vec<FoundApp>, String> {
             if let Some((process_name, path)) = started_process(&entry.exec, catalog) {
                 let path = path.map(|path| path.to_string_lossy().into_owned());
                 let name = Some(entry.name).filter(|name| !name.is_empty());
-                apps.push(FoundApp::new(&process_name, path.as_deref(), name, catalog));
+                apps.push(FoundApp {
+                    is_variant: has_options(&entry.exec),
+                    ..FoundApp::new(&process_name, path.as_deref(), name, catalog)
+                });
             }
         }
     }

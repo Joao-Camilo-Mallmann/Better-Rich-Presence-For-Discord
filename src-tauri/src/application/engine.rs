@@ -171,6 +171,9 @@ impl<L: EngineLookups> PresenceEngine<L> {
             Source::Idle => {}
             Source::Nothing => self.clear(),
             _ => {
+                // Looks up the app's Discord name now: after the delay a slow
+                // answer would publish an app the user may have left.
+                let _ = self.window_presence().await;
                 let delay = self.state.settings().settle_delay_seconds;
                 debug!("Settling {} ({delay}s)", self.window_label());
                 self.settled_at = Some(Instant::now() + Duration::from_secs(delay));
@@ -357,6 +360,9 @@ impl<L: EngineLookups> PresenceEngine<L> {
         let (client_id, presence) = match self.choose() {
             Source::Nothing => return self.clear(),
             Source::Idle => (shared, idle_presence(&settings.idle_message, now)),
+            // Before an app is seen there is nothing to say; it only replaces what
+            // is shown.
+            Source::Default if self.shown_with.is_none() => return,
             Source::Default => (shared, PresenceData::default_at(now)),
             Source::ClaudeCode => {
                 let Some(session) = self.sessions.active_session() else {
@@ -476,10 +482,8 @@ impl<L: EngineLookups> PresenceEngine<L> {
                     self.last_sent = Some(Instant::now());
                 }
             }
-            None if self.shown_with.is_some() => {
-                self.state.discord.send(EngineCommand::StopClient);
-            }
-            None => {}
+            // Also after a clear, which leaves the client connected.
+            None => self.state.discord.send(EngineCommand::StopClient),
         }
         self.shown_with = client_id;
         self.log_change(&previous);
