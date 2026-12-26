@@ -42,6 +42,11 @@ fn titles_of_vs_code_and_its_forks() {
         ("code.exe", "main.rs (Working Tree) - Visual Studio Code", "Visual Studio Code · main.rs (Working Tree) | Working on main.rs (Working Tree) |  | visualstudiocode.png"),
         ("code.exe", "Visual Studio Code", "Visual Studio Code | Active |  | visualstudiocode.png"),
         ("code.exe", "", "Visual Studio Code | Active |  | visualstudiocode.png"),
+        (
+            "code.exe",
+            "notes - draft.md - [SSH: box] - Visual Studio Code",
+            "Visual Studio Code | Editing notes - draft.md (Markdown) | Markdown | visualstudiocode.png",
+        ),
         // Without the suffix the general rules apply.
         ("code.exe", "Better-RPC — App.tsx", "Visual Studio Code · Better-RPC | Editing App.tsx (TypeScript) | TypeScript | visualstudiocode.png"),
         ("code.exe", "main.rs - my-project", "Visual Studio Code · my-project | Editing main.rs (Rust) | Rust | visualstudiocode.png"),

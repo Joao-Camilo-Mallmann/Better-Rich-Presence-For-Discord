@@ -69,3 +69,22 @@ async fn without_an_application_nothing_is_sent_until_there_is_one() {
         .await;
     assert_eq!(h.sent()[0], "StopClient");
 }
+
+#[tokio::test(start_paused = true)]
+async fn an_app_with_its_own_application_stays_when_the_shared_one_is_removed() {
+    let mut settings = settings();
+    settings.use_custom_discord_application_id = false;
+    if settings.shared_client_id().is_some() {
+        return; // This build ships with an application.
+    }
+    settings.use_custom_discord_application_id = true;
+    let h = Harness::with(rules_with_own_id("7"), settings).await;
+    h.show("firefox.exe").await;
+    h.change_settings(|s| s.use_custom_discord_application_id = false)
+        .await;
+    assert!(h.sent().is_empty());
+    // An app that needs the shared one has nothing to connect with.
+    h.window("gimp.exe", "").await;
+    h.wait(30).await;
+    assert_eq!(h.sent(), ["StopClient"]);
+}

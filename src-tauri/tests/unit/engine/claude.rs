@@ -192,3 +192,21 @@ async fn the_priority_note_ends_when_a_session_takes_over() {
     h.send(prioritized("gimp.exe")).await;
     assert_eq!(h.note(), "none");
 }
+
+/// The Now view has no other way to learn it, and may start listening late.
+#[tokio::test(start_paused = true)]
+async fn the_priority_note_is_repeated_with_the_window() {
+    let h = Harness::start().await;
+    let notes = || {
+        let events = h.f.ui.0.lock().unwrap();
+        events
+            .iter()
+            .filter(|event| matches!(event, crate::application::ports::UiEvent::PriorityInfo(_)))
+            .count()
+    };
+    h.window("firefox.exe", "").await;
+    let first = notes();
+    assert!(first > 0);
+    h.window("firefox.exe", "Another page").await;
+    assert!(notes() > first);
+}

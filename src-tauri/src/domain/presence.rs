@@ -45,7 +45,7 @@ impl PresenceData {
 }
 
 /// Which app is shown instead of the focused one, for the Now view.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PriorityInfo {
     pub active: bool,
     pub prioritized_app: Option<String>,
