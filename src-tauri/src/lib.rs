@@ -137,8 +137,13 @@ fn start(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(engine.clone());
     app.manage(hooks.clone());
 
-    let source = activity_source(catalog.clone());
-    tauri::async_runtime::spawn(watcher::watch(source, state.clone(), engine));
+    let (watched_state, watched_catalog) = (state.clone(), catalog.clone());
+    tauri::async_runtime::spawn(async move {
+        // Built in the task: finding out how to detect windows runs desktop tools
+        // on Linux, which must not hold up the window and the tray.
+        let source = activity_source(watched_catalog);
+        watcher::watch(source, watched_state, engine).await;
+    });
     tauri::async_runtime::spawn(async move { hooks.sync_listener().await });
     let presence_engine = PresenceEngine::new(state.clone(), catalog, SystemLookups, || {
         chrono::Utc::now().timestamp()

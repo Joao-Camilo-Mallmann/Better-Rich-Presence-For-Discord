@@ -31,10 +31,12 @@ impl ClaudeHooks {
     pub fn refresh_install_status(&self) -> Result<(), AppError> {
         let port = self.state.settings().claude_code_port;
         let path = config::resolve_settings_path().map_err(AppError::System)?;
+        // Before reading the file: the page shows the path also when it is broken.
+        self.state
+            .set_claude_settings_path(port, path.display().to_string());
         let install =
             config::inspect_settings_file(&path, port, &self.token).map_err(AppError::System)?;
-        self.state
-            .set_claude_install(port, path.display().to_string(), install);
+        self.state.set_claude_install(install);
         Ok(())
     }
 

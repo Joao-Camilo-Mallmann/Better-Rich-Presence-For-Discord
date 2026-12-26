@@ -257,11 +257,15 @@ impl AppState {
         self.notify_claude_code();
     }
 
-    pub fn set_claude_install(&self, port: u16, path: String, install: ClaudeHookInstallState) {
+    /// Where Claude Code keeps its settings, for the Settings page.
+    pub fn set_claude_settings_path(&self, port: u16, path: String) {
         let mut inner = self.write();
-        inner.claude_code.install_state = install;
         inner.claude_code.settings_path = path;
         inner.claude_code.endpoint_url = hook_endpoint_url(port);
+    }
+
+    pub fn set_claude_install(&self, install: ClaudeHookInstallState) {
+        self.write().claude_code.install_state = install;
     }
 
     /// Records the live sessions. Returns whether anything changed.
