@@ -183,3 +183,17 @@ async fn a_rule_edit_is_applied_at_once() {
     h.change_settings(|_| {}).await;
     assert_eq!(h.sent(), ["own GIMP | Drawing"]);
 }
+
+#[tokio::test(start_paused = true)]
+async fn turning_sharing_on_sends_the_current_app_and_not_the_one_before() {
+    let h = Harness::start().await;
+    h.window("firefox.exe", "").await;
+    h.wait(3).await;
+    h.change_settings(|s| s.global_enabled = false).await;
+    h.sent();
+    h.window("gimp.exe", "").await;
+    h.change_settings(|s| s.global_enabled = true).await;
+    assert_eq!(h.sent(), ["own GIMP | Working"]);
+    h.wait(60).await;
+    assert!(h.sent().is_empty());
+}

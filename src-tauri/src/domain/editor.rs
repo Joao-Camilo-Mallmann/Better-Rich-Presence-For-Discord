@@ -516,19 +516,20 @@ pub fn parse_vscode_title(window_title: &str) -> Option<VsCodeWindow> {
 
     let prefix = strip_vscode_remote_suffixes(prefix);
     let clean_file = |raw: &str| non_empty(raw.trim().trim_start_matches(['●', '•', ' ']));
-    let (file_name, workspace_name) = match prefix.rsplit_once(" - ") {
-        Some((file, workspace)) => (clean_file(file), non_empty(workspace)),
+    let (file_name, workspace_name) = if let Some(file) = prefix.strip_suffix(" -") {
+        // The workspace was only a remote suffix, removed above.
+        (clean_file(file), None)
+    } else if let Some((file, workspace)) = prefix.rsplit_once(" - ") {
+        (clean_file(file), non_empty(workspace))
+    } else {
         // A file without a workspace, or a workspace without a file.
-        None => {
-            let only = clean_file(prefix.strip_suffix(" -").unwrap_or(prefix));
-            let is_file = prefix.starts_with(['●', '•'])
-                || prefix.ends_with(" -")
-                || only.as_deref().and_then(detect_language).is_some();
-            if is_file {
-                (only, None)
-            } else {
-                (None, only)
-            }
+        let only = clean_file(prefix);
+        let is_file =
+            prefix.starts_with(['●', '•']) || only.as_deref().and_then(detect_language).is_some();
+        if is_file {
+            (only, None)
+        } else {
+            (None, only)
         }
     };
     Some(VsCodeWindow {

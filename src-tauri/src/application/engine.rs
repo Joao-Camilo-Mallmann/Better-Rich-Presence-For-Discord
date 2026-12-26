@@ -38,7 +38,6 @@ pub struct PresenceEngine<L> {
     sessions: ClaudeSessionTracker,
     is_idle: bool,
     source: Source,
-    note: PriorityInfo,
 
     /// The presence that is shown, and the application it is shown with. No
     /// application means that nothing is shown.
@@ -78,7 +77,6 @@ impl<L: EngineLookups> PresenceEngine<L> {
             sessions: ClaudeSessionTracker::new(),
             is_idle: false,
             source: Source::Default,
-            note: PriorityInfo::default(),
             shown: PresenceData::default_at(clock()),
             shown_with: None,
             has_shown: false,
@@ -136,11 +134,13 @@ impl<L: EngineLookups> PresenceEngine<L> {
                 // Another application is another Discord client, with its own limit.
                 self.waiting = None;
                 self.last_sent = None;
-                if self.state.settings().shared_client_id().is_none() {
-                    self.state.discord.send(EngineCommand::StopClient);
-                }
                 self.settled_at = None;
                 self.refresh().await;
+                // An app with its own application keeps its client.
+                let has_shared = self.state.settings().shared_client_id().is_some();
+                if !has_shared && self.shown_with.is_none() {
+                    self.state.discord.send(EngineCommand::StopClient);
+                }
             }
             EngineEvent::ConfigChanged => self.on_config_changed().await,
         }
@@ -256,15 +256,26 @@ impl<L: EngineLookups> PresenceEngine<L> {
         if !settings.claude_code_enabled && self.sessions.clear() {
             self.on_sessions_changed().await;
         }
-        // Sharing may have been turned on.
-        if let Some(client_id) = self.shown_with.filter(|_| !self.state.is_sent()) {
-            self.state.send_presence(client_id, &self.shown);
+        // Sharing was turned on: what is current now goes out, whatever was sent
+        // before sharing went off.
+        let is_unsent =
+            settings.global_enabled && self.shown_with.is_some() && !self.state.is_sent();
+        if is_unsent {
+            self.last_sent = None;
         }
         if !self.is_idle {
             self.settled_at = None;
             self.refresh().await;
         } else if !settings.idle_enabled {
             self.resume().await;
+        }
+        if let Some(client_id) = self
+            .shown_with
+            .filter(|_| is_unsent && !self.state.is_sent())
+        {
+            if self.state.send_presence(client_id, &self.shown) {
+                self.last_sent = Some(Instant::now());
+            }
         }
     }
 
@@ -307,10 +318,8 @@ impl<L: EngineLookups> PresenceEngine<L> {
             (Source::ClaudeCode, _) => PriorityInfo::default(),
             _ => return self.source,
         };
-        if note != self.note {
-            self.note = note.clone();
-            self.state.notify(UiEvent::PriorityInfo(note));
-        }
+        // Sent every time: the Now view may have started listening only now.
+        self.state.notify(UiEvent::PriorityInfo(note));
         self.source
     }
 
