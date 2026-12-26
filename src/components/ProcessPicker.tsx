@@ -1,22 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import APP_CATALOG_JSON from "../../apps.json";
-import { AppDefinition } from "../apps/app-types";
+import { findByExecutable, findCoveringRule } from "../apps/catalog";
 import { AppRule } from "../types";
 import { AppIcon } from "./AppIcon";
 
-const appCatalog = APP_CATALOG_JSON as AppDefinition[];
-
-/** The catalog name for a known executable (e.g. `code` → `Visual Studio Code`). */
-function catalogName(processName: string): string | undefined {
-  const exe = processName.toLowerCase();
-  return appCatalog.find((app) => app.executables.includes(exe))?.name;
-}
-
 /** Names a running process after its catalog app so it can be found by that name. */
 function withCatalogName(proc: { process_name: string; display_name: string }) {
-  return { ...proc, display_name: catalogName(proc.process_name) ?? proc.display_name };
+  return { ...proc, display_name: findByExecutable(proc.process_name)?.name ?? proc.display_name };
 }
 
 interface ProcessPickerProps {
@@ -130,9 +121,8 @@ export function ProcessPicker({
           ) : filteredProcesses.length > 0 ? (
             <div className="p-2 flex flex-col gap-1">
               {filteredProcesses.map((p) => {
-                const isAlreadyAdded = existingRules.some(
-                  (r) => r.process_name === p.process_name,
-                );
+                const isAlreadyAdded =
+                  findCoveringRule(existingRules, p.process_name) !== undefined;
                 return (
                   <button
                     key={p.process_name}

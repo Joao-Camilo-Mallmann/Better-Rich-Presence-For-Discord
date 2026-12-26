@@ -1,5 +1,6 @@
 import { Activity, ListOrdered, Plus, Search } from "lucide-react";
 import { useState } from "react";
+import { findCoveringRule } from "../apps/catalog";
 import { AppList } from "../components/AppList";
 import { useClaudeCode } from "../hooks/useClaudeCode";
 import { usePresence } from "../hooks/usePresence";
@@ -64,8 +65,7 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
     process_name: string;
     display_name: string;
   }) => {
-    if (rules.some((r) => r.process_name === proc.process_name))
-      return setShowPicker(false);
+    if (findCoveringRule(rules, proc.process_name)) return setShowPicker(false);
     const defaults = getDefaultProcessRules(
       proc.process_name,
       proc.display_name,

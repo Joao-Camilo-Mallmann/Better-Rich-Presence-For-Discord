@@ -1,7 +1,6 @@
 import { ChevronDown, ChevronRight, ChevronUp, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import APP_CATALOG_JSON from "../../apps.json";
-import { AppDefinition } from "../apps/app-types";
+import { CLAUDE_CODE_RULE_ID, findByExecutable } from "../apps/catalog";
 import { AppRule, PresenceData } from "../types";
 import { AppIcon } from "./AppIcon";
 import { SegmentedControl, type SegmentedOption } from "./SegmentedControl";
@@ -27,16 +26,6 @@ interface AppRuleCardProps {
   livePresence?: PresenceData | null;
 }
 
-/** `process_name` of the reserved entry that ranks Claude Code sessions. */
-export const CLAUDE_CODE_RULE_ID = "claude_code";
-
-const appCatalog = APP_CATALOG_JSON as AppDefinition[];
-
-function normalizeExe(name: string): string {
-  const lower = name.trim().toLowerCase();
-  return lower.endsWith(".exe") ? lower.slice(0, -4) : lower;
-}
-
 /** Whether the live presence (named by its `large_text`, e.g. "Visual Studio
  *  Code" or a custom rule's display name) belongs to the app this rule matches. */
 function isLiveFor(
@@ -49,10 +38,7 @@ function isLiveFor(
   if (displayName.trim().toLowerCase() === target) {
     return true;
   }
-  const exe = normalizeExe(processName);
-  const app = appCatalog.find((entry) =>
-    entry.executables.some((candidate) => normalizeExe(candidate) === exe),
-  );
+  const app = findByExecutable(processName);
   return app !== undefined && app.name.toLowerCase() === target;
 }
 
@@ -66,10 +52,7 @@ const TITLE_BROWSERS = ["firefox", "librewolf", "zen", "edge"];
 
 /** Empty when the app can show its window title; otherwise the reason it cannot. */
 function titleLockReason(processName: string): string {
-  const exe = normalizeExe(processName);
-  const app = appCatalog.find((entry) =>
-    entry.executables.some((candidate) => normalizeExe(candidate) === exe),
-  );
+  const app = findByExecutable(processName);
   if (!app) {
     return "Only catalog apps can show it. Insert {title} instead.";
   }
