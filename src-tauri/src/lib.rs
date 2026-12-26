@@ -69,16 +69,6 @@ pub fn run() {
                 &services::app_registry::load_catalog(),
             );
 
-            // Proactively merge any missing default rules into the user's rules
-            for default_rule in models::presets::default_app_rules() {
-                if !app_rules.iter().any(|r| {
-                    r.process_name.to_lowercase() == default_rule.process_name.to_lowercase()
-                }) {
-                    app_rules.push(default_rule);
-                    modified = true;
-                }
-            }
-
             if modified || rules_store.get("app_rules").is_none() {
                 let _ = rules_store.set("app_rules", serde_json::to_value(&app_rules).unwrap());
                 let _ = rules_store.save();

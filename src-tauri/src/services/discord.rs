@@ -23,6 +23,7 @@
 //! before starting a replacement on a lost connection, on a Client ID switch, or
 //! on a 60-second safety-net interval while disconnected.
 
+use crate::domain::text::{truncate_discord_text, MAX_DISCORD_TEXT_BYTES};
 use crate::models::types::{EngineCommand, PresenceData, DEFAULT_CLIENT_ID};
 use discord_presence::models::rich_presence::DisplayType;
 use log::{debug, error, info, warn};
@@ -462,24 +463,13 @@ impl DiscordManager {
     /// A failure does not touch the connection state: the crate's callbacks own
     /// it, and flipping it here would hide the lost-connection transition from them.
     fn apply_activity(client: &mut discord_presence::Client, data: &PresenceData) {
-        // Helper to enforce Discord string limits (2 - 128 bytes)
+        // Discord accepts text of 2 to 128 bytes.
         let format_string = |s: &str| -> String {
-            let mut trimmed = s.trim().to_string();
-            if trimmed.is_empty() {
-                return String::new();
+            match s.trim() {
+                "" => String::new(),
+                short if short.len() < 2 => format!("{short}  "),
+                text => truncate_discord_text(text, MAX_DISCORD_TEXT_BYTES),
             }
-            if trimmed.len() < 2 {
-                trimmed.push_str("  ");
-            }
-            if trimmed.len() > 128 {
-                let mut idx = 125;
-                while !trimmed.is_char_boundary(idx) {
-                    idx -= 1;
-                }
-                trimmed.truncate(idx);
-                trimmed.push_str("...");
-            }
-            trimmed
         };
 
         let details = format_string(&data.details);

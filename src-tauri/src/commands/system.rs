@@ -1,4 +1,4 @@
-use crate::domain::app_name::without_exe_suffix;
+use crate::domain::app_name::{is_own_process, without_exe_suffix};
 use crate::models::types::AppError;
 use crate::services::detection_status::PlatformStatus;
 
@@ -71,9 +71,7 @@ fn list_processes() -> Vec<SystemProcessInfo> {
                 || lower_name == "services.exe"
                 || lower_name == "lsass.exe"
                 || lower_name == "winlogon.exe"
-                || lower_name == "better-rich-presence.exe"
-                || lower_name == "better_rich_presence.exe"
-                || lower_name == "better rich presence.exe"
+                || is_own_process(&lower_name)
                 || lower_name == "runtimebroker.exe"
                 || lower_name == "ctfmon.exe"
                 || lower_name == "searchhost.exe"
@@ -171,8 +169,6 @@ fn is_linux_background_process(name: &str) -> bool {
         "kwin_wayland",
         "kwin_x11",
         "plasmashell",
-        "better-rich-presence",
-        "better_rich_presence",
         "chrome_crashpad_handler",
         "crashpad_handler",
         "qtwebengineprocess",
@@ -198,7 +194,9 @@ fn is_linux_background_process(name: &str) -> bool {
         "gnome-session",
         "gcr-",
     ];
-    EXACT.contains(&name) || PREFIXES.iter().any(|prefix| name.starts_with(prefix))
+    is_own_process(name)
+        || EXACT.contains(&name)
+        || PREFIXES.iter().any(|prefix| name.starts_with(prefix))
 }
 
 #[cfg(all(test, target_os = "linux"))]

@@ -1,6 +1,5 @@
 use super::ide_registry::IdeRegistry;
 use crate::models::IdeContext;
-use std::path::Path;
 
 const REMOTE_SUFFIX_PREFIXES: [&str; 4] = ["[WSL:", "[SSH:", "[Dev Container:", "[Codespaces:"];
 
@@ -92,18 +91,10 @@ impl TitleParser {
             }
         };
 
-        let file_extension = file_name.as_deref().and_then(|name| {
-            Path::new(name)
-                .extension()
-                .and_then(|ext| ext.to_str())
-                .map(|s| s.to_string())
-        });
-
         Some(IdeContext {
             ide,
             file_name,
             workspace_name,
-            file_extension,
         })
     }
 }
@@ -134,7 +125,6 @@ mod tests {
         assert_eq!(ctx.ide, Ide::VisualStudioCode);
         assert_eq!(ctx.workspace_name.as_deref(), Some("my-project"));
         assert_eq!(ctx.file_name.as_deref(), Some("main.rs"));
-        assert_eq!(ctx.file_extension.as_deref(), Some("rs"));
     }
 
     #[test]
@@ -144,7 +134,6 @@ mod tests {
         assert_eq!(ctx.ide, Ide::Cursor);
         assert_eq!(ctx.workspace_name.as_deref(), Some("ui-workspace"));
         assert_eq!(ctx.file_name.as_deref(), Some("app.ts"));
-        assert_eq!(ctx.file_extension.as_deref(), Some("ts"));
     }
 
     #[test]
@@ -154,7 +143,6 @@ mod tests {
         assert_eq!(ctx.ide, Ide::VSCodium);
         assert_eq!(ctx.workspace_name.as_deref(), Some("workspace"));
         assert_eq!(ctx.file_name.as_deref(), Some("my-file - test.rs"));
-        assert_eq!(ctx.file_extension.as_deref(), Some("rs"));
     }
 
     #[test]
@@ -163,7 +151,6 @@ mod tests {
         let ctx = TitleParser::parse(title).unwrap();
         assert_eq!(ctx.ide, Ide::Windsurf);
         assert_eq!(ctx.file_name.as_deref(), Some("Makefile"));
-        assert_eq!(ctx.file_extension, None);
     }
 
     #[test]
@@ -173,7 +160,6 @@ mod tests {
         assert_eq!(ctx.ide, Ide::VisualStudioCode);
         assert_eq!(ctx.file_name.as_deref(), Some("main.rs"));
         assert_eq!(ctx.workspace_name.as_deref(), Some("my-app"));
-        assert_eq!(ctx.file_extension.as_deref(), Some("rs"));
 
         let ctx = TitleParser::parse("• app.ts - api [SSH: prod-box] - Cursor").unwrap();
         assert_eq!(ctx.file_name.as_deref(), Some("app.ts"));
@@ -203,7 +189,6 @@ mod tests {
         assert_eq!(ctx.ide, Ide::Cursor);
         assert_eq!(ctx.workspace_name.as_deref(), Some("my-app"));
         assert_eq!(ctx.file_name, None);
-        assert_eq!(ctx.file_extension, None);
 
         let ctx = TitleParser::parse("my-app [WSL: Ubuntu] - Visual Studio Code").unwrap();
         assert_eq!(ctx.ide, Ide::VisualStudioCode);
@@ -233,7 +218,6 @@ mod tests {
         assert_eq!(ctx.ide, Ide::VisualStudioCode);
         assert_eq!(ctx.file_name.as_deref(), Some("main.rs"));
         assert_eq!(ctx.workspace_name, None);
-        assert_eq!(ctx.file_extension.as_deref(), Some("rs"));
 
         let ctx = TitleParser::parse("● notes.txt - Visual Studio Code").unwrap();
         assert_eq!(ctx.ide, Ide::VisualStudioCode);

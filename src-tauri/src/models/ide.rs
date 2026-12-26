@@ -12,5 +12,4 @@ pub struct IdeContext {
     pub ide: Ide,
     pub file_name: Option<String>,
     pub workspace_name: Option<String>,
-    pub file_extension: Option<String>,
 }

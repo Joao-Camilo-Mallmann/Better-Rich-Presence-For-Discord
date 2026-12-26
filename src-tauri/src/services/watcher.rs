@@ -158,8 +158,7 @@ pub fn start_window_watcher(tx: Sender<EngineEvent>, app_state: AppState) {
                     || exe_path != last_exe_path
                     || window_title != last_window_title
                 {
-                    let truncated_title =
-                        crate::services::logger::truncate_for_log(&window_title, 80);
+                    let truncated_title = crate::domain::text::truncate_for_log(&window_title, 80);
                     if is_prioritized {
                         if let Some(ref fg) = foreground_app {
                             debug!(
@@ -212,6 +211,7 @@ pub fn start_window_watcher(tx: Sender<EngineEvent>, app_state: AppState) {
 
 #[cfg(target_os = "windows")]
 mod win32 {
+    use crate::domain::app_name::is_own_process;
     use crate::domain::catalog::AppCatalog;
     use crate::domain::priority::{select_priority_program, RunningProcess};
     use crate::domain::rule::AppRule;
@@ -299,10 +299,7 @@ mod win32 {
             // sysinfo often returns uppercase for some process names, standardize it to lowercase for matching
             let process_name = process_name.to_lowercase();
 
-            if process_name == "better-rich-presence.exe"
-                || process_name == "better_rich_presence.exe"
-                || process_name == "better rich presence.exe"
-            {
+            if is_own_process(&process_name) {
                 return None;
             }
 
@@ -348,10 +345,7 @@ mod win32 {
             .iter()
             .filter_map(|(pid, process)| {
                 let process_name = process.name().to_string_lossy().to_lowercase();
-                if process_name == "better-rich-presence.exe"
-                    || process_name == "better_rich_presence.exe"
-                    || process_name == "better rich presence.exe"
-                {
+                if is_own_process(&process_name) {
                     return None;
                 }
                 Some(RunningProcess {

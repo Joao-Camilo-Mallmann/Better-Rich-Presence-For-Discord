@@ -17,6 +17,14 @@ pub fn without_exe_suffix(name: &str) -> &str {
     }
 }
 
+/// Whether a process is this app itself.
+pub fn is_own_process(name: &str) -> bool {
+    matches!(
+        normalize_process_name(name).as_str(),
+        "better-rich-presence" | "better_rich_presence" | "better rich presence"
+    )
+}
+
 /// A process name as shown to people.
 pub fn display_process_name(process_name: &str) -> String {
     match without_exe_suffix(process_name) {

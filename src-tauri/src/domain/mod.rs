@@ -11,6 +11,7 @@ pub mod priority;
 pub mod rule;
 pub mod rule_match;
 pub mod startup;
+pub mod text;
 pub mod title_privacy;
 pub mod tray;
 pub mod update;

@@ -6,6 +6,7 @@
 
 use crate::domain::app_name::normalize_process_name;
 use crate::domain::rule::AppRule;
+use crate::domain::text::{truncate_discord_text, MAX_DISCORD_TEXT_BYTES};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -29,9 +30,6 @@ const MIN_ACTIVE_TIMEOUT_SECS: i64 = 900;
 
 /// Maximum number of concurrent Claude Code sessions tracked in memory.
 const MAX_TRACKED_SESSIONS: usize = 32;
-
-/// Discord's maximum length in bytes for `details` and `state` strings.
-const MAX_DISCORD_TEXT_BYTES: usize = 128;
 
 /// Maximum length in bytes for a sanitized chat title.
 const MAX_CHAT_TITLE_BYTES: usize = 64;
@@ -91,8 +89,6 @@ pub struct ClaudeHookPayload {
     #[serde(default)]
     pub prompt: Option<String>,
     #[serde(default)]
-    pub permission_mode: Option<String>,
-    #[serde(default)]
     pub tool_name: Option<String>,
     #[serde(default)]
     pub tool_input: Option<ClaudeToolInput>,
@@ -150,7 +146,6 @@ pub struct ClaudeSession {
     pub has_explicit_title: bool,
     pub model: Option<String>,
     pub git_branch: Option<String>,
-    pub permission_mode: Option<String>,
     pub activity: ClaudeActivity,
     pub started_at: i64,
     pub last_event_at: i64,
@@ -160,11 +155,6 @@ impl ClaudeSession {
     /// Returns just the human-readable action for this session.
     pub fn action_text(&self) -> String {
         format_action(&self.activity)
-    }
-
-    /// Formats the `state` line for Discord Rich Presence (legacy action + project).
-    pub fn state_text(&self) -> String {
-        format_claude_activity(&self.activity, self.project_name.as_deref())
     }
 
     /// Formats the `details` line: `Claude Code · <project>` or `Claude Code`.
@@ -382,14 +372,6 @@ impl ClaudeSessionTracker {
                 {
                     existing.transcript_path = Some(path.to_string());
                 }
-                if let Some(mode) = payload
-                    .permission_mode
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                {
-                    existing.permission_mode = Some(mode.to_string());
-                }
             }
         }
 
@@ -435,7 +417,6 @@ impl ClaudeSessionTracker {
                     has_explicit_title: false,
                     model: None,
                     git_branch: None,
-                    permission_mode: None,
                     activity: activity.unwrap_or(ClaudeActivity::Ready),
                     started_at: now,
                     last_event_at: now,
@@ -781,31 +762,6 @@ pub fn sanitize_chat_title(raw: &str) -> Option<String> {
     None
 }
 
-/// Formats a Claude Code activity and optional project into a Discord `state` line,
-/// capped safely at Discord's 128-byte limit.
-pub fn format_claude_activity(activity: &ClaudeActivity, project: Option<&str>) -> String {
-    let action = format_action(activity);
-
-    let project = project.map(str::trim).filter(|s| !s.is_empty());
-    let full = match project {
-        Some(project) => format!("{action} in {project}"),
-        None => action,
-    };
-
-    truncate_discord_text(&full, MAX_DISCORD_TEXT_BYTES)
-}
-
-fn truncate_discord_text(text: &str, max_bytes: usize) -> String {
-    if text.len() <= max_bytes {
-        return text.to_string();
-    }
-    let mut end = max_bytes.saturating_sub(3);
-    while end > 0 && !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    format!("{}...", &text[..end])
-}
-
 /// `process_name` of the reserved Apps-list entry that ranks Claude Code sessions
 /// against other apps. It never matches a running process.
 pub const CLAUDE_CODE_RULE_ID: &str = CLAUDE_CODE_CATALOG_ID;
@@ -948,10 +904,7 @@ mod tests {
                 ..Default::default()
             }),
         );
-        assert_eq!(
-            format_claude_activity(&edit, Some("Better-RPC")),
-            "Editing engine.rs in Better-RPC"
-        );
+        assert_eq!(format_action(&edit), "Editing engine.rs");
 
         let read = activity_from_tool(
             Some("Read"),
@@ -960,34 +913,25 @@ mod tests {
                 ..Default::default()
             }),
         );
-        assert_eq!(
-            format_claude_activity(&read, Some("repo")),
-            "Reading Cargo.toml in repo"
-        );
+        assert_eq!(format_action(&read), "Reading Cargo.toml");
 
         let bash = activity_from_tool(Some("Bash"), None);
-        assert_eq!(
-            format_claude_activity(&bash, Some("repo")),
-            "Running command in repo"
-        );
+        assert_eq!(format_action(&bash), "Running command");
 
         let ps = activity_from_tool(Some("PowerShell"), None);
-        assert_eq!(
-            format_claude_activity(&ps, Some("repo")),
-            "Running command in repo"
-        );
+        assert_eq!(format_action(&ps), "Running command");
 
         let mcp = activity_from_tool(Some("mcp__github__search_repositories"), None);
-        assert_eq!(
-            format_claude_activity(&mcp, Some("repo")),
-            "Using github in repo"
-        );
+        assert_eq!(format_action(&mcp), "Using github");
 
         let plugin_mcp = activity_from_tool(Some("mcp__plugin_my-plugin_db__query"), None);
-        assert_eq!(
-            format_claude_activity(&plugin_mcp, Some("repo")),
-            "Using db in repo"
-        );
+        assert_eq!(format_action(&plugin_mcp), "Using db");
+    }
+
+    /// What a session does and where, to check both at once.
+    fn summary(session: &ClaudeSession) -> String {
+        let project = session.project_name.as_deref().unwrap_or("?");
+        format!("{} in {project}", session.action_text())
     }
 
     #[test]
@@ -997,7 +941,7 @@ mod tests {
         assert!(tracker.apply_event(&payload("UserPromptSubmit", "s1", Some("/work/app")), 100));
         let s = tracker.active_session().unwrap();
         assert_eq!(s.started_at, 100);
-        assert_eq!(s.state_text(), "Thinking in app");
+        assert_eq!(summary(s), "Thinking in app");
 
         let mut pre_edit = payload("PreToolUse", "s1", Some("/work/app"));
         pre_edit.tool_name = Some("Edit".to_string());
@@ -1007,7 +951,7 @@ mod tests {
         });
         assert!(tracker.apply_event(&pre_edit, 105));
         assert_eq!(
-            tracker.active_session().unwrap().state_text(),
+            summary(tracker.active_session().unwrap()),
             "Editing main.rs in app"
         );
 
@@ -1018,14 +962,14 @@ mod tests {
         let s = tracker.active_session().unwrap();
         assert_eq!(s.started_at, 100);
         assert_eq!(s.last_event_at, 106);
-        assert_eq!(s.state_text(), "Editing main.rs in app");
+        assert_eq!(summary(s), "Editing main.rs in app");
 
         // Permission notification switches to waiting for approval.
         let mut notif = payload("Notification", "s1", Some("/work/app"));
         notif.notification_type = Some("permission_prompt".to_string());
         assert!(tracker.apply_event(&notif, 112));
         assert_eq!(
-            tracker.active_session().unwrap().state_text(),
+            summary(tracker.active_session().unwrap()),
             "Waiting for approval in app"
         );
 
@@ -1033,13 +977,13 @@ mod tests {
         assert!(tracker.apply_event(&payload("Stop", "s1", Some("/work/app")), 120));
         let s = tracker.active_session().unwrap();
         assert_eq!(s.started_at, 100);
-        assert_eq!(s.state_text(), "Waiting for input in app");
+        assert_eq!(summary(s), "Waiting for input in app");
 
         // CwdChanged updates project name without losing start time or state.
         assert!(tracker.apply_event(&payload("CwdChanged", "s1", Some("/work/other")), 125));
         let s = tracker.active_session().unwrap();
         assert_eq!(s.started_at, 100);
-        assert_eq!(s.state_text(), "Waiting for input in other");
+        assert_eq!(summary(s), "Waiting for input in other");
 
         // SessionEnd clears the session.
         assert!(tracker.apply_event(&payload("SessionEnd", "s1", None), 130));
@@ -1081,14 +1025,6 @@ mod tests {
         // Expires after 15 minutes (900s) safety floor.
         assert!(tracker.prune_expired(1900, 300));
         assert_eq!(tracker.active_count(), 0);
-    }
-
-    #[test]
-    fn formats_long_state_within_discord_limit_on_utf8_boundary() {
-        let long_project = "é".repeat(100);
-        let formatted = format_claude_activity(&ClaudeActivity::Thinking, Some(&long_project));
-        assert!(formatted.len() <= MAX_DISCORD_TEXT_BYTES);
-        assert!(formatted.ends_with("..."));
     }
 
     #[test]

@@ -34,11 +34,6 @@ const fn parse_client_id(raw: &str) -> u64 {
     value
 }
 
-/// Whether this build includes a built-in Discord Application ID.
-pub const fn has_client_id() -> bool {
-    BUILT_IN_CLIENT_ID != 0
-}
-
 /// Parse a user-owned Discord Application ID (17–20 decimal digits).
 pub fn parse_discord_application_id(value: &str) -> Option<u64> {
     let value = value.trim();
@@ -57,18 +52,11 @@ pub fn effective_discord_application_id(use_custom: bool, custom_id: &str) -> u6
     }
 }
 
-// ---------------------------------------------------------------------------
-// PresenceState — lifecycle state of the connection & engine
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// PresenceState — lifecycle state of the connection & engine
-// ---------------------------------------------------------------------------
-
 /// Lifecycle state of the Discord connection and presence engine.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PresenceState {
     /// Not connected to Discord.
+    #[default]
     Disconnected,
     /// Connected to IPC but waiting for Discord Ready event.
     WaitingDiscord,
@@ -78,12 +66,6 @@ pub enum PresenceState {
     PausedByGame,
     /// Currently pushing an activity update.
     Updating,
-}
-
-impl Default for PresenceState {
-    fn default() -> Self {
-        Self::Disconnected
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -166,8 +148,6 @@ pub enum EngineEvent {
         is_prioritized: bool,
         foreground_app: Option<String>,
     },
-    /// Command to clear the presence.
-    ClearPresence,
     /// Idle status. Sent on every change of the idle-minute count while idle,
     /// and once with `idle: false` when the user becomes active again.
     IdleChanged { idle: bool, idle_minutes: u32 },
@@ -181,8 +161,6 @@ pub enum EngineEvent {
     SharedApplicationIdChanged,
     /// Settings affecting Claude Code integration changed.
     ClaudeCodeConfigChanged,
-    /// The application is shutting down.
-    Shutdown,
 }
 
 // ---------------------------------------------------------------------------
@@ -269,7 +247,7 @@ pub enum EngineCommand {
 // ---------------------------------------------------------------------------
 
 /// Snapshot of the Discord IPC connection health, emitted to the frontend.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ConnectionInfo {
     /// Whether the IPC pipe is connected.
     pub connected: bool,
@@ -281,36 +259,15 @@ pub struct ConnectionInfo {
     pub reconnect_attempts: u32,
 }
 
-impl Default for ConnectionInfo {
-    fn default() -> Self {
-        Self {
-            connected: false,
-            state: PresenceState::Disconnected,
-            last_error: None,
-            reconnect_attempts: 0,
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------
 // PriorityInfo — priority mode feedback sent to UI
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PriorityInfo {
     pub active: bool,
     pub prioritized_app: Option<String>,
     pub foreground_app: Option<String>,
-}
-
-impl Default for PriorityInfo {
-    fn default() -> Self {
-        Self {
-            active: false,
-            prioritized_app: None,
-            foreground_app: None,
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -444,12 +401,6 @@ impl std::error::Error for AppError {}
 impl From<serde_json::Error> for AppError {
     fn from(err: serde_json::Error) -> Self {
         Self::Serialization(err.to_string())
-    }
-}
-
-impl From<std::io::Error> for AppError {
-    fn from(err: std::io::Error) -> Self {
-        Self::System(err.to_string())
     }
 }
 
@@ -708,17 +659,6 @@ impl AppState {
         }
 
         (conn_changed, state_changed, new_state)
-    }
-
-    pub async fn set_presence_state(&self, presence_state: PresenceState) -> bool {
-        let mut inner = self.inner.write().await;
-        if inner.presence_state != presence_state {
-            inner.presence_state = presence_state;
-            inner.connection_info.state = presence_state;
-            true
-        } else {
-            false
-        }
     }
 
     pub async fn update_presence_data(&self, client_id: u64, new_data: PresenceData) -> bool {

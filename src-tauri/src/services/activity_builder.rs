@@ -49,7 +49,6 @@ mod tests {
             ide,
             file_name: file.map(ToString::to_string),
             workspace_name: workspace.map(ToString::to_string),
-            file_extension: file.and_then(|f| f.rsplit_once('.').map(|(_, ext)| ext.to_string())),
         }
     }
 

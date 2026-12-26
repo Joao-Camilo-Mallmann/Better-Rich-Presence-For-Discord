@@ -19,7 +19,7 @@ use crate::domain::rule_match::{match_rule, Program, RuleMatch};
 use crate::domain::title_privacy::{publishable_title, TitleSource};
 use crate::models::types::{
     AppRule, AppState, ClaudeSessionSummary, EngineCommand, EngineEvent, PresenceData,
-    PresenceState, PriorityInfo, Settings, BUILT_IN_CLIENT_ID, DEFAULT_CLIENT_ID,
+    PriorityInfo, Settings, BUILT_IN_CLIENT_ID, DEFAULT_CLIENT_ID,
 };
 use crate::models::IdeContext;
 use crate::services::app_registry::{format_app_presence, load_catalog};
@@ -91,7 +91,6 @@ impl WindowSnapshot {
 pub struct PresenceEngine {
     app_state: AppState,
 
-    current_state: PresenceState,
     current_data: PresenceData,
     is_idle: bool,
     current_client_id: u64,
@@ -122,7 +121,6 @@ impl PresenceEngine {
     pub fn new(app_state: AppState) -> Self {
         Self {
             app_state,
-            current_state: PresenceState::Disconnected,
             current_data: PresenceData::default(),
             is_idle: false,
             current_client_id: DEFAULT_CLIENT_ID,
@@ -554,11 +552,6 @@ impl PresenceEngine {
                                 .await;
                             }
                         }
-                        EngineEvent::ClearPresence => {
-                            self.invalidate_settle_task(&mut settle_task);
-                            self.clear_pending(&mut rate_limit_task);
-                            self.app_state.discord_handle.send(EngineCommand::ClearActivity);
-                        }
                         EngineEvent::IdleChanged { idle, idle_minutes } => {
                             let settings = self.app_state.get_settings().await;
                             if !settings.idle_enabled {
@@ -632,12 +625,6 @@ impl PresenceEngine {
                                     .await;
                                 }
                             }
-                        }
-                        EngineEvent::Shutdown => {
-                            info!("Engine received shutdown signal");
-                            self.clear_pending(&mut rate_limit_task);
-                            self.app_state.discord_handle.send(EngineCommand::Disconnect);
-                            break;
                         }
                     }
                 }
@@ -1023,7 +1010,6 @@ impl PresenceEngine {
         }
 
         if state_changed {
-            self.current_state = new_state;
             let _ = self.app_state.app_handle.emit("state-changed", &new_state);
         }
 

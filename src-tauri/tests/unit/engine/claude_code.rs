@@ -14,7 +14,6 @@ fn test_claude_code_presence_resolves_catalog_icon_and_session_timestamp() {
         has_explicit_title: true,
         model: Some("Claude Opus 4.6".to_string()),
         git_branch: Some("main".to_string()),
-        permission_mode: None,
         activity: crate::domain::claude_code::ClaudeActivity::EditingFile(Some(
             "engine.rs".to_string(),
         )),

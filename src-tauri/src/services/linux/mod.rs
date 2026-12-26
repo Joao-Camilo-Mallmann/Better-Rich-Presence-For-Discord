@@ -14,7 +14,7 @@ pub mod backends;
 pub mod parsers;
 pub mod process;
 
-use crate::domain::app_name::normalize_process_name;
+use crate::domain::app_name::{is_own_process, normalize_process_name};
 use crate::domain::browser::is_browser_process;
 use crate::domain::catalog::AppCatalog;
 use crate::domain::priority::{select_priority_program, RunningProcess};
@@ -165,13 +165,6 @@ fn same_app_name(a: &str, b: &str) -> bool {
     key(a) == key(b)
 }
 
-fn is_self_name(name: &str) -> bool {
-    matches!(
-        normalize_process_name(name).as_str(),
-        "better-rich-presence" | "better_rich_presence"
-    )
-}
-
 /// What a backend window turned out to be.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum WindowIdentity {
@@ -195,7 +188,7 @@ fn identify_window(window: WindowInfo, self_pid: u32) -> WindowIdentity {
     else {
         return WindowIdentity::Unknown;
     };
-    if is_self_name(&primary) {
+    if is_own_process(&primary) {
         return WindowIdentity::Own;
     }
     let comm = window.pid.and_then(process::comm_name);
@@ -668,8 +661,8 @@ mod tests {
 
     #[test]
     fn self_names_are_recognized() {
-        assert!(is_self_name("better-rich-presence"));
-        assert!(is_self_name("Better_Rich_Presence.exe"));
-        assert!(!is_self_name("code"));
+        assert!(is_own_process("better-rich-presence"));
+        assert!(is_own_process("Better_Rich_Presence.exe"));
+        assert!(!is_own_process("code"));
     }
 }

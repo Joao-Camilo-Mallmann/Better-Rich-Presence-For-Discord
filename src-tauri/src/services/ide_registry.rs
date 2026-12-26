@@ -59,15 +59,6 @@ impl IdeRegistry {
         ),
     ];
 
-    pub fn detect_from_title(title: &str) -> Option<Ide> {
-        for (ide, def) in Self::IDES {
-            if title == def.title_identifier || def.title_aliases.contains(&title) {
-                return Some(ide.clone());
-            }
-        }
-        None
-    }
-
     /// Strips a trailing ` - <IDE>` suffix (checking longer aliases such as
     /// `Visual Studio Code - Insiders` first) and returns `(prefix, ide)`.
     pub fn strip_ide_suffix(title: &str) -> Option<(&str, Ide)> {
@@ -109,18 +100,6 @@ impl IdeRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn detects_vscode_insiders_as_vscode() {
-        assert_eq!(
-            IdeRegistry::detect_from_title("Visual Studio Code - Insiders"),
-            Some(Ide::VisualStudioCode)
-        );
-        assert_eq!(
-            IdeRegistry::detect_from_title("Visual Studio Code"),
-            Some(Ide::VisualStudioCode)
-        );
-    }
 
     #[test]
     fn vscodium_has_catalog_id() {
