@@ -65,7 +65,7 @@
       "image": "https://better-discord-rich-presence.netlify.app/img/og.jpg",
       "inLanguage": "en",
       "datePublished": "2026-11-28",
-      "dateModified": "2026-11-28",
+      "dateModified": "2026-12-26",
       "mainEntityOfPage": "https://better-discord-rich-presence.netlify.app/guides/discord-rich-presence-linux/",
       "author": {
         "@type": "Organization",
@@ -283,12 +283,12 @@
       If no focused-window backend is available, the app switches to a process scan. It looks at the processes that are running, matches them against your enabled rules, and uses their priority order to choose what to show. Catalog entries list Linux process names alongside the Windows ones, so common apps are matched without setup.
     </p>
     <p>
-      In this mode the order of your list matters. Open the <strong>Apps</strong> tab, use <strong>Priority List</strong> mode, rank the apps you care about, and switch off the ones you never want shown. A missing app can be added: see the <a href="/guides/custom-discord-rich-presence-any-app/">custom app guide</a>.
+      In this mode the order of your list matters. Open the <strong>Apps</strong> tab, choose <strong>My list first</strong>, rank the apps you care about, and switch off the ones you never want shown. A missing app can be added: see the <a href="/guides/custom-discord-rich-presence-any-app/">custom app guide</a>.
     </p>
 
     <h2 id="customize">Choose what Discord shows</h2>
     <p>
-      Once detection works, the <strong>Apps</strong> tab controls the result. <strong>Dynamic</strong> mode follows the window you are using, and <strong>Priority List</strong> mode keeps your highest-ranked running app on your profile. You can switch any app off and customize the details and state text per application. For code editors, the app also reads the open file name from the window title to pick a programming language icon, so keep the file name visible in the title.
+      Once detection works, the <strong>Apps</strong> tab controls the result. <strong>App I'm using</strong> follows the window you are using, and <strong>My list first</strong> keeps the top open app of your list on your profile. You can switch any app off and customize the details and state text per application. For code editors, the app also reads the open file name from the window title to pick a programming language icon, so keep the file name visible in the title.
     </p>
 
     <h2 id="tray">Tray menu and autostart</h2>
@@ -338,7 +338,7 @@ bun run tauri dev</code></pre>
       </table>
     </div>
     <p>
-      If the connection is fine but the wrong app shows, you are probably on the process-scan fallback: check the order of your Priority List. On GNOME Wayland, confirm that Focused Window D-Bus or the Window Calls extension is available. To report a bug on your desktop, open an issue on <a href="https://github.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.
+      If the connection is fine but the wrong app shows, you are probably on the process-scan fallback: check the order of your list in the Apps tab. On GNOME Wayland, confirm that Focused Window D-Bus or the Window Calls extension is available. To report a bug on your desktop, open an issue on <a href="https://github.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.
     </p>
 
     <div class="cta-band">

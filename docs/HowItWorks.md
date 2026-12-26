@@ -6,7 +6,7 @@ Two diagrams explain the app: how the window you use becomes a Discord status, a
 
 [![Presence flow: the activity source is polled every 2 seconds, the watcher reports changes, the engine decides what to show, waits for the settle delay and the 15-second limit, and the Discord thread sends it.](diagrams/presence-flow.png)](diagrams/presence-flow.svg)
 
-**Example: you switch from Chrome to VS Code** (Dynamic mode, default timing)
+**Example: you switch from Chrome to VS Code** (**App I'm using**, default timing)
 
 1. Within 2 seconds, the next poll sees VS Code and the watcher reports a new window.
 2. The engine picks what to show. The first match wins: your away message, a Claude Code session, the window's app, or nothing.
@@ -14,7 +14,7 @@ Two diagrams explain the app: how the window you use becomes a Discord status, a
 4. The engine decides again and writes the card: app, project, file, and icon.
 5. If Share is on, the card goes to Discord. Discord takes one update every 15 seconds, so a newer card may have to wait, and only the newest one does.
 
-In **Priority list** mode, which is the default, the app shows the highest app in your list that is running. Changing the focused window may then change nothing.
+With **My list first**, which is the default, the app shows the highest app in your list that is running. Changing the focused window may then change nothing.
 
 A hidden app, a private window without a rule, or no app at all clears the status at once, without waiting.
 

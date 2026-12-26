@@ -101,7 +101,7 @@
 | **300+ Pre-Configured Apps & 420+ Icons** | Out-of-the-box catalog (`apps.json`) with full-color brand icons sourced from theSVG ([`docs/Icons.md`](docs/Icons.md)). |
 | **Claude Code Integration** | Live coding status via local HTTP lifecycle hooks with one-click setup in Settings. |
 | **Windows & Linux Support** | Native Win32 detection on Windows; X11, GNOME Wayland, Hyprland, Sway, and process-scan fallback on Linux. |
-| **Dynamic & Priority List Modes** | Follow the app in focus as you switch windows, or keep your highest-ranked app shown in Discord. Pick the mode at the top of the Apps tab; a tooltip explains each one. |
+| **App I'm Using or My List First** | Follow the app you are using as you switch windows, or keep the top open app of your list shown in Discord. Choose at the top of the Apps tab. |
 | **Leaves Games to Discord** | While you play a game Discord recognizes, the app steps aside, so friends see the real game with its own artwork instead of a copy ([`docs/Games.md`](docs/Games.md)). |
 | **Anti-Flicker & Idle Detection** | Smooth debounced transitions and automatic idle status when you step away. |
 | **In-App Updates** | Tells you when a new version is out and installs it, signature-checked, when you ask. Can be turned off in Settings. |
@@ -121,7 +121,7 @@ The app itself:
 
 | Now | Apps | Settings |
 | --- | --- | --- |
-| <img src="public/img/app/now.webp" alt="Better Rich Presence Now tab previewing the Discord status card and the active Claude Code chat" width="250" /> | <img src="public/img/app/apps.webp" alt="Better Rich Presence Apps tab with the Dynamic and Priority List modes and a ranked list of apps" width="250" /> | <img src="public/img/app/settings.webp" alt="Better Rich Presence Settings tab with start on login and the one-click Claude Code hooks connection" width="250" /> |
+| <img src="public/img/app/now.webp" alt="Better Rich Presence Now tab previewing the Discord status card and the active Claude Code chat" width="250" /> | <img src="public/img/app/apps.webp" alt="Better Rich Presence Apps tab with the choice between App I'm using and My list first, and a list of apps" width="250" /> | <img src="public/img/app/settings.webp" alt="Better Rich Presence Settings tab with start on login and the one-click Claude Code hooks connection" width="250" /> |
 
 ---
 

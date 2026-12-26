@@ -65,7 +65,7 @@
       "image": "https://better-discord-rich-presence.netlify.app/img/og.jpg",
       "inLanguage": "en",
       "datePublished": "2026-11-28",
-      "dateModified": "2026-11-28",
+      "dateModified": "2026-12-26",
       "mainEntityOfPage": "https://better-discord-rich-presence.netlify.app/guides/custom-discord-rich-presence-any-app/",
       "author": {
         "@type": "Organization",
@@ -136,10 +136,10 @@
         },
         {
           "@type": "Question",
-          "name": "What is the difference between Dynamic mode and Priority List mode?",
+          "name": "What is the difference between App I'm using and My list first?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Dynamic mode follows the app in focus as you switch windows. Priority List mode keeps your highest-ranked running app shown in Discord. You pick the mode at the top of the Apps tab, and a tooltip explains each one."
+            "text": "App I'm using follows the app in focus as you switch windows. My list first keeps the top open app of your list shown in Discord, even while you use another one. If none is open, it shows the app you are using. You choose at the top of the Apps tab."
           }
         },
         {
@@ -147,7 +147,7 @@
           "name": "Can I reorder apps, switch one off, or change its presence text?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. In the Apps tab you can reorder the priority list, toggle any app off, and customize the details and state text per application. A search box filters your enabled and available rules."
+            "text": "Yes. In the Apps tab you can move apps up or down, switch any app off, and change the text of each one."
           }
         }
       ]
@@ -199,7 +199,7 @@
         <li><a href="#what-you-need">What you need</a></li>
         <li><a href="#check-catalog">Step 1: Check the built-in catalog</a></li>
         <li><a href="#add-app">Step 2: Add your app</a></li>
-        <li><a href="#modes">Step 3: Choose Dynamic or Priority List</a></li>
+        <li><a href="#modes">Step 3: Choose what Discord shows</a></li>
         <li><a href="#reorder">Step 4: Reorder, toggle, and customize</a></li>
         <li><a href="#contribute">Step 5: Add it for everyone through apps.json</a></li>
         <li><a href="#troubleshooting">Troubleshooting</a></li>
@@ -221,20 +221,20 @@
 
     <h2 id="check-catalog">Step 1: Check the built-in catalog</h2>
     <p>
-      Better Rich Presence ships with a catalog of 300+ pre-configured apps, defined in <code>apps.json</code>. It covers code editors, terminals, Docker, databases, browsers, Figma, Blender, Obsidian, and media tools. Open the <strong>Apps</strong> tab and use the search box, which filters both your enabled rules and the ones available to turn on. If your app is already there, switch it on and you are done.
+      Better Rich Presence ships with a catalog of 300+ pre-configured apps, defined in <code>apps.json</code>. It covers code editors, terminals, Docker, databases, browsers, Figma, Blender, Obsidian, and media tools. These apps show on Discord with their name and icon as soon as you use them, so there is nothing to turn on. Add an app to your list only to show it before others, hide it, or change its text.
     </p>
     <figure class="figure figure--tall">
       <img src="/img/app/apps-list.webp" width="528" height="979"
-        alt="Better Rich Presence Apps tab scrolled list showing WebStorm, CLion, Sublime Text, Neovim, Terminal, Docker Desktop, and GitHub Desktop rules"
+        alt="Better Rich Presence Add an app window listing open apps first, then apps on this computer such as CLion, Docker Desktop, Neovim, Sublime Text, and WebStorm"
         loading="lazy" decoding="async" />
-      <figcaption>The Apps tab list. Every row is a rule you can switch off or reorder.</figcaption>
+      <figcaption>The Add app list: open apps first, then the ones on your computer.</figcaption>
     </figure>
 
     <h2 id="add-app">Step 2: Add your app</h2>
-    <p>If the app is not in the list, add it yourself:</p>
+    <p>To give an app its own place, text, or switch, add it to your list:</p>
     <ol>
       <li>In Better Rich Presence, open the <strong>Apps</strong> tab and click <strong>Add app</strong>.</li>
-      <li>Search for the app and pick it. The list has installed and running apps. An app that is missing appears once it is running.</li>
+      <li>Search for the app and pick it. The list has open and installed apps. Programs that are not in the catalog are under <strong>Other programs</strong>, and an app that is missing appears once it is open.</li>
       <li>Check the <strong>Now</strong> tab. Its <strong>What friends see</strong> preview shows the card Discord will display.</li>
     </ol>
     <p>
@@ -242,45 +242,45 @@
     </p>
     <figure class="figure figure--tall">
       <img src="/img/app/apps.webp" width="528" height="979"
-        alt="Better Rich Presence Apps tab showing the Dynamic and Priority List mode selector, the Add App button, and ranked rules for Claude Code, VS Code, Cursor, and Visual Studio"
+        alt="Better Rich Presence Apps tab with the choice between App I'm using and My list first, the Add app button, and a list with Claude Code, VS Code, Cursor, Figma, and Spotify"
         loading="lazy" decoding="async" />
-      <figcaption>The Apps tab: the mode selector and the Add App button sit at the top, ranked rules below.</figcaption>
+      <figcaption>The Apps tab: what Discord shows at the top, your list below.</figcaption>
     </figure>
 
-    <h2 id="modes">Step 3: Choose Dynamic or Priority List</h2>
-    <p>Once you have several apps, the mode at the top of the Apps tab decides which one owns your presence.</p>
+    <h2 id="modes">Step 3: Choose what Discord shows</h2>
+    <p>Once you have several apps, the choice at the top of the Apps tab decides which one Discord shows.</p>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col">Mode</th>
+            <th scope="col">Choice</th>
             <th scope="col">What Discord shows</th>
             <th scope="col">Good for</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>Dynamic</td>
+            <td>App I'm using</td>
             <td>The app in focus, updating as you switch windows.</td>
             <td>A status that mirrors what you are doing right now.</td>
           </tr>
           <tr>
-            <td>Priority List</td>
-            <td>Your highest-ranked running app.</td>
+            <td>My list first</td>
+            <td>The top open app in your list. If none is open, the app in focus.</td>
             <td>Keeping your editor on your profile while you check other windows.</td>
           </tr>
         </tbody>
       </table>
     </div>
     <p>
-      A tooltip in the app explains each mode. Transitions are debounced, so a quick Alt-Tab does not rewrite your status.
+      The app explains each choice in a sentence. Transitions are debounced, so a quick Alt-Tab does not rewrite your status.
     </p>
 
     <h2 id="reorder">Step 4: Reorder, toggle, and customize</h2>
     <ul>
-      <li><strong>Reorder:</strong> change the rank of a rule with one click. In Priority List mode, rank decides which app wins.</li>
+      <li><strong>Reorder:</strong> move an app up or down with the arrows, or drag it. With My list first, the top open app wins.</li>
       <li><strong>Toggle:</strong> switch any app off and it stops appearing on your profile.</li>
-      <li><strong>Customize:</strong> set the details and state text per application.</li>
+      <li><strong>Customize:</strong> open an app in the list and write its two lines. Leave them empty for automatic text.</li>
       <li><strong>Share switch:</strong> pause or resume presence instantly from the status band.</li>
     </ul>
     <p>
@@ -346,7 +346,7 @@
     <ul>
       <li><strong>The status band is not Live on Discord.</strong> Make sure the Discord desktop app is running and the Share switch is on.</li>
       <li><strong>Paused for a game.</strong> Discord detected a game, and Better Rich Presence yields to it.</li>
-      <li><strong>Your app does not appear.</strong> Make sure its rule is switched on. In Dynamic mode the app has to be the focused window. In Priority List mode it has to be running and rank above the others.</li>
+      <li><strong>Your app does not appear.</strong> Make sure it is switched on in your list. With App I'm using, it has to be the focused window. With My list first, it has to be open and above the others.</li>
       <li><strong>Wrong or missing app.</strong> Open the Now tab to see what Discord would display, then remove the app from the list and add it again while it is running, so its process name is certain.</li>
     </ul>
     <p>
@@ -370,12 +370,12 @@
         <p>Open the Apps tab, click Add app, and pick it from the list of installed and running apps. An app that is not listed appears once it is running. If you want everyone to get that app out of the box, submit a pull request that adds one entry to apps.json.</p>
       </div>
       <div class="faq__item">
-        <h3>What is the difference between Dynamic mode and Priority List mode?</h3>
-        <p>Dynamic mode follows the app in focus as you switch windows. Priority List mode keeps your highest-ranked running app shown in Discord. You pick the mode at the top of the Apps tab, and a tooltip explains each one.</p>
+        <h3>What is the difference between App I'm using and My list first?</h3>
+        <p>App I'm using follows the app in focus as you switch windows. My list first keeps the top open app of your list shown in Discord, even while you use another one. If none is open, it shows the app you are using. You choose at the top of the Apps tab.</p>
       </div>
       <div class="faq__item">
         <h3>Can I reorder apps, switch one off, or change its presence text?</h3>
-        <p>Yes. In the Apps tab you can reorder the priority list, toggle any app off, and customize the details and state text per application. A search box filters your enabled and available rules.</p>
+        <p>Yes. In the Apps tab you can move apps up or down, switch any app off, and change the text of each one.</p>
       </div>
     </div>
 

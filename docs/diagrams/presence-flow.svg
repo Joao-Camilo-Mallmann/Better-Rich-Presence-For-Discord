@@ -117,9 +117,9 @@
 <text x="476" y="265" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#000000" text-anchor="start" data-box="b2">Activity source</text>
 <text x="438" y="292" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#000000" text-anchor="start" data-box="b2">infrastructure/activity/</text>
 <text x="438" y="332" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b2">Asked every 2 seconds.</text>
-<text x="438" y="358" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b2">Dynamic: the focused app.</text>
-<text x="438" y="384" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b2">Priority list: your highest app</text>
-<text x="438" y="410" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b2">that runs.</text>
+<text x="438" y="358" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b2">App I'm using: the focused app.</text>
+<text x="438" y="384" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b2">My list first: the top open app</text>
+<text x="438" y="410" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b2">in your list.</text>
 <rect x="826" y="238" width="360" height="196" rx="12" fill="#000000"/>
 <rect x="820" y="232" width="360" height="196" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b3"/>
 <path d="M820 304V244a12 12 0 0 1 12 -12H1168a12 12 0 0 1 12 12V304Z" fill="#5865f2" stroke="#000000" stroke-width="3"/>
@@ -301,7 +301,7 @@
 <rect x="1342" y="1512" width="490" height="436" rx="12" fill="#000000"/>
 <rect x="1330" y="1500" width="490" height="436" rx="12" fill="#fee75c" stroke="#000000" stroke-width="3" id="example"/>
 <text x="1352" y="1540" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" font-weight="900" fill="#000000" text-anchor="start" data-box="example">Example: Chrome to VS Code</text>
-<text x="1352" y="1568" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#000000" text-anchor="start" data-box="example">Dynamic mode, default timing</text>
+<text x="1352" y="1568" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#000000" text-anchor="start" data-box="example">App I'm using, default timing</text>
 <rect x="1352" y="1590" width="78" height="34" rx="6" fill="#000000" stroke="#000000" stroke-width="3"/>
 <text x="1391" y="1614" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="800" fill="#ffffff" text-anchor="middle">0 s</text>
 <text x="1444" y="1614" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="600" fill="#000000" text-anchor="start" data-box="example">You click on VS Code.</text>

@@ -10,7 +10,7 @@
 - **Built-in App Catalog:** 300+ pre-configured applications (`apps.json`) and 420+ full-color 512×512 icons generated from theSVG
 - **Developer Features:** Automatic programming language icon badges (90+ languages and special files such as `Cargo.toml` and `Dockerfile`) for VS Code, Cursor, JetBrains IDEs (IntelliJ IDEA, PyCharm, WebStorm, CLion), Neovim, Zed, and Sublime Text
 - **Claude Code Integration:** One-click setup in Settings registers local HTTP lifecycle hooks in `~/.claude/settings.json` listening strictly on `127.0.0.1:47892`; displays only active action, project folder name, and optional chat title—never full paths, shell arguments, or prompt contents
-- **Presence Modes:** Dynamic mode (tracks the focused window) and Priority List mode (keeps your highest-ranked running app shown), plus anti-flicker debounce, idle detection, and custom app rules
+- **Presence Modes:** "App I'm using" (follows the focused window) and "My list first" (keeps the top open app of your list shown), plus anti-flicker debounce, idle detection, and custom app rules
 
 ## Links
 

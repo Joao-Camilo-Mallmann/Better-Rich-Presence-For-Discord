@@ -18,8 +18,8 @@ Discord recognizes thousands of games and shows them by itself: with their own n
 While a game runs:
 
 - The band at the top of the window and the tray read **Paused for a game**.
-- Rules, the Priority list, the away message, and Claude Code sessions wait. They come back when the game closes.
-- A rule for a game has no effect. In Priority list mode the next app in the list is used.
+- Your list, the away message, and Claude Code sessions wait. They come back when the game closes.
+- A rule for a game has no effect. With **My list first**, the next app in the list is used.
 
 A game that only runs in the background, without ever having been in front, does not pause anything. It is still never shown by Better Rich Presence.
 
@@ -62,7 +62,7 @@ An app in [`apps.json`](../apps.json) is never treated as a game. Krita is on Di
 ## 5. Privacy
 
 - Nothing is downloaded while the app runs, and nothing about your games leaves your computer.
-- To recognize a game, the app reads the path of the program in front and, in Priority list mode, of running apps in your list. It reads their launch arguments only when the list asks for them, or to find the Windows program behind Wine and Proton. None of it is stored, logged, or sent.
+- To recognize a game, the app reads the path of the program in front and, with **My list first**, of running apps in your list. It reads their launch arguments only when the list asks for them, or to find the Windows program behind Wine and Proton. None of it is stored, logged, or sent.
 
 ---
 

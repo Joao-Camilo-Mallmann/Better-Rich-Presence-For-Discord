@@ -188,7 +188,7 @@
 <text x="118" y="1306" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b3">Asks twice, so that running apps</text>
 <text x="118" y="1332" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b3">are there at once and installed</text>
 <text x="118" y="1358" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b3">ones follow.</text>
-<text x="118" y="1394" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b3">Filters: All, Running, Installed.</text>
+<text x="118" y="1394" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b3">Groups: open, installed, in the list.</text>
 <text x="118" y="1420" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b3">And a search.</text>
 <rect x="526" y="1212" width="350" height="146" rx="12" fill="#000000"/>
 <rect x="520" y="1206" width="350" height="146" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b4"/>
