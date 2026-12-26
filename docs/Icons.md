@@ -43,7 +43,7 @@ The PNGs are generated from **[theSVG](https://thesvg.org)** (`glincker/thesvg`)
 - **`icons`** maps a PNG name (the filename used in `icon_url`) to a theSVG slug, as shown in the icon's URL on thesvg.org (`thesvg.org/icon/<slug>`). Use the object form to pin a variant. Entries come from theSVG's `brands` and `community` collections, or `auth-badges` when no colored brand logo exists.
 - **`keep`** lists PNGs that are managed outside theSVG (no upstream logo or custom artwork). The generator never touches them.
 
-The folder holds every icon used by `apps.json` and programming-language presence badges (`src-tauri/src/domain/language.rs`), plus icons for popular apps ready for future catalog entries (Spotify, Steam, Telegram, WhatsApp, Gemini, …).
+The folder holds every icon used by `apps.json` and programming-language presence badges (`src-tauri/src/domain/language.rs`), plus icons for popular apps ready for future catalog entries (Gemini, Netflix, Twitch, YouTube, …).
 
 ### Readability on dark backgrounds
 

@@ -80,7 +80,7 @@
     <img src="public/assets/icons/adobephotoshop.png" alt="Adobe Photoshop" width="28" height="28" />&nbsp;&nbsp;
     <img src="public/assets/icons/youtube.png" alt="YouTube" width="28" height="28" />
     <br />
-    <sub>230+ pre-configured apps · 390+ full-color icons</sub>
+    <sub>300+ pre-configured apps · 420+ full-color icons</sub>
   </p>
 
   <a href="https://youtu.be/QW971RMKnO0">
@@ -92,13 +92,13 @@
 
 ---
 
-**Better Rich Presence** (Better RPC) is a free, open-source Discord Rich Presence app for Windows and Linux. It detects the app you are using and shows it on your Discord profile automatically. 230+ apps work out of the box, code editors such as VS Code, Cursor, JetBrains IDEs, Neovim, and Zed get a programming-language icon, and Claude Code sessions show up live. It needs no Discord Developer Portal application, no tokens, and no account, and its Rust and Tauri 2 core typically uses under 20 MB of RAM.
+**Better Rich Presence** (Better RPC) is a free, open-source Discord Rich Presence app for Windows and Linux. It detects the app you are using and shows it on your Discord profile automatically. 300+ apps work out of the box, code editors such as VS Code, Cursor, JetBrains IDEs, Neovim, and Zed get a programming-language icon, and Claude Code sessions show up live. It needs no Discord Developer Portal application, no tokens, and no account, and its Rust and Tauri 2 core typically uses under 20 MB of RAM.
 
 ## Features
 
 | Feature | Description |
 | --- | --- |
-| **230+ Pre-Configured Apps & 390+ Icons** | Out-of-the-box catalog (`apps.json`) with full-color brand icons sourced from theSVG ([`docs/Icons.md`](docs/Icons.md)). |
+| **300+ Pre-Configured Apps & 420+ Icons** | Out-of-the-box catalog (`apps.json`) with full-color brand icons sourced from theSVG ([`docs/Icons.md`](docs/Icons.md)). |
 | **Claude Code Integration** | Live coding status via local HTTP lifecycle hooks with one-click setup in Settings. |
 | **Windows & Linux Support** | Native Win32 detection on Windows; X11, GNOME Wayland, Hyprland, Sway, and process-scan fallback on Linux. |
 | **Dynamic & Priority List Modes** | Follow the app in focus as you switch windows, or keep your highest-ranked app shown in Discord. Pick the mode at the top of the Apps tab; a tooltip explains each one. |
@@ -188,7 +188,7 @@ Step-by-step guides on the [Better Rich Presence website](https://better-discord
 
 ### What is Better Rich Presence?
 
-A free, MIT-licensed desktop app that sets your Discord Rich Presence automatically. It watches the active window, matches it against a catalog of 230+ apps, and shows the app name, icon, and elapsed time on your Discord profile.
+A free, MIT-licensed desktop app that sets your Discord Rich Presence automatically. It watches the active window, matches it against a catalog of 300+ apps, and shows the app name, icon, and elapsed time on your Discord profile.
 
 ### Do I need a Discord Developer Portal application or a token?
 

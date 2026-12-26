@@ -60,7 +60,8 @@ pub fn format_app_presence(
         "developer" => "Developing".to_string(),
         "media" if has_subject => format!("Watching / Listening to {}", subject),
         "media" => "Playing media".to_string(),
-        "gaming" => "Playing".to_string(),
+        // Stores and launchers: Discord shows the games themselves.
+        "gaming" => "Browsing games".to_string(),
         "security" | "database" => "Active".to_string(),
         "data" => "Analyzing data".to_string(),
         _ => "Active".to_string(),
@@ -70,6 +71,14 @@ pub fn format_app_presence(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_game_store_is_not_a_game_being_played() {
+        assert_eq!(
+            format_app_presence("gaming", "steam", "Steam", "Steam"),
+            "Browsing games"
+        );
+    }
 
     #[test]
     fn browser_names_the_page() {
