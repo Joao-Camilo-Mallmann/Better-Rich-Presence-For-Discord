@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, ChevronUp, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { CLAUDE_CODE_RULE_ID, findByExecutable } from "../apps/catalog";
 import { AppRule, PresenceData } from "../types";
@@ -12,6 +12,11 @@ interface AppRuleCardProps {
   totalRules: number;
   /** False while the list is filtered: positions are hidden and moving is disabled. */
   canReorder: boolean;
+  /** Whether the editor is open from the start: the app was picked in the picker. */
+  startOpen?: boolean;
+  /** Said in the editor of an app that was just added. */
+  addedNote?: string;
+  onEditorClose?: () => void;
   /** True while this card is being dragged. */
   lifted?: boolean;
   onUpdate: (rule: AppRule) => void;
@@ -54,7 +59,7 @@ const TITLE_BROWSERS = ["firefox", "librewolf", "zen", "edge"];
 function titleLockReason(processName: string): string {
   const app = findByExecutable(processName);
   if (!app) {
-    return "Only catalog apps can show it. Insert {title} instead.";
+    return "Shown only if you add it above.";
   }
   if (app.category === "editor") {
     return "Editors show the open file and workspace instead.";
@@ -84,9 +89,10 @@ const TITLE_CHOICES: SegmentedOption<TitleChoice>[] = [
 const PLACEHOLDERS = [
   {
     token: "{title}",
+    name: "Window title",
     hint: "The window title. Left out for private windows, terminals, mail and chat apps, and titles with an email, link, or path.",
   },
-  { token: "{file}", hint: "The open file." },
+  { token: "{file}", name: "File name", hint: "The file that is open." },
 ];
 
 function titleChoiceValue(choice: boolean | null | undefined): TitleChoice {
@@ -101,13 +107,29 @@ function titleChoiceFromValue(value: TitleChoice): boolean | null {
   return null;
 }
 
-function hasDefaultRuleText(rule: AppRule): boolean {
+/** Whether the first line only says the app's name. */
+function hasDefaultDetails(rule: AppRule): boolean {
   const details = rule.details.trim().toLowerCase();
+  return details === "" || details === rule.display_name.trim().toLowerCase();
+}
+
+/** Whether the rule has no text of its own, so Discord shows automatic text. Must
+ *  match `rule_has_default_text` in `domain/presence.rs`. */
+function hasDefaultRuleText(rule: AppRule): boolean {
   const state = rule.state.trim().toLowerCase();
-  const displayName = rule.display_name.trim().toLowerCase();
+  return hasDefaultDetails(rule) && (state === "" || state === "working");
+}
+
+/** What the editor starts with. Automatic text is not the user's, so its lines
+ *  are empty. */
+function editableRule(rule: AppRule): AppRule {
+  return hasDefaultRuleText(rule) ? { ...rule, details: "", state: "" } : { ...rule };
+}
+
+/** Whether a field under "More options" is in use. */
+function usesMoreOptions(rule: AppRule): boolean {
   return (
-    (details === "" || details === displayName) &&
-    (state === "" || state === "working")
+    (rule.large_image !== "" && rule.large_image !== "auto") || Boolean(rule.client_id)
   );
 }
 
@@ -137,12 +159,12 @@ function InsertPlaceholders({ onInsert }: { onInsert: (token: string) => void })
 
   return (
     <div className="relative flex items-center gap-2">
-      <span className={hintCls}>Insert</span>
-      {PLACEHOLDERS.map(({ token, hint }, index) => (
+      <span className={hintCls}>Add to the text</span>
+      {PLACEHOLDERS.map(({ token, name, hint }, index) => (
         <span key={token}>
           <button
             type="button"
-            aria-label={`Insert ${token}`}
+            aria-label={`Add the ${name.toLowerCase()}`}
             aria-describedby={`${hintId}-${index}`}
             // Keep focus, and the caret, in the line being edited.
             onMouseDown={(event) => event.preventDefault()}
@@ -159,10 +181,10 @@ function InsertPlaceholders({ onInsert }: { onInsert: (token: string) => void })
               setDismissed(false);
             }}
             onBlur={() => setFocused(null)}
-            className="px-1.5 py-0.5 font-mono text-[12px] text-ink bg-surface-indigo neo-border-2 hover:bg-primary hover:text-white transition-colors"
+            className="px-1.5 py-0.5 text-[12px] font-semibold text-ink bg-surface-indigo neo-border-2 hover:bg-primary hover:text-white transition-colors"
             style={{ borderRadius: "4px" }}
           >
-            {token}
+            {name}
           </button>
           <span id={`${hintId}-${index}`} className="sr-only">
             {hint}
@@ -182,6 +204,20 @@ function InsertPlaceholders({ onInsert }: { onInsert: (token: string) => void })
   );
 }
 
+/** Rule text with its placeholders in words, for reading. */
+function PreviewText({ text }: { text: string }) {
+  const parts = text.split(/(\{title\}|\{file\})/);
+  return parts.map((part, index) => {
+    const placeholder = PLACEHOLDERS.find(({ token }) => token === part);
+    if (!placeholder) return part;
+    return (
+      <em key={index} className="not-italic text-ink underline decoration-dotted underline-offset-2">
+        {placeholder.name.toLowerCase()}
+      </em>
+    );
+  });
+}
+
 const labelCls = "text-[12px] font-semibold text-ink";
 const hintCls = "text-[11px] leading-snug text-muted-ink";
 const moveBtnCls =
@@ -192,6 +228,9 @@ export function AppRuleCard({
   index,
   totalRules,
   canReorder,
+  startOpen = false,
+  addedNote,
+  onEditorClose,
   lifted = false,
   onUpdate,
   onDelete,
@@ -202,9 +241,9 @@ export function AppRuleCard({
   livePresence = null,
 }: AppRuleCardProps) {
   const isClaudeCode = rule.process_name === CLAUDE_CODE_RULE_ID;
-  const [expanded, setExpanded] = useState(false);
-  const [showMore, setShowMore] = useState(false);
-  const [editRule, setEditRule] = useState<AppRule>({ ...rule });
+  const [expanded, setExpanded] = useState(startOpen);
+  const [showMore, setShowMore] = useState(() => usesMoreOptions(rule));
+  const [editRule, setEditRule] = useState<AppRule>(() => editableRule(rule));
   const [isEditingPriority, setIsEditingPriority] = useState(false);
   const [priorityInput, setPriorityInput] = useState("");
   // The line the Insert buttons write to: the one edited last, First line until then.
@@ -214,35 +253,35 @@ export function AppRuleCard({
 
   const formId = `rule-form-${rule.process_name}`;
   const titleLock = titleLockReason(rule.process_name);
-  const rulePreview =
-    [rule.details, rule.state].filter(Boolean).join(" · ") || "No presence text";
+  // The name is right above, so a first line that repeats it is left out.
+  const ownText = [rule.details, rule.state]
+    .filter((line) => line && line !== rule.display_name)
+    .join(" · ");
   const live =
     livePresence &&
     isLiveFor(rule.process_name, rule.display_name, livePresence.large_text)
       ? livePresence
       : null;
-  const preview = isClaudeCode
-    ? `Claude Code · ${claudeCodeLine}`
-    : live && hasDefaultRuleText(rule)
-      ? live.state
-      : rulePreview;
+  let preview = ownText;
+  if (!rule.enabled) preview = "Hidden from Discord";
+  else if (isClaudeCode) preview = claudeCodeLine;
+  else if (hasDefaultRuleText(rule)) preview = live?.state || "Automatic text";
   const iconName =
     rule.large_image && rule.large_image !== "auto"
       ? rule.large_image
       : rule.process_name;
 
   const openEditor = () => {
-    setEditRule({ ...rule });
-    // Show the advanced fields right away when one of them is already in use.
-    setShowMore(
-      (rule.large_image !== "" && rule.large_image !== "auto") ||
-        Boolean(rule.client_id),
-    );
+    setEditRule(editableRule(rule));
+    setShowMore(usesMoreOptions(rule));
     setActiveLine(null);
     setExpanded(true);
   };
 
-  const closeEditor = () => setExpanded(false);
+  const closeEditor = () => {
+    setExpanded(false);
+    onEditorClose?.();
+  };
 
   /** Adds a placeholder at the caret of the active line and puts the caret after it. */
   const insertPlaceholder = (token: string) => {
@@ -302,7 +341,12 @@ export function AppRuleCard({
           className={`w-9 h-9 flex items-center justify-center overflow-hidden bg-surface-onyx neo-border-2 ${rule.enabled ? "" : "opacity-40"}`}
           style={{ borderRadius: "6px" }}
         >
-          <AppIcon name={iconName} className="w-6 h-6 object-contain" size={24} />
+          <AppIcon
+            name={iconName}
+            label={rule.display_name}
+            className="w-6 h-6 object-contain"
+            size={24}
+          />
         </span>
         {live?.small_image && (
           <span
@@ -314,12 +358,16 @@ export function AppRuleCard({
         )}
       </span>
       <span
-        className={`flex flex-col min-w-0 flex-1 ${rule.enabled ? "" : "opacity-50"}`}
+        className="flex flex-col min-w-0 flex-1"
       >
-        <span className="text-[14px] text-ink font-bold font-display truncate">
+        <span
+          className={`text-[14px] font-bold font-display truncate ${rule.enabled ? "text-ink" : "text-muted-ink"}`}
+        >
           {rule.display_name}
         </span>
-        <span className="text-[12px] text-muted-ink truncate">{preview}</span>
+        <span className="text-[12px] text-muted-ink truncate">
+          <PreviewText text={preview} />
+        </span>
       </span>
     </>
   );
@@ -393,11 +441,11 @@ export function AppRuleCard({
             className="flex items-center gap-3 flex-1 min-w-0 text-left rounded-md px-1 py-0.5 hover:bg-white/5 transition-colors"
           >
             {rowBody}
-            <ChevronDown
-              size={16}
-              aria-hidden
-              className={`shrink-0 text-muted-ink transition-transform ${expanded ? "rotate-180" : ""}`}
-            />
+            {expanded ? (
+              <ChevronUp size={16} aria-hidden className="shrink-0 text-muted-ink" />
+            ) : (
+              <Pencil size={14} aria-hidden className="shrink-0 text-muted-ink" />
+            )}
           </button>
         )}
 
@@ -409,7 +457,7 @@ export function AppRuleCard({
               disabled={index === 0}
               className={moveBtnCls}
               style={{ borderRadius: "3px" }}
-              title="Move up (higher priority)"
+              title="Move up"
               aria-label={`Move ${rule.display_name} up`}
             >
               <ChevronUp size={13} strokeWidth={3} />
@@ -420,7 +468,7 @@ export function AppRuleCard({
               disabled={index === totalRules - 1}
               className={moveBtnCls}
               style={{ borderRadius: "3px" }}
-              title="Move down (lower priority)"
+              title="Move down"
               aria-label={`Move ${rule.display_name} down`}
             >
               <ChevronDown size={13} strokeWidth={3} />
@@ -442,12 +490,23 @@ export function AppRuleCard({
           className="p-4 bg-surface-onyx flex flex-col gap-3 cursor-auto"
           style={{ borderTop: "3px solid var(--neo-border-color)" }}
         >
+          {addedNote && (
+            <p className="text-[13px] leading-snug text-ink font-semibold" role="status">
+              {addedNote}
+            </p>
+          )}
+
           {renderField("Name", "display_name")}
 
           <div className="flex flex-col gap-2">
             <div className="flex flex-col min-[480px]:flex-row gap-3">
               {renderField("First line", "details", editRule.display_name, detailsRef)}
-              {renderField("Second line", "state", "Optional", stateRef)}
+              {renderField(
+                "Second line",
+                "state",
+                hasDefaultDetails(editRule) ? "Automatic" : "Optional",
+                stateRef,
+              )}
             </div>
             <InsertPlaceholders onInsert={insertPlaceholder} />
           </div>
@@ -518,6 +577,7 @@ export function AppRuleCard({
               type="button"
               className="group neo-btn bg-surface-indigo text-ink hover:bg-danger hover:text-white px-3 py-2 text-[12px] flex items-center gap-1.5"
               style={{ borderRadius: "6px" }}
+              title="Take it off your list. Discord then shows it with its normal text."
               onClick={() => onDelete(rule.process_name)}
             >
               <Trash2
@@ -526,7 +586,7 @@ export function AppRuleCard({
                 aria-hidden
                 className="text-danger group-hover:text-white transition-colors"
               />
-              Delete
+              Remove
             </button>
             <div className="flex gap-3">
               <button
@@ -535,14 +595,15 @@ export function AppRuleCard({
                 style={{ borderRadius: "6px" }}
                 onClick={closeEditor}
               >
-                Cancel
+                {addedNote ? "Close" : "Cancel"}
               </button>
               <button
                 type="button"
                 className="neo-btn bg-primary text-white px-4 py-2 text-[12px]"
                 style={{ borderRadius: "6px" }}
                 onClick={() => {
-                  onUpdate(editRule);
+                  // The switch above saves by itself and may have changed meanwhile.
+                  onUpdate({ ...editRule, enabled: rule.enabled });
                   closeEditor();
                 }}
               >

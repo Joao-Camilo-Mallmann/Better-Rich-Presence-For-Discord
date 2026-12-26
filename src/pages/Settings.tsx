@@ -362,7 +362,7 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
         <ClaudeCodeSection />
         <SettingRow
           label="Show active sessions"
-          description="Show your live Claude Code session on Discord. In Dynamic mode it shows while the Claude app or a terminal is in focus."
+          description="Show your live Claude Code session on Discord. With App I'm using, it shows while the Claude app or a terminal is in focus."
         >
           <Toggle
             label="Show active sessions"

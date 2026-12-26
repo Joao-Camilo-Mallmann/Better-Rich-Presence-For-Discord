@@ -25,9 +25,27 @@ interface AppIconProps {
   name: string;
   className?: string;
   size?: number;
+  /** The app's name. Its first letter stands in for a missing icon. */
+  label?: string;
 }
 
-export function AppIcon({ name, className = "", size = 24 }: AppIconProps) {
+/** What is drawn for an app without an icon. */
+function MissingIcon({ className, size, label }: Omit<Required<AppIconProps>, "name">) {
+  const box = { width: size, height: size, flexShrink: 0 };
+  const letter = label.trim().charAt(0).toUpperCase();
+  if (!letter) return <Monitor className={className} style={box} />;
+  return (
+    <span
+      aria-hidden="true"
+      className={`${className} flex items-center justify-center text-ink font-display font-black`}
+      style={{ ...box, fontSize: Math.round(size * 0.7), lineHeight: 1 }}
+    >
+      {letter}
+    </span>
+  );
+}
+
+export function AppIcon({ name, className = "", size = 24, label = "" }: AppIconProps) {
   const [errorState, setErrorState] = useState<{
     forName: string;
     stage: "remote" | "failed";
@@ -39,10 +57,7 @@ export function AppIcon({ name, className = "", size = 24 }: AppIconProps) {
 
   if (!trimmed || activeError === "failed") {
     return (
-      <Monitor
-        className={className}
-        style={{ width: size, height: size, flexShrink: 0 }}
-      />
+      <MissingIcon className={className} size={size} label={label} />
     );
   }
 
@@ -52,10 +67,7 @@ export function AppIcon({ name, className = "", size = 24 }: AppIconProps) {
 
   if (isHttp) {
     return (
-      <Monitor
-        className={className}
-        style={{ width: size, height: size, flexShrink: 0 }}
-      />
+      <MissingIcon className={className} size={size} label={label} />
     );
   }
 
@@ -65,10 +77,7 @@ export function AppIcon({ name, className = "", size = 24 }: AppIconProps) {
       resolvedUrl = app.icon_url;
     } else {
       return (
-        <Monitor
-          className={className}
-          style={{ width: size, height: size, flexShrink: 0 }}
-        />
+        <MissingIcon className={className} size={size} label={label} />
       );
     }
   }
@@ -82,10 +91,7 @@ export function AppIcon({ name, className = "", size = 24 }: AppIconProps) {
     imgSrc = localPath;
   } else if (!localPath && !resolvedUrl.startsWith("https://") && !resolvedUrl.startsWith("/")) {
     return (
-      <Monitor
-        className={className}
-        style={{ width: size, height: size, flexShrink: 0 }}
-      />
+      <MissingIcon className={className} size={size} label={label} />
     );
   }
 

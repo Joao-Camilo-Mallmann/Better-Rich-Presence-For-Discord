@@ -113,7 +113,7 @@ export function Dashboard({ bandState }: DashboardProps) {
             </strong>
             , the app in focus.{" "}
             <span className="text-muted-ink">
-              Priority list mode shows the highest app in your list.
+              With My list first, the top open app in your list shows.
             </span>
           </p>
         </div>

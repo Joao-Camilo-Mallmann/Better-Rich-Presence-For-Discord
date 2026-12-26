@@ -322,18 +322,16 @@ pub fn build_presence_from_rule(
         .replace("{title}", title_text)
         .trim()
         .to_string();
-    // A rule that still has the picker's default text shows the generated
-    // activity (`Browsing GitHub`) once title sharing is on for the app and
-    // there is title text to show. Custom text always stays.
+    // A rule without text of its own shows the generated activity (`Playing
+    // media`, or `Browsing GitHub` with title sharing on), like an app without
+    // a rule. Custom text always stays.
     let is_editor = app.is_some_and(|app| app.category == "editor");
-    let state = if !is_editor
-        && !activity_title.is_empty()
-        && rule_has_default_text(&rule.display_name, &rule.details, &rule.state)
-    {
-        activity.clone()
-    } else {
-        state
-    };
+    let state =
+        if !is_editor && rule_has_default_text(&rule.display_name, &rule.details, &rule.state) {
+            activity.clone()
+        } else {
+            state
+        };
 
     let image = rule.large_image.trim();
     let large_image = if image.is_empty() || image == "auto" || image == "default" {

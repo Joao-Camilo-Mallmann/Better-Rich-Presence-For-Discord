@@ -27,20 +27,37 @@ fn test_each_app_can_override_the_title_setting() {
     );
 
     // The choice does not unlock a locked app or a private window.
-    for (process, title) in [
-        ("windowsterminal.exe", "user@devbox: ~/projects/demo"),
-        ("outlook.exe", "Inbox - Outlook"),
-        ("brave.exe", "Lab results - Patient Portal - Brave"),
-        ("chrome.exe", "Sample Page - Google Chrome"),
+    for (process, title, without_title) in [
+        (
+            "windowsterminal.exe",
+            "user@devbox: ~/projects/demo",
+            "Using the terminal",
+        ),
+        ("outlook.exe", "Inbox - Outlook", "Checking email"),
+        (
+            "brave.exe",
+            "Lab results - Patient Portal - Brave",
+            "Browsing the web",
+        ),
+        (
+            "chrome.exe",
+            "Sample Page - Google Chrome",
+            "Browsing the web",
+        ),
         (
             "firefox.exe",
             "Portal — Mozilla Firefox — navegação privativa",
+            "Browsing the web",
         ),
-        ("notion.exe", "Invoice for user@example.com - Notion"),
+        (
+            "notion.exe",
+            "Invoice for user@example.com - Notion",
+            "Working",
+        ),
     ] {
         assert_eq!(
             default_rule(process, Some(true), true, title).state,
-            "Working",
+            without_title,
             "{process}"
         );
     }

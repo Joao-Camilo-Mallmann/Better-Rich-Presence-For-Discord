@@ -27,6 +27,12 @@ test("a process name ignores case, spaces and .exe", () => {
   expect(findByExecutable("msedge")?.id).toBe("edge");
 });
 
+test("GIMP is found under the file names of its versions", () => {
+  for (const name of ["gimp.exe", "gimp-3.exe", "gimp-2.10.exe", "gimp-3.0"]) {
+    expect(findByExecutable(name)?.id).toBe("gimp");
+  }
+});
+
 test("a process named like a web app is not that web app", () => {
   for (const name of ["make", "render", "expo"]) {
     expect(findByExecutable(name)).toBeUndefined();

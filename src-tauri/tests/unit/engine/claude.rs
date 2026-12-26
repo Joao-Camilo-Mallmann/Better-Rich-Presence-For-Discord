@@ -31,7 +31,7 @@ async fn an_app_above_it_keeps_its_place_and_its_settle_delay() {
     h.wait(1).await;
     assert!(h.sent().is_empty());
     h.wait(1).await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -43,7 +43,7 @@ async fn an_app_above_it_replaces_the_session_after_settling() {
     h.window("firefox.exe", "").await;
     assert!(h.sent().is_empty());
     h.wait(3).await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -55,7 +55,7 @@ async fn a_waiting_session_update_does_not_delay_an_app_above_it() {
     h.hook("Stop").await;
     h.window("firefox.exe", "").await;
     h.wait(5).await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -87,7 +87,7 @@ async fn the_window_returns_at_once_when_the_session_ends() {
     h.wait(30).await;
     h.sent();
     h.hook("SessionEnd").await;
-    assert_eq!(h.sent(), ["own GIMP | Working"]);
+    assert_eq!(h.sent(), ["own GIMP | Designing"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -98,7 +98,7 @@ async fn the_window_returns_when_the_session_expires() {
     h.wait(30).await;
     h.sent();
     h.wait(60 * 60).await;
-    assert_eq!(h.sent(), ["own GIMP | Working"]);
+    assert_eq!(h.sent(), ["own GIMP | Designing"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -114,7 +114,7 @@ async fn the_window_returns_when_the_hooks_are_disconnected_or_turned_off() {
         } else {
             h.send(EngineEvent::ClaudeCodeDisconnected).await;
         }
-        assert_eq!(h.sent(), ["own GIMP | Working"], "turn_off: {turn_off}");
+        assert_eq!(h.sent(), ["own GIMP | Designing"], "turn_off: {turn_off}");
         assert_eq!(h.f.state.claude_code().active_sessions, 0);
     }
 }
@@ -153,7 +153,7 @@ async fn moving_the_entry_decides_at_once() {
         })
         .unwrap();
     h.send(EngineEvent::ConfigChanged).await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
 }
 
 #[tokio::test(start_paused = true)]

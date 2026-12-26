@@ -1832,7 +1832,13 @@
     "name": "GIMP",
     "executables": [
       "gimp.exe",
-      "gimp"
+      "gimp",
+      "gimp-3.exe",
+      "gimp-3",
+      "gimp-3.0.exe",
+      "gimp-3.0",
+      "gimp-2.10.exe",
+      "gimp-2.10"
     ],
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gimp.png"

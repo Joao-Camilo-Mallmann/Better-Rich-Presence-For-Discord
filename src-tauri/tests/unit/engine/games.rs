@@ -57,7 +57,7 @@ async fn the_current_app_settles_after_the_game() {
     assert_eq!(h.band(), "Connected");
     assert!(h.sent().is_empty());
     h.wait(3).await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
     // The time spent in the game is not the app's.
     assert_eq!(h.timer(), 603);
 }

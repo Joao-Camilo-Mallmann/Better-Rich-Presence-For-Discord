@@ -302,10 +302,11 @@ pub fn meaningful_window_title<'a>(process_name: &str, window_title: &'a str) ->
     }
 }
 
-/// Whether an Apps rule still has the text the "Add app" picker fills in
-/// (`details` = app name or empty, `state` = `Working` or empty). Such a rule
-/// gives way to the richer IDE presence (file, workspace, language icon);
-/// a rule with custom text keeps it.
+/// Whether an Apps rule has no text of its own: `details` is empty or the app's
+/// name, `state` is empty or `Working`, which earlier versions of the "Add app"
+/// picker filled in. Such a rule shows generated text (what the app is for, or
+/// file, workspace and language in an IDE); a rule with custom text keeps it.
+/// Must match `hasDefaultRuleText` in `AppRuleCard.tsx`.
 pub fn rule_has_default_text(display_name: &str, details: &str, state: &str) -> bool {
     let details = details.trim();
     let state = state.trim();

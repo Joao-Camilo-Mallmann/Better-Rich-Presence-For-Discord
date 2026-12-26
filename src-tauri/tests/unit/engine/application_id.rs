@@ -13,7 +13,7 @@ async fn a_rule_may_have_its_own_application() {
     let h = Harness::with(rules_with_own_id("7"), settings()).await;
     h.window("firefox.exe", "").await;
     h.wait(3).await;
-    assert_eq!(h.sent(), ["7 Firefox | Working"]);
+    assert_eq!(h.sent(), ["7 Firefox | Browsing the web"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -22,7 +22,7 @@ async fn an_invalid_id_in_a_rule_is_ignored() {
         let h = Harness::with(rules_with_own_id(id), settings()).await;
         h.window("firefox.exe", "").await;
         h.wait(3).await;
-        assert_eq!(h.sent(), ["own Firefox | Working"], "{id:?}");
+        assert_eq!(h.sent(), ["own Firefox | Browsing the web"], "{id:?}");
     }
 }
 
@@ -34,7 +34,10 @@ async fn a_new_shared_id_is_used_without_waiting() {
     h.sent();
     h.change_settings(|s| s.discord_application_id = "2".repeat(18))
         .await;
-    assert_eq!(h.sent(), [format!("{} Firefox | Working", "2".repeat(18))]);
+    assert_eq!(
+        h.sent(),
+        [format!("{} Firefox | Browsing the web", "2".repeat(18))]
+    );
 }
 
 #[tokio::test(start_paused = true)]
@@ -48,7 +51,10 @@ async fn a_new_shared_id_while_idle_moves_the_idle_message() {
     assert_eq!(h.sent(), [format!("{} Away | Idle", "2".repeat(18))]);
     h.idle(0).await;
     h.wait(15).await;
-    assert_eq!(h.sent(), [format!("{} Firefox | Working", "2".repeat(18))]);
+    assert_eq!(
+        h.sent(),
+        [format!("{} Firefox | Browsing the web", "2".repeat(18))]
+    );
 }
 
 #[tokio::test(start_paused = true)]
@@ -64,7 +70,7 @@ async fn without_an_application_nothing_is_sent_until_there_is_one() {
     assert_eq!(h.preview(), "Firefox");
     h.change_settings(|s| s.use_custom_discord_application_id = true)
         .await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
     h.change_settings(|s| s.use_custom_discord_application_id = false)
         .await;
     assert_eq!(h.sent()[0], "StopClient");

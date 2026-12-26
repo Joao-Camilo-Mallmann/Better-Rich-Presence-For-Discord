@@ -65,7 +65,7 @@ pub(super) fn settings() -> Settings {
 
 /// A rule like the picker saves it.
 pub(super) fn rule(process_name: &str, name: &str) -> AppRule {
-    AppRule::new(process_name, name, name, "Working", "auto")
+    AppRule::new(process_name, name, "", "", "auto")
 }
 
 pub(super) fn disabled(mut rule: AppRule) -> AppRule {

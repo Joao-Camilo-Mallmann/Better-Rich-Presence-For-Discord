@@ -1,0 +1,32 @@
+## MODIFIED Requirements
+
+### Requirement: Each app can override the title-sharing setting
+A rule SHALL carry `share_window_title`: `true`, `false`, or not set. `true` turns title sharing on for that app and `false` turns it off, whatever `share_window_titles` is; not set follows `share_window_titles`. Rules saved by a version without the field SHALL read as not set. The override SHALL NOT lift any other rule: never-title categories, browser windows that are not `Normal`, and sensitive text still withhold the title. A rule has the default text when its first line is empty or the app's name and its second line is empty or `Working`. For an app that is not an editor, `state` of such a rule SHALL be the generated activity, with title text only when title sharing is on for the app.
+
+#### Scenario: App turned on while the setting is off
+- **WHEN** `share_window_titles` is `false` and an enabled rule for `firefox.exe` with default text has `share_window_title: true` and the window title is `GitHub — Mozilla Firefox`
+- **THEN** `state` is `Browsing GitHub`
+
+#### Scenario: App turned off while the setting is on
+- **WHEN** `share_window_titles` is `true` and an enabled rule for `notion.exe` with default text has `share_window_title: false` and the window title is `Roadmap - Notion`
+- **THEN** `state` is `Working` and contains no title text
+
+#### Scenario: Rule without a choice follows the setting
+- **WHEN** `share_window_titles` is `true` and an enabled rule for `notion.exe` with default text does not set `share_window_title` and the window title is `Roadmap - Notion`
+- **THEN** `state` is `Working on Roadmap`
+
+#### Scenario: Override does not unlock a locked app
+- **WHEN** a rule for `windowsterminal.exe` or `brave.exe` has `share_window_title: true`
+- **THEN** no window-title text is published for that app
+
+#### Scenario: Rule with custom text keeps it
+- **WHEN** a rule with details `Reading` and state `Quietly` has `share_window_title: true`
+- **THEN** `details` and `state` are the rule's text
+
+#### Scenario: App added and never edited
+- **WHEN** a media player has an enabled rule with empty text lines and title sharing is off
+- **THEN** `details` is the app's name and `state` is `Playing media`
+
+#### Scenario: Only a first line of the user's own
+- **WHEN** a rule has details `Reading` and an empty second line
+- **THEN** `state` is empty
