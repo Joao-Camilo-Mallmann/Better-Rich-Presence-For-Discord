@@ -652,8 +652,7 @@ pub fn extract_project_name(cwd: &str) -> Option<String> {
 
     let last = trimmed
         .split(['/', '\\'])
-        .filter(|seg| !seg.trim().is_empty())
-        .next_back()?
+        .rfind(|seg| !seg.trim().is_empty())?
         .trim();
 
     // Ignore bare Windows drive designators like "C:".

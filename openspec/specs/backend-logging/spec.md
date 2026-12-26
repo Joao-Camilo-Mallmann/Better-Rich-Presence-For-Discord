@@ -12,7 +12,7 @@ The backend logger SHALL filter log records by module target so internal applica
 - **THEN** internal targets (`better_rich_presence_lib` and `better_rich_presence` and their submodules) SHALL allow `DEBUG` and higher severity while blocking `TRACE`, and external crate targets (such as `discord_presence`) SHALL allow `WARN` and `ERROR` while blocking `INFO`, `DEBUG`, and `TRACE`
 
 #### Scenario: RUST_LOG overrides target verbosity
-- **WHEN** `RUST_LOG` contains comma-separated directives such as `warn,better_rich_presence_lib::services::engine=trace,discord_presence=debug`
+- **WHEN** `RUST_LOG` contains comma-separated directives such as `warn,better_rich_presence_lib::application::engine=trace,discord_presence=debug`
 - **THEN** the logger SHALL apply the longest matching target prefix rule (falling back to the global directive) and ignore empty or invalid tokens without panicking
 
 ### Requirement: Colorized structured terminal output and plain-text event emission

@@ -14,16 +14,19 @@ pub mod backends;
 pub mod parsers;
 pub mod process;
 
+use crate::application::watcher::{Activity, ActivitySource};
 use crate::domain::app_name::{is_own_process, normalize_process_name};
 use crate::domain::browser::is_browser_process;
 use crate::domain::catalog::AppCatalog;
 use crate::domain::priority::{select_priority_program, RunningProcess};
 use crate::domain::rule::AppRule;
-use crate::services::detection_status::{self, DetectionStatus};
+use crate::domain::window_presence::WindowSnapshot;
+use crate::infrastructure::detection_status::{self, DetectionStatus};
 use backends::{BackendUnavailable, IdleBackend, WindowBackend};
 use log::info;
 use parsers::WindowInfo;
 use process::ProcessScanner;
+use std::sync::Arc;
 
 /// Re-detect backends every 30 ticks (60 s at the 2 s watcher interval)
 /// while detection is degraded.
@@ -215,6 +218,7 @@ pub struct DetectedWindow {
 
 /// Stateful Linux detector owned by the watcher task.
 pub struct LinuxDetector {
+    catalog: Arc<AppCatalog>,
     env: SessionEnv,
     window_backend: Option<WindowBackend>,
     idle_backend: Option<IdleBackend>,
@@ -229,8 +233,9 @@ pub struct LinuxDetector {
 
 impl LinuxDetector {
     /// Creates the detector and runs the first backend detection.
-    pub fn new() -> Self {
+    pub fn new(catalog: Arc<AppCatalog>) -> Self {
         let mut detector = Self {
+            catalog,
             env: SessionEnv::from_env(),
             window_backend: None,
             idle_backend: None,
@@ -286,7 +291,7 @@ impl LinuxDetector {
     }
 
     /// Call once per watcher tick; re-detects backends when needed.
-    pub fn tick(&mut self) {
+    fn tick(&mut self) {
         self.own_window_focused = false;
         self.ticks_since_detect = self.ticks_since_detect.saturating_add(1);
         let degraded = self.window_backend.is_none() || self.idle_backend.is_none();
@@ -298,16 +303,10 @@ impl LinuxDetector {
     }
 
     /// Milliseconds since the last user input (0 when unknown).
-    pub fn idle_ms(&self) -> u64 {
+    fn idle_ms(&self) -> u64 {
         self.idle_backend
             .and_then(|backend| backend.idle_ms().ok())
             .unwrap_or(0)
-    }
-
-    /// Whether the window focused on this tick belongs to this app. The watcher
-    /// uses it to tell "our own window" apart from "nothing focused".
-    pub fn own_window_focused(&self) -> bool {
-        self.own_window_focused
     }
 
     /// Focused window from the active backend (no fallback).
@@ -378,11 +377,7 @@ impl LinuxDetector {
 
     /// Normal mode: the focused window, or the process-scan fallback when no
     /// focused-window backend is available.
-    pub fn foreground_window(
-        &mut self,
-        rules: &[AppRule],
-        catalog: &AppCatalog,
-    ) -> Option<DetectedWindow> {
+    fn foreground_window(&mut self, rules: &[AppRule]) -> Option<DetectedWindow> {
         if self.window_backend.is_some() {
             return self.backend_foreground();
         }
@@ -390,7 +385,7 @@ impl LinuxDetector {
             return None;
         }
         let running = self.running_processes();
-        let selected = select_priority_program(&running, None, rules, catalog)?;
+        let selected = select_priority_program(&running, None, rules, &self.catalog)?;
         let pid = selected.pids.first().copied();
         Some(DetectedWindow {
             title: selected.process_name.clone(),
@@ -403,10 +398,9 @@ impl LinuxDetector {
 
     /// Max Priority Mode: the highest-priority running rule app, flagged as
     /// prioritized (with the foreground app) when another app has focus.
-    pub fn priority_window(
+    fn priority_window(
         &mut self,
         rules: &[AppRule],
-        catalog: &AppCatalog,
     ) -> Option<(DetectedWindow, bool, Option<String>)> {
         let foreground = self.backend_foreground();
         if !rules.iter().any(|r| r.enabled) {
@@ -414,7 +408,8 @@ impl LinuxDetector {
         }
         let running = self.running_processes();
         let focused_pid = foreground.as_ref().and_then(|f| f.pid);
-        let Some(selected) = select_priority_program(&running, focused_pid, rules, catalog) else {
+        let Some(selected) = select_priority_program(&running, focused_pid, rules, &self.catalog)
+        else {
             return foreground.map(|f| (f, false, None));
         };
 
@@ -454,6 +449,30 @@ impl LinuxDetector {
             is_prioritized,
             foreground_app,
         ))
+    }
+}
+
+impl ActivitySource for LinuxDetector {
+    fn poll(&mut self, rules: &[AppRule], priority_mode: bool) -> Activity {
+        self.tick();
+        let idle_ms = self.idle_ms();
+        let window = if priority_mode {
+            self.priority_window(rules)
+        } else {
+            self.foreground_window(rules).map(|w| (w, false, None))
+        };
+        Activity {
+            window: window.map(|(w, is_prioritized, foreground_app)| WindowSnapshot {
+                process_name: w.process_name,
+                exe_path: w.exe_path,
+                aliases: w.aliases,
+                window_title: w.title,
+                is_prioritized,
+                foreground_app,
+            }),
+            idle_ms,
+            own_window_focused: self.own_window_focused,
+        }
     }
 }
 

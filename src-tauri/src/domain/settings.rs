@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::domain::application_id::effective_discord_application_id;
 use crate::domain::claude_code::{DEFAULT_CLAUDE_CODE_PORT, DEFAULT_CLAUDE_CODE_TIMEOUT_MINUTES};
 
 fn default_claude_code_enabled() -> bool {
@@ -101,6 +102,17 @@ impl Default for Settings {
             update_check_enabled: default_update_check_enabled(),
             share_window_titles: false,
         }
+    }
+}
+
+impl Settings {
+    /// The Application ID for apps without their own: the user's, or the one
+    /// this build has. `0` when there is none.
+    pub fn shared_client_id(&self) -> u64 {
+        effective_discord_application_id(
+            self.use_custom_discord_application_id,
+            &self.discord_application_id,
+        )
     }
 }
 

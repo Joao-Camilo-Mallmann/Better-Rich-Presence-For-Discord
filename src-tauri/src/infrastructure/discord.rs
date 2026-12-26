@@ -23,12 +23,15 @@
 //! before starting a replacement on a lost connection, on a Client ID switch, or
 //! on a 60-second safety-net interval while disconnected.
 
+use crate::application::discord::{DiscordEvent, DiscordLink, EngineCommand};
+use crate::domain::application_id::DEFAULT_CLIENT_ID;
+use crate::domain::connection::DiscordUser;
+use crate::domain::presence::PresenceData;
 use crate::domain::text::{truncate_discord_text, MAX_DISCORD_TEXT_BYTES};
-use crate::models::types::{EngineCommand, PresenceData, DEFAULT_CLIENT_ID};
 use discord_presence::models::rich_presence::DisplayType;
 use log::{debug, error, info, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -85,96 +88,54 @@ impl OutageClock {
     }
 }
 
+/// Receives what happens on the connection.
+pub type DiscordEvents = Arc<dyn Fn(DiscordEvent) + Send + Sync>;
+
 // ---------------------------------------------------------------------------
-// ConnectionState — atomics shared across DiscordHandle, RPC loop, callbacks
+// ConnectionState — atomics shared across the RPC loop and the callbacks
 // ---------------------------------------------------------------------------
 
-#[derive(Default)]
 struct ConnectionState {
-    connected: AtomicBool,
+    /// Also read by `DiscordHandle::is_connected`.
+    connected: Arc<AtomicBool>,
     restart_requested: AtomicBool,
     outage_logged: AtomicBool,
     generation: AtomicU64,
 }
 
-// ---------------------------------------------------------------------------
-// DiscordHandle — send-side interface for the rest of the app
-// ---------------------------------------------------------------------------
-
-/// A cloneable handle used by the engine to send commands to the Discord thread.
-#[derive(Clone)]
-pub struct DiscordHandle {
-    tx: Sender<EngineCommand>,
-    state: Arc<ConnectionState>,
+/// Starts the Discord RPC thread.
+///
+/// The thread owns a single `discord_presence::Client`, processes the commands
+/// from `link`, and restarts the client (shutting down the previous one first)
+/// after a lost connection, on a Client ID switch, or on the 60-second
+/// safety-net interval while disconnected.
+pub fn start(link: DiscordLink, events: DiscordEvents) {
+    let shared = Arc::new(ConnectionState {
+        connected: link.connected,
+        restart_requested: AtomicBool::new(false),
+        outage_logged: AtomicBool::new(false),
+        generation: AtomicU64::new(0),
+    });
+    thread::Builder::new()
+        .name("discord-rpc".into())
+        .spawn(move || RpcThread { shared, events }.run(link.commands))
+        .expect("Failed to spawn Discord RPC thread");
 }
 
-impl DiscordHandle {
-    /// Send a command to the Discord RPC thread.
-    /// Returns `false` if the channel is disconnected (thread has stopped).
-    pub fn send(&self, cmd: EngineCommand) -> bool {
-        match self.tx.send(cmd) {
-            Ok(()) => true,
-            Err(e) => {
-                error!("Failed to send command: {}", e);
-                false
-            }
-        }
-    }
-
-    /// Check whether the Discord client reports itself as connected.
-    pub fn is_connected(&self) -> bool {
-        self.state.connected.load(Ordering::Acquire)
-    }
+struct RpcThread {
+    shared: Arc<ConnectionState>,
+    events: DiscordEvents,
 }
 
-// ---------------------------------------------------------------------------
-// DiscordManager — spawns and owns the background RPC thread
-// ---------------------------------------------------------------------------
-
-/// Manages the lifecycle of the Discord RPC background thread.
-pub struct DiscordManager {
-    _handle: thread::JoinHandle<()>,
-}
-
-impl DiscordManager {
-    /// Spawn the Discord RPC thread and return `(DiscordManager, DiscordHandle)`.
-    ///
-    /// The thread owns a single `discord_presence::Client`, processes
-    /// `EngineCommand`s, and restarts the client (shutting down the previous
-    /// one first) after a lost connection, on a Client ID switch, or on the
-    /// 60-second safety-net interval while disconnected.
-    pub fn new(app_handle: tauri::AppHandle) -> (Self, DiscordHandle) {
-        let (tx, rx): (Sender<EngineCommand>, Receiver<EngineCommand>) = std::sync::mpsc::channel();
-        let state = Arc::new(ConnectionState::default());
-        let state_clone = Arc::clone(&state);
-
-        let handle = thread::Builder::new()
-            .name("discord-rpc".into())
-            .spawn(move || {
-                Self::rpc_thread_main(rx, state_clone, app_handle);
-            })
-            .expect("Failed to spawn Discord RPC thread");
-
-        let discord_handle = DiscordHandle { tx, state };
-        (DiscordManager { _handle: handle }, discord_handle)
-    }
-
+impl RpcThread {
     /// Register event callbacks for a specific client generation.
     ///
     /// Callbacks run on the crate's internal thread, so they only flip atomics
     /// and perform side effects on real state transitions. Stale generations
     /// return immediately so a shutting-down client cannot mutate shared state.
-    fn register_callbacks(
-        client: &mut discord_presence::Client,
-        generation: u64,
-        shared: Arc<ConnectionState>,
-        app_handle: tauri::AppHandle,
-    ) {
-        use crate::models::types::DiscordUser;
-        use tauri::{Emitter, Manager};
-
-        let shared_ready = Arc::clone(&shared);
-        let app_ready = app_handle.clone();
+    fn register_callbacks(&self, client: &mut discord_presence::Client, generation: u64) {
+        let shared_ready = Arc::clone(&self.shared);
+        let events_ready = Arc::clone(&self.events);
         client
             .on_ready(move |ctx| {
                 if shared_ready.generation.load(Ordering::Acquire) != generation {
@@ -183,18 +144,13 @@ impl DiscordManager {
                 shared_ready.connected.store(true, Ordering::Release);
                 shared_ready.outage_logged.store(false, Ordering::Release);
 
-                let mut logged_user = false;
+                info!("RPC ready");
                 if let discord_presence::models::EventData::Ready(ref ready_event) = ctx.event {
                     if let Some(ref user) = ready_event.user {
                         let user_id = user.id.clone().unwrap_or_default();
                         let username = user.username.clone().unwrap_or_default();
                         let discriminator = user.discriminator.clone().unwrap_or_default();
                         let avatar = user.avatar.clone().unwrap_or_default();
-
-                        if !username.is_empty() {
-                            info!("RPC ready");
-                            logged_user = true;
-                        }
 
                         if !user_id.is_empty() && !username.is_empty() {
                             let avatar_url = if avatar.is_empty() {
@@ -210,31 +166,18 @@ impl DiscordManager {
                                 )
                             };
 
-                            let discord_user = DiscordUser {
+                            events_ready(DiscordEvent::Ready(DiscordUser {
                                 id: user_id,
                                 username,
                                 avatar_url,
-                            };
-
-                            if let Some(state) =
-                                app_ready.try_state::<crate::models::types::AppState>()
-                            {
-                                let mut inner = tauri::async_runtime::block_on(state.inner.write());
-                                inner.discord_user = Some(discord_user.clone());
-                            }
-
-                            let _ = app_ready.emit("discord-user-updated", &discord_user);
+                            }));
                         }
                     }
-                }
-
-                if !logged_user {
-                    info!("RPC ready");
                 }
             })
             .persist();
 
-        let shared_conn = Arc::clone(&shared);
+        let shared_conn = Arc::clone(&self.shared);
         client
             .on_connected(move |_ctx| {
                 if shared_conn.generation.load(Ordering::Acquire) != generation {
@@ -245,15 +188,15 @@ impl DiscordManager {
             })
             .persist();
 
-        let shared_disc = Arc::clone(&shared);
-        let app_disc = app_handle.clone();
+        let shared_disc = Arc::clone(&self.shared);
+        let events_disc = Arc::clone(&self.events);
         client
             .on_disconnected(move |_ctx| {
                 if shared_disc.generation.load(Ordering::Acquire) != generation {
                     return;
                 }
                 if shared_disc.connected.swap(false, Ordering::AcqRel) {
-                    handle_connection_lost(&shared_disc, &app_disc);
+                    handle_connection_lost(&shared_disc, &events_disc);
                 }
                 // Request a restart so shutdown() resets the crate's global READY
                 // flag and Ready fires again with user info once Discord returns.
@@ -261,15 +204,15 @@ impl DiscordManager {
             })
             .persist();
 
-        let shared_err = shared;
-        let app_err = app_handle;
+        let shared_err = Arc::clone(&self.shared);
+        let events_err = Arc::clone(&self.events);
         client
             .on_error(move |_ctx| {
                 if shared_err.generation.load(Ordering::Acquire) != generation {
                     return;
                 }
                 if shared_err.connected.swap(false, Ordering::AcqRel) {
-                    handle_connection_lost(&shared_err, &app_err);
+                    handle_connection_lost(&shared_err, &events_err);
                 } else if !shared_err.outage_logged.swap(true, Ordering::AcqRel) {
                     warn!("Discord is not running — waiting for it to start (checking every 5s)");
                 }
@@ -277,19 +220,9 @@ impl DiscordManager {
             .persist();
     }
 
-    fn start_client(
-        client_id: u64,
-        generation: u64,
-        shared: &Arc<ConnectionState>,
-        app_handle: &tauri::AppHandle,
-    ) -> discord_presence::Client {
+    fn start_client(&self, client_id: u64, generation: u64) -> discord_presence::Client {
         let mut client = discord_presence::Client::new(client_id);
-        Self::register_callbacks(
-            &mut client,
-            generation,
-            Arc::clone(shared),
-            app_handle.clone(),
-        );
+        self.register_callbacks(&mut client, generation);
         client.start();
         client
     }
@@ -297,11 +230,11 @@ impl DiscordManager {
     /// Shut down the outgoing client before starting its replacement so only one
     /// crate retry thread exists and the crate-global READY flag is reset.
     fn restart_client(
+        &self,
         old: discord_presence::Client,
         client_id: u64,
-        shared: &Arc<ConnectionState>,
-        app_handle: &tauri::AppHandle,
     ) -> discord_presence::Client {
+        let shared = &self.shared;
         // Advance generation first so any callback firing while the old thread
         // winds down becomes a no-op.
         let next_gen = shared.generation.fetch_add(1, Ordering::AcqRel) + 1;
@@ -310,7 +243,7 @@ impl DiscordManager {
         let _ = old.shutdown();
         shared.connected.store(false, Ordering::Release);
         shared.restart_requested.store(false, Ordering::Release);
-        Self::start_client(client_id, next_gen, shared, app_handle)
+        self.start_client(client_id, next_gen)
     }
 
     fn shutdown_client(client: discord_presence::Client, shared: &ConnectionState) {
@@ -333,11 +266,8 @@ impl DiscordManager {
     }
 
     /// Main loop for the RPC thread. Owns the single `discord_presence::Client`.
-    fn rpc_thread_main(
-        rx: Receiver<EngineCommand>,
-        shared: Arc<ConnectionState>,
-        app_handle: tauri::AppHandle,
-    ) {
+    fn run(self, rx: Receiver<EngineCommand>) {
+        let shared = Arc::clone(&self.shared);
         let mut current_client_id = DEFAULT_CLIENT_ID;
         let mut outage = OutageClock::default();
         let mut client: Option<discord_presence::Client> = None;
@@ -366,20 +296,10 @@ impl DiscordManager {
                                 if was_connected {
                                     let _ = old_client.clear_activity();
                                 }
-                                client = Some(Self::restart_client(
-                                    old_client,
-                                    client_id,
-                                    &shared,
-                                    &app_handle,
-                                ));
+                                client = Some(self.restart_client(old_client, client_id));
                             } else {
                                 let generation = shared.generation.load(Ordering::Acquire);
-                                client = Some(Self::start_client(
-                                    client_id,
-                                    generation,
-                                    &shared,
-                                    &app_handle,
-                                ));
+                                client = Some(self.start_client(client_id, generation));
                             }
                             current_client_id = client_id;
                             outage.restarted(Instant::now());
@@ -432,12 +352,7 @@ impl DiscordManager {
                                     FORCED_RESTART_INTERVAL.as_secs()
                                 );
                             }
-                            client = Some(Self::restart_client(
-                                old_client,
-                                current_client_id,
-                                &shared,
-                                &app_handle,
-                            ));
+                            client = Some(self.restart_client(old_client, current_client_id));
                             outage.restarted(Instant::now());
                         } else {
                             client = Some(old_client);
@@ -536,19 +451,10 @@ impl DiscordManager {
     }
 }
 
-fn handle_connection_lost(shared: &ConnectionState, app_handle: &tauri::AppHandle) {
-    use crate::models::types::DiscordUser;
-    use tauri::{Emitter, Manager};
-
+fn handle_connection_lost(shared: &ConnectionState, events: &DiscordEvents) {
     shared.outage_logged.store(true, Ordering::Release);
     warn!("Discord connection lost — waiting for it to come back");
-
-    if let Some(state) = app_handle.try_state::<crate::models::types::AppState>() {
-        let mut inner = tauri::async_runtime::block_on(state.inner.write());
-        inner.discord_user = None;
-    }
-
-    let _ = app_handle.emit("discord-user-updated", Option::<DiscordUser>::None);
+    events(DiscordEvent::Lost);
 }
 
 fn short_icon_label(url: &str) -> &str {

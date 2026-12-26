@@ -53,7 +53,7 @@ The system SHALL strip the trailing browser name from window titles separated by
 The catalog (`apps.json`) SHALL include `helium`, `chromium`, `librewolf`, `operagx`, `torbrowser`, and `safari` with valid `icon_url` entries backed by committed 256×256 PNGs in `public/assets/icons/`, broadened cross-platform executable lists for existing browsers and `wondersharefilmora`, and `scripts/icon-sources.json` SHALL track `helium` and `wondersharefilmora` under `keep` so `npm run assets:generate` passes with zero unmapped icons.
 
 #### Scenario: Catalog lookup for newly added browsers
-- **WHEN** `AppRegistry::find_app` is queried with `helium.exe`, `chromium`, `librewolf.exe`, `operagx`, `torbrowser`, `safari`, or `wondershare filmora.exe`
+- **WHEN** `AppCatalog::find_app` is queried with `helium.exe`, `chromium`, `librewolf.exe`, `operagx`, `torbrowser`, `safari`, or `wondershare filmora.exe`
 - **THEN** it returns the matching catalog entry with its dedicated `icon_url`
 
 ### Requirement: Private browser windows are identified per browser and fail closed

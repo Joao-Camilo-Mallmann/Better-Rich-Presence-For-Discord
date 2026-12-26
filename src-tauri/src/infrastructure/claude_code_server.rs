@@ -6,12 +6,11 @@
 //! `Origin`/`Sec-Fetch-Site` headers. Always responds immediately with
 //! `200 OK` and `{}` on valid events so Claude Code is never blocked.
 
+use crate::application::events::EngineEvent;
 use crate::domain::claude_code::hook_endpoint_url;
 use crate::domain::claude_code::{ClaudeHookPayload, CLAUDE_CODE_HOOK_PATH};
-use crate::models::types::{AppState, EngineEvent};
 use log::{debug, info, warn};
 use std::sync::Arc;
-use tauri::Emitter;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc::Sender;
@@ -36,31 +35,23 @@ pub struct ClaudeServerManager {
 }
 
 impl ClaudeServerManager {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     /// Ensures the listener is running on `(port, token)` when `should_run` is
     /// `true`, or stops it cleanly when `should_run` is `false`.
+    ///
+    /// `on_status(port, listening, error)` runs while the manager is locked, so
+    /// two quick changes cannot report their status in the wrong order.
     pub async fn sync(
         &self,
         should_run: bool,
         port: u16,
-        token: String,
-        tx: Sender<EngineEvent>,
-        app_state: AppState,
+        token: &str,
+        tx: &Sender<EngineEvent>,
+        on_status: impl Fn(u16, bool, Option<String>),
     ) {
         let mut guard = self.running.lock().await;
         if !should_run {
-            if let Some(prev) = guard.take() {
-                prev.handle.abort();
-                info!("Stopped Claude Code HTTP hook listener");
-            }
-            app_state.set_claude_server_status(port, false, None).await;
-            let status = app_state.get_claude_code_status().await;
-            let _ = app_state
-                .app_handle
-                .emit("claude-code-status-changed", &status);
+            Self::abort(&mut guard);
+            on_status(port, false, None);
             return;
         }
 
@@ -69,57 +60,47 @@ impl ClaudeServerManager {
                 return;
             }
         }
-
-        if let Some(prev) = guard.take() {
-            prev.handle.abort();
+        if let Some(previous) = guard.take() {
+            previous.handle.abort();
         }
 
         let addr = format!("127.0.0.1:{port}");
         match TcpListener::bind(&addr).await {
             Ok(listener) => {
                 info!("HTTP hook listener started on {}", hook_endpoint_url(port));
-                app_state.set_claude_server_status(port, true, None).await;
-                let status = app_state.get_claude_code_status().await;
-                let _ = app_state
-                    .app_handle
-                    .emit("claude-code-status-changed", &status);
-
-                let expected_token = token.clone();
-                let handle = tokio::spawn(async move {
-                    serve_listener(listener, Some(port), expected_token, tx).await;
-                });
+                on_status(port, true, None);
+                let handle = tokio::spawn(serve_listener(
+                    listener,
+                    Some(port),
+                    token.to_string(),
+                    tx.clone(),
+                ));
                 *guard = Some(RunningServer {
                     port,
-                    token,
+                    token: token.to_string(),
                     handle,
                 });
             }
             Err(err) => {
-                let msg = format!("Could not listen on {addr}: {err}");
-                warn!("{msg}");
-                app_state
-                    .set_claude_server_status(port, false, Some(msg))
-                    .await;
-                let status = app_state.get_claude_code_status().await;
-                let _ = app_state
-                    .app_handle
-                    .emit("claude-code-status-changed", &status);
+                let message = format!("Could not listen on {addr}: {err}");
+                warn!("{message}");
+                on_status(port, false, Some(message));
             }
         }
     }
 
     /// Stops any active listener task.
-    pub async fn stop(&self, port: u16, app_state: &AppState) {
+    pub async fn stop(&self, port: u16, on_status: impl Fn(u16, bool, Option<String>)) {
         let mut guard = self.running.lock().await;
-        if let Some(prev) = guard.take() {
-            prev.handle.abort();
+        Self::abort(&mut guard);
+        on_status(port, false, None);
+    }
+
+    fn abort(running: &mut Option<RunningServer>) {
+        if let Some(server) = running.take() {
+            server.handle.abort();
             info!("Stopped Claude Code HTTP hook listener");
         }
-        app_state.set_claude_server_status(port, false, None).await;
-        let status = app_state.get_claude_code_status().await;
-        let _ = app_state
-            .app_handle
-            .emit("claude-code-status-changed", &status);
     }
 }
 
@@ -375,10 +356,8 @@ fn parse_header_block(raw: &[u8]) -> Result<HeaderBlock, ReadError> {
                     is_chunked = true;
                 }
             }
-            "expect" => {
-                if value.eq_ignore_ascii_case("100-continue") {
-                    expect_continue = true;
-                }
+            "expect" if value.eq_ignore_ascii_case("100-continue") => {
+                expect_continue = true;
             }
             _ => {}
         }

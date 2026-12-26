@@ -17,7 +17,7 @@ static LOGGER: OnceLock<AppLogger> = OnceLock::new();
 
 const INTERNAL_ROOTS: &[&str] = &["better_rich_presence_lib", "better_rich_presence"];
 
-// The crate logs every failed attempt at error level while Discord is closed; `services/discord.rs` logs transitions instead.
+// The crate logs every failed attempt at error level while Discord is closed; `infrastructure/discord.rs` logs transitions instead.
 const DISCORD_CONNECTION_MANAGER_TARGET: &str = "discord_presence::connection::manager";
 
 #[derive(Clone, serde::Serialize)]
@@ -223,19 +223,21 @@ pub fn component_tag(target: &str) -> (Cow<'static, str>, &'static str) {
         .any(|root| target_matches(root, target));
 
     if is_internal {
-        if target.contains("::services::watcher") {
+        if target.contains("::application::watcher")
+            || target.contains("::infrastructure::activity::windows")
+        {
             return (Cow::Borrowed("Watcher"), "\x1b[94m");
         }
-        if target.contains("::services::linux") {
+        if target.contains("::infrastructure::activity::linux") {
             return (Cow::Borrowed("Linux"), "\x1b[32m");
         }
-        if target.contains("::services::engine") {
+        if target.contains("::application::engine") {
             return (Cow::Borrowed("Engine"), "\x1b[95m");
         }
-        if target.contains("::services::discord") {
+        if target.contains("::infrastructure::discord") {
             return (Cow::Borrowed("Discord"), "\x1b[96m");
         }
-        if target.contains("::services::claude_code") {
+        if target.contains("::infrastructure::claude_code") {
             return (Cow::Borrowed("Claude"), "\x1b[93m");
         }
         return (Cow::Borrowed("App"), "\x1b[1;37m");
@@ -411,9 +413,18 @@ mod tests {
     fn default_filter_allows_internal_debug_and_suppresses_external_trace() {
         let filter = LogFilter::default();
 
-        assert!(filter.enabled("better_rich_presence_lib::services::engine", Level::Debug));
-        assert!(filter.enabled("better_rich_presence_lib::services::watcher", Level::Info));
-        assert!(!filter.enabled("better_rich_presence_lib::services::engine", Level::Trace));
+        assert!(filter.enabled(
+            "better_rich_presence_lib::application::engine",
+            Level::Debug
+        ));
+        assert!(filter.enabled(
+            "better_rich_presence_lib::application::watcher",
+            Level::Info
+        ));
+        assert!(!filter.enabled(
+            "better_rich_presence_lib::application::engine",
+            Level::Trace
+        ));
 
         assert!(filter.enabled("discord_presence::connection", Level::Warn));
         assert!(filter.enabled("discord_presence::connection", Level::Error));
@@ -425,19 +436,31 @@ mod tests {
     #[test]
     fn rust_log_parsing_supports_global_target_prefix_and_invalid_tokens() {
         let custom = LogFilter::from_env_str(
-            "warn, better_rich_presence_lib::services::engine = TRACE, better_rich_presence_lib::services = info, bad=nope, , discord_presence=debug",
+            "warn, better_rich_presence_lib::application::engine = TRACE, better_rich_presence_lib::application = info, bad=nope, , discord_presence=debug",
         );
 
-        assert!(custom.enabled("better_rich_presence_lib::services::engine", Level::Trace));
-        assert!(custom.enabled("better_rich_presence_lib::services::watcher", Level::Info));
-        assert!(!custom.enabled("better_rich_presence_lib::services::watcher", Level::Debug));
+        assert!(custom.enabled(
+            "better_rich_presence_lib::application::engine",
+            Level::Trace
+        ));
+        assert!(custom.enabled(
+            "better_rich_presence_lib::application::watcher",
+            Level::Info
+        ));
+        assert!(!custom.enabled(
+            "better_rich_presence_lib::application::watcher",
+            Level::Debug
+        ));
         assert!(custom.enabled("better_rich_presence_lib::models", Level::Warn));
         assert!(!custom.enabled("better_rich_presence_lib::models", Level::Info));
         assert!(custom.enabled("discord_presence::client", Level::Debug));
         assert!(!custom.enabled("discord_presence::client", Level::Trace));
 
         let target_only = LogFilter::from_env_str("discord_presence=trace");
-        assert!(target_only.enabled("better_rich_presence_lib::services::engine", Level::Debug));
+        assert!(target_only.enabled(
+            "better_rich_presence_lib::application::engine",
+            Level::Debug
+        ));
         assert!(target_only.enabled("discord_presence::client", Level::Trace));
         assert!(!target_only.enabled("reqwest::connect", Level::Info));
 
@@ -464,23 +487,23 @@ mod tests {
     #[test]
     fn component_tag_maps_internal_and_external_targets() {
         assert_eq!(
-            component_tag("better_rich_presence_lib::services::watcher").0,
+            component_tag("better_rich_presence_lib::application::watcher").0,
             "Watcher"
         );
         assert_eq!(
-            component_tag("better_rich_presence_lib::services::engine").0,
+            component_tag("better_rich_presence_lib::application::engine").0,
             "Engine"
         );
         assert_eq!(
-            component_tag("better_rich_presence_lib::services::discord").0,
+            component_tag("better_rich_presence_lib::infrastructure::discord").0,
             "Discord"
         );
         assert_eq!(
-            component_tag("better_rich_presence_lib::services::claude_code_server").0,
+            component_tag("better_rich_presence_lib::infrastructure::claude_code_server").0,
             "Claude"
         );
         assert_eq!(
-            component_tag("better_rich_presence_lib::services::linux::backends").0,
+            component_tag("better_rich_presence_lib::infrastructure::activity::linux::backends").0,
             "Linux"
         );
         assert_eq!(component_tag("better_rich_presence_lib").0, "App");
@@ -495,7 +518,7 @@ mod tests {
         let plain = format_terminal_line(
             "21:15:00",
             Level::Info,
-            "better_rich_presence_lib::services::engine",
+            "better_rich_presence_lib::application::engine",
             "Switch: Discord → Visual Studio Code | Coding",
             false,
         );
@@ -508,7 +531,7 @@ mod tests {
         let colored = format_terminal_line(
             "21:15:00",
             Level::Info,
-            "better_rich_presence_lib::services::engine",
+            "better_rich_presence_lib::application::engine",
             "Switch: Discord → Visual Studio Code | Coding",
             true,
         );
@@ -544,7 +567,7 @@ mod tests {
         let plain = format_terminal_line(
             "21:15:00",
             Level::Info,
-            "better_rich_presence_lib::services::engine",
+            "better_rich_presence_lib::application::engine",
             &sanitize_log_text(evil),
             false,
         );
@@ -553,7 +576,7 @@ mod tests {
         let colored = format_terminal_line(
             "21:15:00",
             Level::Info,
-            "better_rich_presence_lib::services::engine",
+            "better_rich_presence_lib::application::engine",
             &sanitize_log_text(evil),
             true,
         );
@@ -569,28 +592,41 @@ mod tests {
 
         let tag = |path: &str| component_tag(path).0.to_string();
         assert_eq!(
-            tag(type_name::<crate::services::engine::PresenceEngine>()),
+            tag(type_name::<crate::application::engine::PresenceEngine<()>>()),
             "Engine"
         );
         assert_eq!(
-            tag(type_name_of_val(
-                &crate::services::watcher::start_window_watcher
-            )),
+            tag(type_name::<crate::application::watcher::WindowWatcher>()),
             "Watcher"
         );
         assert_eq!(
-            tag(type_name::<crate::services::discord::DiscordHandle>()),
+            tag(type_name_of_val(&crate::infrastructure::discord::start)),
             "Discord"
         );
         assert_eq!(
             tag(type_name::<
-                crate::services::claude_code_server::ClaudeServerManager,
+                crate::infrastructure::claude_code_server::ClaudeServerManager,
             >()),
             "Claude"
         );
+        assert_eq!(
+            tag(type_name::<
+                crate::infrastructure::claude_code_hooks::ClaudeHooks,
+            >()),
+            "Claude"
+        );
+        #[cfg(target_os = "windows")]
+        assert_eq!(
+            tag(type_name::<
+                crate::infrastructure::activity::windows::WindowsActivity,
+            >()),
+            "Watcher"
+        );
         #[cfg(target_os = "linux")]
         assert_eq!(
-            tag(type_name::<crate::services::linux::LinuxDetector>()),
+            tag(type_name::<
+                crate::infrastructure::activity::linux::LinuxDetector,
+            >()),
             "Linux"
         );
     }

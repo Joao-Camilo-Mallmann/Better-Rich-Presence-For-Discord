@@ -1,6 +1,6 @@
+//! The running processes a user can pick an app from.
+
 use crate::domain::app_name::{is_own_process, without_exe_suffix};
-use crate::models::types::AppError;
-use crate::services::detection_status::PlatformStatus;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SystemProcessInfo {
@@ -11,7 +11,7 @@ pub struct SystemProcessInfo {
 fn format_display_name(process_name: &str) -> String {
     // Capitalize first letter of each word
     let parts: Vec<&str> = without_exe_suffix(process_name)
-        .split(|c| c == '-' || c == '_' || c == ' ')
+        .split(['-', '_', ' '])
         .collect();
     let capitalized: Vec<String> = parts
         .into_iter()
@@ -27,18 +27,12 @@ fn format_display_name(process_name: &str) -> String {
     capitalized.join(" ")
 }
 
-#[tauri::command]
-pub async fn get_running_processes() -> Result<Vec<SystemProcessInfo>, AppError> {
+/// Running processes by name, each once, without background services.
+pub fn running_processes() -> Vec<SystemProcessInfo> {
     let mut processes = list_processes();
     processes.sort_by(|a, b| a.process_name.cmp(&b.process_name));
     processes.dedup_by(|a, b| a.process_name == b.process_name);
-    Ok(processes)
-}
-
-/// Platform and activity-detection status for the Settings page.
-#[tauri::command]
-pub async fn get_platform_status() -> Result<PlatformStatus, AppError> {
-    Ok(crate::services::detection_status::platform_status())
+    processes
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -53,7 +47,7 @@ fn list_processes() -> Vec<SystemProcessInfo> {
     );
 
     let mut processes = Vec::new();
-    for (_pid, process) in sys.processes() {
+    for process in sys.processes().values() {
         let name = process.name().to_string_lossy().into_owned();
         if !name.is_empty() {
             let lower_name = name.to_lowercase();
@@ -95,7 +89,7 @@ fn list_processes() -> Vec<SystemProcessInfo> {
 /// threads have none), named by executable file name, without desktop daemons.
 #[cfg(target_os = "linux")]
 fn list_processes() -> Vec<SystemProcessInfo> {
-    use crate::services::linux::process::exe_name;
+    use crate::infrastructure::activity::linux::process::exe_name;
     use std::os::unix::fs::MetadataExt;
 
     let Ok(my_uid) = std::fs::metadata("/proc/self").map(|m| m.uid()) else {

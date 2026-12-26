@@ -139,12 +139,11 @@ pub(super) fn detected(
     exe_path: Option<&str>,
     window_title: &str,
 ) -> WindowSnapshot {
-    WindowSnapshot::from_detection(
-        process_name.to_string(),
-        exe_path.map(str::to_string),
-        Vec::new(),
-        window_title.to_string(),
-        false,
-        None,
-    )
+    WindowSnapshot {
+        process_name: process_name.to_string(),
+        exe_path: exe_path.map(str::to_string),
+        window_title: window_title.to_string(),
+        ..Default::default()
+    }
+    .without_placeholder_title()
 }

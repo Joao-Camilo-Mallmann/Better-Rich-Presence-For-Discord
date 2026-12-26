@@ -13,4 +13,5 @@ mod catalog_icons;
 mod discord_images;
 mod frontend_contract;
 mod language_icons;
+mod layers;
 mod release_version;

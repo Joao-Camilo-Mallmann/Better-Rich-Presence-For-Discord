@@ -1,6 +1,6 @@
 //! Tests for stale settle work and idle-exit restoration decisions.
 
-use crate::services::engine::{
+use crate::application::engine::{
     is_current_settle_generation, next_settle_generation, should_restore_window_on_idle_exit,
 };
 

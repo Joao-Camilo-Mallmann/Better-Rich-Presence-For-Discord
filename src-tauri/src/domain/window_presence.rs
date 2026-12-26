@@ -19,37 +19,30 @@ use crate::domain::rule_match::{match_rule, Program, RuleMatch};
 use crate::domain::title_privacy::{publishable_title, TitleSource};
 
 /// A window as detection reported it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WindowSnapshot {
     pub process_name: String,
+    /// Full executable path when available (used to disambiguate browser forks
+    /// that share an upstream binary name such as `chrome.exe`).
     pub exe_path: Option<String>,
+    /// Alternative lowercase names for the same app (e.g. the Linux window class
+    /// or kernel process name), tried in order. Empty on Windows.
     pub aliases: Vec<String>,
     pub window_title: String,
+    /// Shown because of its rule although another app has focus.
     pub is_prioritized: bool,
+    /// The app that has focus instead.
     pub foreground_app: Option<String>,
 }
 
 impl WindowSnapshot {
-    /// Builds a snapshot from a detection event. Detection reports the process
-    /// name as the title when it cannot read a real one; that placeholder is
-    /// dropped here so nothing downstream parses it as window content.
-    pub fn from_detection(
-        process_name: String,
-        exe_path: Option<String>,
-        aliases: Vec<String>,
-        window_title: String,
-        is_prioritized: bool,
-        foreground_app: Option<String>,
-    ) -> Self {
-        let window_title = meaningful_window_title(&process_name, &window_title).to_string();
-        Self {
-            process_name,
-            exe_path,
-            aliases,
-            window_title,
-            is_prioritized,
-            foreground_app,
-        }
+    /// Detection reports the process name as the title when it cannot read a
+    /// real one. That placeholder is dropped here so nothing downstream parses
+    /// it as window content.
+    pub fn without_placeholder_title(mut self) -> Self {
+        let title = meaningful_window_title(&self.process_name, &self.window_title).to_string();
+        self.window_title = title;
+        self
     }
 }
 
@@ -424,8 +417,8 @@ pub fn prepare_for_discord(
             .find_by_id_or_executable(key)
             .and_then(|app| app.icon_url.clone())
     };
-    data.large_image = resolve_large_image(&data.large_image, shared_client, &lookup);
-    data.small_image = resolve_small_image(&data.small_image, shared_client, &lookup);
+    data.large_image = resolve_large_image(&data.large_image, shared_client, lookup);
+    data.small_image = resolve_small_image(&data.small_image, shared_client, lookup);
     data.activity_name = activity_name(shared_client, discord_name, &data.large_text);
 }
 

@@ -145,10 +145,10 @@ pub fn inspect_hooks_in_json(root: &Value, port: u16, token: &str) -> ClaudeHook
                 }
             }
         }
-        if count_for_event > 0 {
-            if !CLAUDE_CODE_HOOK_EVENTS.contains(&event_name.as_str()) || count_for_event > 1 {
-                has_stale_or_duplicate = true;
-            }
+        if count_for_event > 0
+            && (!CLAUDE_CODE_HOOK_EVENTS.contains(&event_name.as_str()) || count_for_event > 1)
+        {
+            has_stale_or_duplicate = true;
         }
     }
 

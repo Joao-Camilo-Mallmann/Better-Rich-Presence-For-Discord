@@ -129,7 +129,7 @@ pub fn read_session_metadata(
     transcript_path: Option<&str>,
     cwd: Option<&str>,
 ) -> ClaudeSessionMetadata {
-    let allowed_root = crate::services::claude_code_config::resolve_claude_config_dir().ok();
+    let allowed_root = crate::infrastructure::claude_code_config::resolve_claude_config_dir().ok();
     read_session_metadata_with_root(transcript_path, cwd, allowed_root.as_deref())
 }
 
