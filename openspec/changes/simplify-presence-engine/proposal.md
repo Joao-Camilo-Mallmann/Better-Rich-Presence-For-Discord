@@ -25,7 +25,7 @@ This is the third of four changes (roadmap in `fix-app-identity`) and the one th
 
 ## Impact
 
-- **Backend**: `application/{engine,state,discord}.rs`, `infrastructure/discord.rs`, `domain/ide/`, `domain/editor.rs`, new `domain/engine_decision.rs`. Expected size of the engine and its helpers: about 2,500 lines to about 1,800, an estimate.
+- **Backend**: `application/{engine,state,discord}.rs`, `infrastructure/discord.rs`, `domain/editor.rs` (replaces `domain/ide/`), new `domain/decision.rs`. The backend went from 11,186 to about 10,700 lines without tests.
 - **Dependencies**: Tokio's `test-util` feature, for tests only.
 - **Frontend and saved data**: none.
 - **Visible to users**: the seven corrections.

@@ -8,11 +8,9 @@ use crate::domain::catalog::{AppCatalog, AppEntry};
 use crate::domain::claude_code::{
     claude_code_takes_precedence, ClaudeSession, CLAUDE_CODE_CATALOG_ID,
 };
-use crate::domain::editor::{parse_editor_title, EditorTitleContext};
-use crate::domain::ide::activity_builder::ActivityBuilder;
-use crate::domain::ide::title_parser::TitleParser;
-use crate::domain::ide::IdeContext;
-use crate::domain::language::{detect_language, language_icon_url};
+use crate::domain::editor::{
+    parse_editor_title, parse_vscode_title, EditorTitleContext, VsCodeWindow,
+};
 use crate::domain::presence::{
     activity_name, ide_details, ide_state, is_privacy_sensitive_app, meaningful_window_title,
     resolve_large_image, resolve_small_image, rule_details, rule_has_default_text, PresenceData,
@@ -153,56 +151,54 @@ pub fn resolve_effective_name(
     process_name.to_string()
 }
 
-/// Extracts IDE/editor context from a window title, gated so non-editor
-/// processes (such as browsers) are never misclassified as IDEs.
-pub fn extract_editor_context(
-    app: Option<&AppEntry>,
-    window_title: &str,
-) -> (Option<IdeContext>, Option<EditorTitleContext>) {
-    if app.is_none_or(|a| a.category == "editor") {
-        if let Some(ide_ctx) = TitleParser::parse(window_title) {
-            return (Some(ide_ctx), None);
-        }
-    }
-    if let Some(editor_app) = app.filter(|a| a.category == "editor") {
-        return (
-            None,
-            Some(parse_editor_title(
-                &editor_app.id,
-                &editor_app.name,
-                window_title,
-            )),
-        );
-    }
-    (None, None)
+/// An editor window, with the file and workspace its title names.
+pub enum EditorWindow<'a> {
+    VsCode(VsCodeWindow),
+    Other(&'a AppEntry, EditorTitleContext),
 }
 
+impl EditorWindow<'_> {
+    pub fn context(&self) -> &EditorTitleContext {
+        match self {
+            Self::VsCode(window) => &window.context,
+            Self::Other(_, context) => context,
+        }
+    }
+}
+
+/// Reads an editor window's title. VS Code is recognized by its title, also when
+/// the process is not in the catalog; a known app of another kind (a browser on a
+/// page about VS Code) is never taken for an editor.
+pub fn editor_window<'a>(app: Option<&'a AppEntry>, title: &str) -> Option<EditorWindow<'a>> {
+    if app.is_some_and(|app| app.category != "editor") {
+        return None;
+    }
+    parse_vscode_title(title)
+        .map(EditorWindow::VsCode)
+        .or_else(|| {
+            app.map(|app| EditorWindow::Other(app, parse_editor_title(&app.id, &app.name, title)))
+        })
+}
+
+/// `name` and `large_image` (a URL or catalog id) describe the editor.
 pub fn build_editor_presence(
-    app: &AppEntry,
-    discord_name: Option<String>,
-    discord_icon: Option<String>,
-    custom_large_image: Option<&str>,
-    editor_ctx: &EditorTitleContext,
+    name: String,
+    large_image: String,
+    context: &EditorTitleContext,
     timestamp: i64,
 ) -> PresenceData {
-    let editor_name = discord_name.unwrap_or_else(|| app.name.clone());
-    let large_image = custom_large_image
-        .map(str::to_string)
-        .or_else(|| app.icon_url.clone())
-        .or(discord_icon)
-        .unwrap_or_default();
-    let (small_image, small_text) = editor_ctx.language_badge();
-
+    let workspace = context.workspace_name.as_deref();
+    let (small_image, small_text) = context.language_badge();
     PresenceData {
         activity_name: String::new(),
-        details: ide_details(&editor_name, editor_ctx.workspace_name.as_deref()),
+        details: ide_details(&name, workspace),
         state: ide_state(
-            editor_ctx.file_name.as_deref(),
-            editor_ctx.workspace_name.as_deref(),
-            editor_ctx.language.map(|lang| lang.name),
+            context.file_name.as_deref(),
+            workspace,
+            context.language.map(|language| language.name),
         ),
         large_image,
-        large_text: editor_name,
+        large_text: name,
         small_image,
         small_text,
         timestamp,
@@ -307,17 +303,11 @@ pub fn build_presence_from_rule(
         Some(app) => format_app_presence(&app.category, &app.id, &app.name, activity_title),
         None => format_app_presence("generic", "", &rule.display_name, activity_title),
     };
-    let (ide_ctx, editor_ctx) = extract_editor_context(app, window_title);
-    let (editor_file, editor_lang) = if let Some(ctx) = ide_ctx {
-        let lang = ctx.file_name.as_deref().and_then(detect_language);
-        (ctx.file_name, lang)
-    } else if let Some(ctx) = editor_ctx {
-        (ctx.file_name, ctx.language)
-    } else {
-        (None, None)
-    };
+    let editor = editor_window(app, window_title);
+    let context = editor.as_ref().map(EditorWindow::context);
+    let editor_file = context.and_then(|context| context.file_name.as_deref());
     let fallback_file = activity.strip_prefix("Editing ").unwrap_or(&activity);
-    let file_name = editor_file.as_deref().unwrap_or(fallback_file);
+    let file_name = editor_file.unwrap_or(fallback_file);
 
     // The placeholder is the user's opt-in for this app, but a private window,
     // a title-free app or sensitive text still renders as nothing.
@@ -355,10 +345,9 @@ pub fn build_presence_from_rule(
         image.to_string()
     };
 
-    let (small_image, small_text) = match editor_lang {
-        Some(lang) => (language_icon_url(lang.icon), lang.name.to_string()),
-        None => (String::new(), String::new()),
-    };
+    let (small_image, small_text) = context
+        .map(EditorTitleContext::language_badge)
+        .unwrap_or_default();
 
     PresenceData {
         activity_name: String::new(),
@@ -492,12 +481,6 @@ pub fn window_view<'a>(
     })
 }
 
-/// An editor window that shows its file and workspace.
-enum EditorView<'a> {
-    VsCode(IdeContext),
-    Other(&'a AppEntry, EditorTitleContext),
-}
-
 impl WindowView<'_> {
     /// The Discord application the rule or the catalog names for this app.
     pub fn own_client_id(&self) -> Option<u64> {
@@ -514,27 +497,25 @@ impl WindowView<'_> {
 
     /// Editors show file, workspace and language, unless their rule has custom
     /// text.
-    fn editor(&self) -> Option<EditorView<'_>> {
+    fn editor(&self) -> Option<EditorWindow<'_>> {
         let custom_text = self.rule.is_some_and(|rule| {
             !rule_has_default_text(&rule.display_name, &rule.details, &rule.state)
         });
         if custom_text {
             return None;
         }
-        match extract_editor_context(self.app, &self.window.window_title) {
-            (Some(ide), _) => Some(EditorView::VsCode(ide)),
-            (None, Some(context)) => self.app.map(|app| EditorView::Other(app, context)),
-            (None, None) => None,
-        }
+        editor_window(self.app, &self.window.window_title)
     }
 
     /// What an editor's timer belongs to; `None` when this is not an editor.
     pub fn editor_workspace(&self) -> Option<String> {
-        let (editor, workspace) = match self.editor()? {
-            EditorView::VsCode(ide) => (format!("{:?}", ide.ide), ide.workspace_name),
-            EditorView::Other(app, context) => (app.id.clone(), context.workspace_name),
+        let editor = self.editor()?;
+        let id = match &editor {
+            EditorWindow::VsCode(window) => window.catalog_id,
+            EditorWindow::Other(app, _) => &app.id,
         };
-        Some(format!("{editor}:{}", workspace.unwrap_or_default()))
+        let workspace = editor.context().workspace_name.as_deref();
+        Some(format!("{id}:{}", workspace.unwrap_or_default()))
     }
 
     /// The presence for this window. `discord_name` and `discord_icon` describe
@@ -551,13 +532,20 @@ impl WindowView<'_> {
         let discord_name = discord_name.filter(|_| !shared_client);
         let title = &self.window.window_title;
         match (self.editor(), self.rule) {
-            (Some(EditorView::VsCode(ide)), _) => ActivityBuilder::build(&ide, editor_since),
-            (Some(EditorView::Other(app, context)), rule) => build_editor_presence(
-                app,
-                discord_name,
-                discord_icon,
+            (Some(EditorWindow::VsCode(window)), _) => build_editor_presence(
+                window.name.to_string(),
+                window.catalog_id.to_string(),
+                &window.context,
+                editor_since,
+            ),
+            (Some(EditorWindow::Other(app, context)), rule) => build_editor_presence(
+                discord_name.unwrap_or_else(|| app.name.clone()),
                 rule.map(|rule| rule.large_image.trim())
-                    .filter(|image| !is_automatic_image(image)),
+                    .filter(|image| !is_automatic_image(image))
+                    .map(str::to_string)
+                    .or_else(|| app.icon_url.clone())
+                    .or(discord_icon)
+                    .unwrap_or_default(),
                 &context,
                 editor_since,
             ),

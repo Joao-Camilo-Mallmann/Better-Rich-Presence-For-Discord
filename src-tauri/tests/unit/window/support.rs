@@ -139,3 +139,11 @@ pub(super) fn detected(
     }
     .without_placeholder_title()
 }
+
+/// What Discord gets for a window without a rule.
+pub(super) fn window_presence(process_name: &str, window_title: &str) -> PresenceData {
+    let catalog = load_catalog();
+    let window = detected(process_name, None, window_title);
+    let view = window_view(&window, &[], &catalog, false).expect("the window may be shown");
+    prepared(view.presence(&catalog, None, None, true, 1))
+}

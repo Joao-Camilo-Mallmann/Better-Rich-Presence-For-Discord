@@ -41,8 +41,13 @@ fn violations(source: &str, forbidden: &[&str]) -> Vec<String> {
         .filter(|line| !line.trim_start().starts_with("//"))
         .filter(|line| {
             forbidden.iter().any(|path| {
-                line.match_indices(&format!("{path}::")).any(|(at, _)| {
-                    !line[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_' || c == ':')
+                line.match_indices(path).any(|(at, _)| {
+                    let ends = !line[at + path.len()..]
+                        .starts_with(|c: char| c.is_alphanumeric() || c == '_');
+                    let is_path = path.contains("::") || line[at + path.len()..].starts_with("::");
+                    ends && is_path
+                        && !line[..at]
+                            .ends_with(|c: char| c.is_alphanumeric() || c == '_' || c == ':')
                 })
             })
         })
@@ -81,9 +86,10 @@ fn domain_knows_only_std_and_serde() {
     check("domain", &[&OUTSIDE[..], &NOT_IN_DOMAIN[..]].concat());
 }
 
+/// `infrastructure/` and `lib.rs` start tasks; a use case is one future.
 #[test]
-fn application_knows_no_adapter() {
-    check("application", &OUTSIDE);
+fn application_knows_no_adapter_and_starts_no_task() {
+    check("application", &[&OUTSIDE[..], &["tokio::spawn"]].concat());
 }
 
 #[test]

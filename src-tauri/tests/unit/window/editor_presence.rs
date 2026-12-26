@@ -6,11 +6,7 @@ use crate::domain::window_presence::*;
 
 #[test]
 fn test_ide_presence_resolves_catalog_icon() {
-    let ctx = crate::domain::ide::title_parser::TitleParser::parse(
-        "main.rs - my-project - Visual Studio Code",
-    )
-    .unwrap();
-    let data = prepared(crate::domain::ide::activity_builder::ActivityBuilder::build(&ctx, 0));
+    let data = window_presence("code.exe", "main.rs - my-project - Visual Studio Code");
     assert_eq!(data.details, "Visual Studio Code · my-project");
     assert_eq!(data.state, "Editing main.rs (Rust)");
     assert_eq!(data.large_text, "Visual Studio Code");
@@ -26,8 +22,7 @@ fn test_ide_presence_resolves_catalog_icon() {
     );
     assert_eq!(data.small_text, "Rust");
 
-    let ctx = crate::domain::ide::title_parser::TitleParser::parse("app.ts - ui - Cursor").unwrap();
-    let data = prepared(crate::domain::ide::activity_builder::ActivityBuilder::build(&ctx, 0));
+    let data = window_presence("code.exe", "app.ts - ui - Cursor");
     assert_eq!(data.details, "Cursor · ui");
     assert_eq!(data.state, "Editing app.ts (TypeScript)");
     assert!(
@@ -43,8 +38,7 @@ fn test_ide_presence_resolves_catalog_icon() {
     );
     assert_eq!(data.small_text, "TypeScript");
 
-    let ctx = crate::domain::ide::title_parser::TitleParser::parse("a.rs - w - VSCodium").unwrap();
-    let data = prepared(crate::domain::ide::activity_builder::ActivityBuilder::build(&ctx, 0));
+    let data = window_presence("code.exe", "a.rs - w - VSCodium");
     assert!(
         data.large_image.starts_with("https://cdn.jsdelivr.net/")
             && data.large_image.ends_with("/vscodium.png"),
@@ -58,9 +52,7 @@ fn test_ide_presence_resolves_catalog_icon() {
         data.small_image
     );
 
-    let ctx =
-        crate::domain::ide::title_parser::TitleParser::parse("test.unknown - ui - Cursor").unwrap();
-    let data = prepared(crate::domain::ide::activity_builder::ActivityBuilder::build(&ctx, 0));
+    let data = window_presence("code.exe", "test.unknown - ui - Cursor");
     assert_eq!(data.small_image, "");
     assert_eq!(data.small_text, "");
 }
@@ -131,16 +123,7 @@ fn test_custom_vscode_rule_substitutes_file_and_clears_badge_for_workspace_only(
 fn test_zed_and_jetbrains_rich_and_custom_presences() {
     let registry = load_catalog();
 
-    let zed_app = registry.find_app("zed.exe").unwrap();
-    let (_, zed_ctx) = extract_editor_context(Some(zed_app), "Better-Rich-Presence — engine.rs");
-    let zed_rich = prepared(build_editor_presence(
-        zed_app,
-        None,
-        None,
-        None,
-        &zed_ctx.unwrap(),
-        1234,
-    ));
+    let zed_rich = window_presence("zed.exe", "Better-Rich-Presence — engine.rs");
     assert_eq!(zed_rich.details, "Zed · Better-Rich-Presence");
     assert_eq!(zed_rich.state, "Editing engine.rs (Rust)");
     assert!(
@@ -174,19 +157,7 @@ fn test_zed_and_jetbrains_rich_and_custom_presences() {
     );
     assert_eq!(zed_custom.small_text, "Rust");
 
-    let pycharm_app = registry.find_app("pycharm64.exe").unwrap();
-    let (_, py_ctx) = extract_editor_context(
-        Some(pycharm_app),
-        "my-api – src/server.py [C:\\work\\my-api]",
-    );
-    let py_rich = prepared(build_editor_presence(
-        pycharm_app,
-        None,
-        None,
-        None,
-        &py_ctx.unwrap(),
-        0,
-    ));
+    let py_rich = window_presence("pycharm64.exe", "my-api – src/server.py [C:\\work\\my-api]");
     assert_eq!(py_rich.details, "PyCharm · my-api");
     assert_eq!(py_rich.state, "Editing server.py (Python)");
     assert!(
@@ -225,9 +196,7 @@ fn test_zed_and_jetbrains_rich_and_custom_presences() {
 fn test_non_editor_browser_never_receives_language_badge() {
     let registry = load_catalog();
     let firefox = registry.find_app("firefox").unwrap();
-    let (ide_ctx, editor_ctx) = extract_editor_context(Some(firefox), "main.rs - Cursor");
-    assert!(ide_ctx.is_none());
-    assert!(editor_ctx.is_none());
+    assert!(editor_window(Some(firefox), "main.rs - Cursor").is_none());
 
     let mut rule = AppRule::new("firefox", "Firefox", "Browsing", "Docs", "auto");
     rule.enabled = true;

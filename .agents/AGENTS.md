@@ -31,7 +31,8 @@ Security is of the utmost importance in this project and overrides convenience a
 - A command may call an `infrastructure/` function directly when there is no rule to apply: autostart, process list, platform status, and the Claude Code hook files and listener. Do not add a use case that only passes a call on.
 - A new port needs a reason: a second implementation, an operating system split, or a test that needs a fake.
 - **Discord connection:** `infrastructure/discord.rs` is the only module that knows how to talk to Discord. The rest of the app sends `EngineCommand`s through `application/discord.rs` and receives `DiscordEvent`s.
-- The engine is started by `lib.rs`; only its internal timers use `tokio::spawn`. Never call `tokio::spawn` from Tauri's `setup`: it compiles and passes the tests, then crashes at launch.
+- **Presence engine** (`application/engine.rs`): every event updates the state, `decide` in `domain/decision.rs` picks what is shown, `refresh` publishes it, and the settle delay and the rate limit are deadlines in the loop. A change to when something is shown needs a test in `tests/unit/engine/`, which runs the loop with a paused clock (`support.rs`). Everything about one window (hidden or shown, text, images) is `WindowView` in `domain/window_presence.rs`.
+- Tasks are started by `lib.rs` and `infrastructure/`, never by `application/`. Never call `tokio::spawn` from Tauri's `setup`: it compiles and passes the tests, then crashes at launch; use `tauri::async_runtime::spawn`.
 - `UiNotifier` gets finished data and must not read `AppState`: a caller may hold its lock.
 - The frontend contract (Tauri command names, argument names, payload shapes, event names) is owned by `interface/` and only changes through an OpenSpec change.
 - OS-specific code lives only in `infrastructure/`, behind a port, gated with `#[cfg(target_os = "…")]` at module level.
