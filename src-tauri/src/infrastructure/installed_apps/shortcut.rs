@@ -41,7 +41,7 @@ pub fn started_process(target: &str, arguments: &str, catalog: &AppCatalog) -> O
             .1
             .trim_start_matches(['=', ' '])
             .trim_start_matches('"');
-        let end = started.to_lowercase().find(".exe")? + ".exe".len();
+        let end = started.to_ascii_lowercase().find(".exe")? + ".exe".len();
         return Some(file_name(&started[..end]).to_lowercase());
     }
     let is_setup = name.starts_with("unins")
@@ -96,6 +96,8 @@ mod tests {
             );
         }
         assert_eq!(started(updater, ""), None);
+        // Lowercasing this letter makes the text longer.
+        assert!(started(updater, "--processStart İ.exe").is_some());
     }
 
     #[test]

@@ -64,7 +64,7 @@ The merge exists once, in the backend. `discover_applications` returns `{ apps: 
 | Linux native program | File name of the resolved `Exec` program |
 | Linux launch script the catalog knows (`google-chrome-stable`) | The script's name: one rule covers every executable of a catalog entry |
 | Flatpak | The `--command` name if the catalog has it, else not offered until it runs |
-| Snap | The app's command name |
+| Snap | The app's command name; one of several commands (`libreoffice.writer`) only if the catalog has it |
 | Other script, interpreter or wrapper, and terminal programs | Not offered until it runs |
 
 Uninstallers, installers, interpreters started with arguments, and programs in the Windows folder that the catalog does not know are left out.

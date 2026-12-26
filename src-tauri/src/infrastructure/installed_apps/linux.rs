@@ -76,7 +76,7 @@ fn started_process(exec: &str, catalog: &AppCatalog) -> Option<(String, Option<P
     let base = |path: &Path| Some(path.file_name()?.to_string_lossy().into_owned());
     match parse_exec(exec)? {
         // Inside a sandbox only the catalog can say what the process is.
-        Launch::Flatpak(command) => catalog.find_app(&command).map(|_| (command, None)),
+        Launch::Sandboxed(command) => catalog.find_app(&command).map(|_| (command, None)),
         Launch::Snap(command) => Some((command, None)),
         Launch::Program(program) => {
             let path = resolve(&program)?;

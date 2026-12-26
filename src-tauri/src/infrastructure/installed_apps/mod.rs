@@ -65,7 +65,7 @@ impl InstalledApps {
         match found {
             Ok(Ok(found)) => found.clone()?.ok(),
             _ => {
-                log::warn!("Installed apps were not found in time");
+                log::warn!("The search for installed apps gave no result");
                 None
             }
         }
@@ -73,7 +73,11 @@ impl InstalledApps {
 
     fn current_search(&self) -> watch::Receiver<Found> {
         let mut current = self.search.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(running) = current.as_ref().filter(|search| search.borrow().is_none()) {
+        // A search that crashed has no result and nobody left to send one.
+        let is_running = |search: &&watch::Receiver<Found>| {
+            search.has_changed().is_ok() && search.borrow().is_none()
+        };
+        if let Some(running) = current.as_ref().filter(is_running) {
             return running.clone();
         }
         let (sender, receiver) = watch::channel(None);
@@ -128,6 +132,20 @@ mod tests {
         // A later request searches again: something may have been installed.
         apps.list().await;
         assert_eq!(SEARCHES.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_search_that_crashed_does_not_block_the_next_one() {
+        static SEARCHES: AtomicUsize = AtomicUsize::new(0);
+        let apps = apps(|_| {
+            if SEARCHES.fetch_add(1, Ordering::SeqCst) == 0 {
+                // Ends the thread without a result and without test output.
+                std::panic::resume_unwind(Box::new("crash"));
+            }
+            Ok(Vec::new())
+        });
+        assert_eq!(apps.list().await, None);
+        assert_eq!(apps.list().await, Some(Vec::new()));
     }
 
     #[tokio::test]

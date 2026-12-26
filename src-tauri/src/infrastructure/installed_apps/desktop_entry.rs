@@ -63,10 +63,22 @@ impl DesktopEntry {
 pub enum Launch {
     /// A program on this system: a name to look up, or a path.
     Program(String),
-    /// A command inside a Flatpak app.
-    Flatpak(String),
+    /// A command inside a sandbox. Its process may have another name.
+    Sandboxed(String),
     /// A Snap app's command.
     Snap(String),
+}
+
+/// Programs that run another app when they get arguments.
+const HOSTS: [&str; 16] = [
+    "sh", "bash", "dash", "zsh", "fish", "java", "node", "bun", "deno", "perl", "ruby", "php",
+    "gjs", "electron", "wine", "xdg-open",
+];
+
+fn runs_another_app(program: &str, has_arguments: bool) -> bool {
+    // `python3.12` and `electron39` are the same programs.
+    let name = program.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+    has_arguments && (HOSTS.contains(&name) || name == "python")
 }
 
 /// Splits an `Exec` value into arguments: double quotes group, a backslash
@@ -112,13 +124,19 @@ pub fn parse_exec(exec: &str) -> Option<Launch> {
     let program = words.next()?;
     if base(program) == "flatpak" {
         let command = words.find_map(|word| word.strip_prefix("--command="))?;
-        return Some(Launch::Flatpak(base(command)));
+        return Some(Launch::Sandboxed(base(command)));
     }
     if let Some(command) = program.strip_prefix("/snap/bin/") {
-        // `spotify.launcher` is a second command of the app `spotify`.
-        return Some(Launch::Snap(
-            command.rsplit('.').next().unwrap_or(command).to_string(),
-        ));
+        return Some(match command.rsplit_once('.') {
+            // One of several commands of an app, such as `libreoffice.writer`.
+            Some((_, command)) => Launch::Sandboxed(command.to_string()),
+            None => Launch::Snap(command.to_string()),
+        });
+    }
+    // `%U` and the like stand for files and addresses to open.
+    let has_arguments = words.any(|word| !word.starts_with('%'));
+    if runs_another_app(&base(program), has_arguments) {
+        return None;
     }
     Some(Launch::Program(program.to_string()))
 }
@@ -193,12 +211,36 @@ mod tests {
                 "/usr/bin/flatpak run --branch=stable --command=foo --file-forwarding \
                  org.example.Foo @@u %U @@"
             ),
-            Some(Launch::Flatpak("foo".to_string()))
+            Some(Launch::Sandboxed("foo".to_string()))
         );
         assert_eq!(parse_exec("flatpak run org.example.Foo"), None);
         assert_eq!(
             parse_exec("env BAMF_DESKTOP_FILE_HINT=/x.desktop /snap/bin/spotify %U"),
             Some(Launch::Snap("spotify".to_string()))
+        );
+    }
+
+    #[test]
+    fn a_program_that_runs_something_else_is_not_the_app() {
+        for exec in [
+            "java -jar /opt/foo.jar",
+            "/usr/bin/python3.12 -m foo",
+            r#"sh -c "foo --bar""#,
+            "electron /usr/lib/foo/app.asar %U",
+            "env WINEPREFIX=/home/alice/.wine wine foo.exe",
+        ] {
+            assert_eq!(parse_exec(exec), None, "{exec}");
+        }
+        // On their own they are apps; `%F` only stands for files to open.
+        assert_eq!(parse_exec("electron %F"), program("electron"));
+        assert_eq!(parse_exec("nodeeditor --new"), program("nodeeditor"));
+    }
+
+    #[test]
+    fn one_of_several_snap_commands_does_not_name_its_process() {
+        assert_eq!(
+            parse_exec("/snap/bin/libreoffice.writer %U"),
+            Some(Launch::Sandboxed("writer".to_string()))
         );
     }
 }
