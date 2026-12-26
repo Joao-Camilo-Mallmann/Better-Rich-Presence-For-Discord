@@ -14,7 +14,7 @@ pub fn keeps_last_window(
 ) -> bool {
     own_window_focused
         && !last_process.is_empty()
-        && observed_process.map_or(true, |name| name == last_process)
+        && observed_process.is_none_or(|name| name == last_process)
 }
 
 #[cfg(test)]

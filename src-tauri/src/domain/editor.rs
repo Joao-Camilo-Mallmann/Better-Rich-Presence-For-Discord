@@ -476,6 +476,73 @@ pub fn parse_editor_title(app_id: &str, app_name: &str, window_title: &str) -> E
     }
 }
 
+/// VS Code and its forks: the end of their window title, the name to show, and
+/// the catalog entry with their icon. Longer endings come first.
+const VSCODE_FAMILY: [(&str, &str, &str); 6] = [
+    (
+        "Visual Studio Code - Insiders",
+        "Visual Studio Code",
+        "vscode",
+    ),
+    ("Visual Studio Code", "Visual Studio Code", "vscode"),
+    ("Cursor", "Cursor", "cursor"),
+    ("VSCodium", "VSCodium", "vscodium"),
+    ("Windsurf", "Windsurf", "windsurf"),
+    ("Antigravity", "Antigravity", "antigravity"),
+];
+
+/// A window that names VS Code or a fork at the end of its title.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VsCodeWindow {
+    pub name: &'static str,
+    pub catalog_id: &'static str,
+    pub context: EditorTitleContext,
+}
+
+/// Parses `<file> - <workspace> - <editor>`. These titles always have that order
+/// and separator, so nothing is guessed: a workspace may be named `next.js` and a
+/// file may contain a dash. `None` when the title does not end like this.
+pub fn parse_vscode_title(window_title: &str) -> Option<VsCodeWindow> {
+    let title = window_title.trim();
+    // VS Code appends this while the active file has unsaved changes.
+    let title = title.strip_suffix(" - Modified").unwrap_or(title);
+    let (prefix, name, catalog_id) = VSCODE_FAMILY.iter().find_map(|(ending, name, id)| {
+        let prefix = title.strip_suffix(ending)?.strip_suffix(" - ")?;
+        Some((prefix, *name, *id))
+    })?;
+    if prefix.trim().is_empty() {
+        return None;
+    }
+
+    let prefix = strip_vscode_remote_suffixes(prefix);
+    let clean_file = |raw: &str| non_empty(raw.trim().trim_start_matches(['●', '•', ' ']));
+    let (file_name, workspace_name) = if let Some(file) = prefix.strip_suffix(" -") {
+        // The workspace was only a remote suffix, removed above.
+        (clean_file(file), None)
+    } else if let Some((file, workspace)) = prefix.rsplit_once(" - ") {
+        (clean_file(file), non_empty(workspace))
+    } else {
+        // A file without a workspace, or a workspace without a file.
+        let only = clean_file(prefix);
+        let is_file =
+            prefix.starts_with(['●', '•']) || only.as_deref().and_then(detect_language).is_some();
+        if is_file {
+            (only, None)
+        } else {
+            (None, only)
+        }
+    };
+    Some(VsCodeWindow {
+        name,
+        catalog_id,
+        context: EditorTitleContext {
+            language: file_name.as_deref().and_then(detect_language),
+            file_name,
+            workspace_name,
+        },
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,9 +1,7 @@
 import { Monitor } from "lucide-react";
 import { useState } from "react";
-import APP_CATALOG_JSON from "../../apps.json";
-import { AppDefinition } from "../apps/app-types";
+import { findByIdOrExecutable } from "../apps/catalog";
 
-const appCatalog = APP_CATALOG_JSON as AppDefinition[];
 const PUBLIC_ICONS_MARKER = "/public/assets/icons/";
 const SAFE_ICON_FILE_RE = /^[a-z0-9_-]+\.png$/;
 
@@ -62,9 +60,7 @@ export function AppIcon({ name, className = "", size = 24 }: AppIconProps) {
   }
 
   if (!isSafeUrl) {
-    const app = appCatalog.find(
-      (a) => a.id === trimmed || a.executables.includes(trimmed.toLowerCase()),
-    );
+    const app = findByIdOrExecutable(trimmed);
     if (app && app.icon_url) {
       resolvedUrl = app.icon_url;
     } else {

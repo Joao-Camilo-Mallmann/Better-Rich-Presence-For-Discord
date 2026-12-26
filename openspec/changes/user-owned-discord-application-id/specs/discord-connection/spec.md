@@ -35,6 +35,16 @@ The shared Discord Application ID SHALL be resolved from the user's local settin
 
 ## ADDED Requirements
 
+### Requirement: Reconnecting keeps the connection while nothing is shown
+
+When Discord reconnects while the presence is cleared, the app SHALL stay connected and SHALL NOT send an activity.
+
+#### Scenario: Discord restarts while an app with a disabled rule is in focus
+
+- **WHEN** an app whose rule is disabled is in focus and Discord restarts
+- **THEN** the app reconnects and stays connected
+- **AND** no activity is published until an app that can be shown is in focus
+
 ### Requirement: Local persistence of a user-owned Application ID
 
 The user's Application ID and custom-mode selection SHALL be stored only in the app's local settings store. They SHALL NOT be committed to source control, added to the build workflow, or printed in application logs.

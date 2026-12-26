@@ -1,8 +1,9 @@
 //! System tray icon, menu, and live status synchronization.
 
+use crate::application::events::EngineEvent;
+use crate::application::state::AppState;
 use crate::domain::tray::{format_tray_snapshot, TraySnapshot};
 use crate::interface::update::AppUpdateService;
-use crate::models::types::{AppState, EngineEvent};
 use std::sync::Mutex;
 use tauri::{
     menu::{
@@ -27,7 +28,7 @@ pub struct TrayController {
 }
 
 impl TrayController {
-    fn apply(&self, snapshot: &TraySnapshot) {
+    pub fn apply(&self, snapshot: &TraySnapshot) {
         let mut last = self
             .last_snapshot
             .lock()
@@ -134,11 +135,11 @@ pub fn setup_tray(app: &tauri::App, sharing_enabled: bool) -> tauri::Result<()> 
                     let Some(state) = app_handle.try_state::<AppState>() else {
                         return;
                     };
-                    let mut next = state.get_settings().await;
+                    let mut next = state.settings();
                     next.global_enabled = !next.global_enabled;
-                    if state.update_settings(next).await.is_ok() {
+                    if state.update_settings(next).is_ok() {
                         if let Some(tx) = app_handle.try_state::<Sender<EngineEvent>>() {
-                            let _ = tx.send(EngineEvent::ClaudeCodeConfigChanged).await;
+                            let _ = tx.send(EngineEvent::ConfigChanged).await;
                         }
                     }
                 });
@@ -168,31 +169,4 @@ pub fn setup_tray(app: &tauri::App, sharing_enabled: bool) -> tauri::Result<()> 
     });
 
     Ok(())
-}
-
-/// Refreshes the tray tooltip, status item, and Share toggle from `AppState`.
-pub async fn refresh_tray_from_state(app_state: &AppState) {
-    let (sharing_enabled, connected, presence_state, active_app) = {
-        let inner = app_state.inner.read().await;
-        (
-            inner.settings.global_enabled,
-            inner.connection_info.connected,
-            format!("{:?}", inner.presence_state),
-            inner
-                .current_presence
-                .as_ref()
-                .map(|presence| presence.large_text.clone()),
-        )
-    };
-
-    let snapshot = format_tray_snapshot(
-        sharing_enabled,
-        connected,
-        &presence_state,
-        active_app.as_deref(),
-    );
-
-    if let Some(controller) = app_state.app_handle.try_state::<TrayController>() {
-        controller.apply(&snapshot);
-    }
 }

@@ -5,6 +5,8 @@
 //! actual browser from window-title suffixes and executable paths without any
 //! OS or Tauri dependencies.
 
+use crate::domain::app_name::normalize_process_name;
+
 /// Title separators used between a page title and the trailing browser name.
 /// Chromium-based browsers typically use `" - "`; Firefox-family browsers
 /// (Firefox, Zen, LibreWolf, Tor Browser) commonly use `" — "` (em-dash).
@@ -13,10 +15,8 @@ const TITLE_SEPARATORS: [&str; 3] = [" - ", " — ", " – "];
 /// Normalizes a process name for browser checks: trimmed, lowercase, without
 /// `.exe` or `.bin` wrapper suffixes.
 fn normalize_browser_exe(process_name: &str) -> String {
-    let lower = process_name.trim().to_lowercase();
-    let without_exe = lower.strip_suffix(".exe").unwrap_or(&lower);
-    let without_bin = without_exe.strip_suffix(".bin").unwrap_or(without_exe);
-    without_bin.to_string()
+    let name = normalize_process_name(process_name);
+    name.strip_suffix(".bin").unwrap_or(&name).to_string()
 }
 
 /// Whether `process_name` belongs to a known browser or upstream browser base.

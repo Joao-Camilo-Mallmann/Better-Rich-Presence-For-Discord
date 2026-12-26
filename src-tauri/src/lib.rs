@@ -1,20 +1,39 @@
+//! Composition root: builds the adapters and connects them to the use cases.
+
 pub mod application;
-pub mod commands;
 pub mod domain;
 pub mod infrastructure;
 pub mod interface;
-pub mod models;
-pub mod services;
 
-use crate::application::update::UpdateService;
-use crate::domain::update::{next_check_delay, CheckOutcome, STARTUP_CHECK_DELAY};
-use crate::infrastructure::updater::{StoredDismissedVersion, TauriUpdateSource};
-use crate::interface::update::{AppUpdateService, TauriUpdateNotifier};
-use crate::models::types::{AppRule, AppState, EngineEvent, Settings};
 use std::sync::Arc;
+
 use tauri::Manager;
-use tauri_plugin_store::StoreExt;
 use tokio::sync::mpsc;
+
+use crate::application::discord::{discord_channel, EngineCommand};
+use crate::application::engine::PresenceEngine;
+use crate::application::events::EngineEvent;
+use crate::application::ports::ConfigStore;
+use crate::application::state::AppState;
+use crate::application::update::UpdateService;
+use crate::application::watcher;
+use crate::domain::catalog::AppCatalog;
+use crate::domain::rule::{
+    default_app_rules, ensure_claude_code_rule, repair_catalog_names, AppRule,
+};
+use crate::domain::update::{next_check_delay, CheckOutcome, STARTUP_CHECK_DELAY};
+use crate::infrastructure::activity::activity_source;
+use crate::infrastructure::catalog::load_catalog;
+use crate::infrastructure::claude_code_config::{generate_hook_token, is_valid_hook_token};
+use crate::infrastructure::claude_code_hooks::ClaudeHooks;
+use crate::infrastructure::installed_apps::InstalledApps;
+use crate::infrastructure::lookups::SystemLookups;
+use crate::infrastructure::store::TauriConfigStore;
+use crate::infrastructure::updater::{StoredDismissedVersion, TauriUpdateSource};
+use crate::infrastructure::{autostart, discord, logger};
+use crate::interface::commands;
+use crate::interface::ui_notifier::TauriUiNotifier;
+use crate::interface::update::{AppUpdateService, TauriUpdateNotifier};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -26,177 +45,155 @@ pub fn run() {
             Some(vec!["--minimized"]),
         ))
         .setup(|app| {
-            services::logger::init(app.handle().clone());
-
-            // Disable native window decorations (removes window border/titlebar).
-            // Window starts hidden in tauri.conf.json so `--minimized` launches never flash.
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_decorations(false);
-
-                if !domain::startup::should_start_minimized(std::env::args()) {
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
-            }
-
-            infrastructure::autostart::sync_autostart_entry();
-
-            // 1. Load settings from store
-            let settings_store = app
-                .store("settings.json")
-                .expect("Failed to create settings store");
-            let settings = if let Some(config) = settings_store.get("config") {
-                serde_json::from_value::<Settings>(config).unwrap_or_default()
-            } else {
-                Settings::default()
-            };
-
-            // 2. Load app_rules from store
-            let rules_store = app
-                .store("rules.json")
-                .expect("Failed to create rules store");
-            let mut app_rules = if let Some(rules_val) = rules_store.get("app_rules") {
-                serde_json::from_value::<Vec<AppRule>>(rules_val)
-                    .unwrap_or_else(|_| models::presets::default_app_rules())
-            } else {
-                models::presets::default_app_rules()
-            };
-
-            // Claude Code ranks against other apps through its own list entry.
-            let mut modified = models::presets::ensure_claude_code_rule(&mut app_rules);
-
-            // Proactively merge any missing default rules into the user's rules
-            for default_rule in models::presets::default_app_rules() {
-                if !app_rules.iter().any(|r| {
-                    r.process_name.to_lowercase() == default_rule.process_name.to_lowercase()
-                }) {
-                    app_rules.push(default_rule);
-                    modified = true;
-                }
-            }
-
-            if modified || rules_store.get("app_rules").is_none() {
-                let _ = rules_store.set("app_rules", serde_json::to_value(&app_rules).unwrap());
-                let _ = rules_store.save();
-            }
-
-            // 3. Set up tray
-            interface::tray::setup_tray(app, settings.global_enabled)?;
-
-            // 4. Create mpsc channel
-            let (tx, rx) = mpsc::channel::<EngineEvent>(100);
-
-            // 5. Create DiscordManager
-            let (_discord_manager, discord_handle) =
-                services::discord::DiscordManager::new(app.handle().clone());
-
-            // 6. Shared State (Consolidated)
-            let hook_token = settings_store
-                .get("claude_code_hook_token")
-                .and_then(|v| v.as_str().map(str::to_string))
-                .filter(|t| services::claude_code_config::is_valid_hook_token(t))
-                .unwrap_or_else(|| {
-                    let token = services::claude_code_config::generate_hook_token();
-                    settings_store.set("claude_code_hook_token", serde_json::json!(token));
-                    let _ = settings_store.save();
-                    token
-                });
-
-            let claude_server = services::claude_code_server::ClaudeServerManager::new();
-            let app_state = AppState::new(
-                app.handle().clone(),
-                discord_handle,
-                app_rules,
-                settings,
-                hook_token,
-                claude_server,
-            );
-
-            app.manage(app_state.clone());
-            app.manage(tx.clone());
-
-            // 7. Spawn Watcher Task
-            services::watcher::start_window_watcher(tx.clone(), app_state.clone());
-
-            // 8. Sync Claude Code HTTP Hook Receiver (only binds when enabled and installed)
-            {
-                let app_state_clone = app_state.clone();
-                let tx_clone = tx.clone();
-                tauri::async_runtime::spawn(async move {
-                    app_state_clone.sync_claude_server(tx_clone).await;
-                });
-            }
-
-            // 9. Spawn Engine Task
-            services::engine::start_engine(rx, app_state.clone());
-
-            // 10. Update service and its automatic checks
-            let updates: AppUpdateService = Arc::new(UpdateService::new(
-                app.package_info().version.to_string(),
-                TauriUpdateSource::new(app.handle().clone()),
-                TauriUpdateNotifier(app.handle().clone()),
-                StoredDismissedVersion(app.handle().clone()),
-            ));
-            app.manage(updates.clone());
-            if !tauri::is_dev() {
-                tauri::async_runtime::spawn(run_update_checks(updates, app_state));
-            }
-
-            Ok(())
+            logger::init(app.handle().clone());
+            show_main_window(app);
+            autostart::sync_autostart_entry();
+            start(app)
         })
         .invoke_handler(tauri::generate_handler![
-            commands::get_current_presence,
-            commands::get_presence_state,
-            commands::get_discord_user,
-            commands::get_connection_status,
-            commands::get_app_rules,
-            commands::update_app_rule,
-            commands::add_app_rule,
-            commands::delete_app_rule,
-            commands::reset_app_rules_to_defaults,
-            commands::reorder_app_rules,
-            commands::get_settings,
-            commands::update_settings,
-            commands::get_running_processes,
-            commands::get_platform_status,
-            commands::get_claude_code_status,
-            commands::connect_claude_code,
-            commands::disconnect_claude_code,
-            commands::select_claude_code_session,
+            commands::presence::get_current_presence,
+            commands::presence::get_presence_state,
+            commands::presence::get_discord_user,
+            commands::presence::get_connection_status,
+            commands::rules::get_app_rules,
+            commands::rules::update_app_rule,
+            commands::rules::add_app_rule,
+            commands::rules::delete_app_rule,
+            commands::rules::reset_app_rules_to_defaults,
+            commands::rules::reorder_app_rules,
+            commands::settings::get_settings,
+            commands::settings::update_settings,
+            commands::system::get_running_processes,
+            commands::system::discover_applications,
+            commands::system::get_platform_status,
+            commands::claude_code::get_claude_code_status,
+            commands::claude_code::connect_claude_code,
+            commands::claude_code::disconnect_claude_code,
+            commands::claude_code::select_claude_code_session,
             interface::update::get_update_status,
             interface::update::check_for_updates,
             interface::update::install_update,
             interface::update::dismiss_update,
         ])
-        .on_window_event(|window, event| match event {
-            tauri::WindowEvent::CloseRequested { api, .. } => {
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 window.hide().unwrap();
                 api.prevent_close();
             }
-            _ => {}
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
 
-    app.run(|app_handle, event| match event {
-        tauri::RunEvent::Exit => {
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::Exit = event {
             if let Some(state) = app_handle.try_state::<AppState>() {
                 log::info!("Application exiting, cleanly disconnecting Discord RPC...");
-                state
-                    .discord_handle
-                    .send(crate::models::types::EngineCommand::Disconnect);
+                state.discord.send(EngineCommand::Disconnect);
             }
         }
-        _ => {}
     });
 }
 
+/// The window starts hidden in `tauri.conf.json`, so `--minimized` launches never
+/// flash; every other launch shows it. It draws its own title bar.
+fn show_main_window(app: &tauri::App) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_decorations(false);
+        if !domain::startup::should_start_minimized(std::env::args()) {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }
+}
+
+/// Loads what was saved, connects the parts and starts them.
+fn start(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let handle = app.handle();
+    let catalog = Arc::new(load_catalog());
+    let store = Arc::new(TauriConfigStore(handle.clone()));
+    let settings = store.load_settings();
+    let rules = load_rules(&store, &catalog);
+    let hook_token = load_hook_token(&store);
+
+    interface::tray::setup_tray(app, settings.global_enabled)?;
+
+    // The state exists before the Discord thread that reports to it.
+    let (discord_handle, discord_link) = discord_channel();
+    let state = AppState::new(
+        rules,
+        settings,
+        discord_handle,
+        Arc::new(TauriUiNotifier(handle.clone())),
+        store,
+    );
+    let events = state.clone();
+    discord::start(
+        discord_link,
+        Arc::new(move |event| events.on_discord_event(event)),
+    );
+
+    let (engine, engine_events) = mpsc::channel::<EngineEvent>(100);
+    let hooks = ClaudeHooks::new(hook_token, state.clone(), engine.clone());
+    let _ = hooks.refresh_install_status();
+    app.manage(state.clone());
+    app.manage(engine.clone());
+    app.manage(hooks.clone());
+    app.manage(InstalledApps::new(catalog.clone()));
+
+    let (watched_state, watched_catalog) = (state.clone(), catalog.clone());
+    tauri::async_runtime::spawn(async move {
+        // Built in the task: finding out how to detect windows runs desktop tools
+        // on Linux, which must not hold up the window and the tray.
+        let source = activity_source(watched_catalog);
+        watcher::watch(source, watched_state, engine).await;
+    });
+    tauri::async_runtime::spawn(async move { hooks.sync_listener().await });
+    let presence_engine = PresenceEngine::new(state.clone(), catalog, SystemLookups, || {
+        chrono::Utc::now().timestamp()
+    });
+    tauri::async_runtime::spawn(presence_engine.run(engine_events));
+
+    let updates: AppUpdateService = Arc::new(UpdateService::new(
+        app.package_info().version.to_string(),
+        TauriUpdateSource::new(handle.clone()),
+        TauriUpdateNotifier(handle.clone()),
+        StoredDismissedVersion(handle.clone()),
+    ));
+    app.manage(updates.clone());
+    if !tauri::is_dev() {
+        tauri::async_runtime::spawn(run_update_checks(updates, state));
+    }
+    Ok(())
+}
+
+/// The saved rules, with the Claude Code entry and corrected catalog names.
+fn load_rules(store: &TauriConfigStore, catalog: &AppCatalog) -> Vec<AppRule> {
+    let mut rules = store.load_rules().unwrap_or_else(default_app_rules);
+    let added = ensure_claude_code_rule(&mut rules);
+    let repaired = repair_catalog_names(&mut rules, catalog);
+    if added || repaired || !store.has_rules() {
+        let _ = store.save_rules(&rules);
+    }
+    rules
+}
+
+fn load_hook_token(store: &TauriConfigStore) -> String {
+    store
+        .load_hook_token()
+        .filter(|token| is_valid_hook_token(token))
+        .unwrap_or_else(|| {
+            let token = generate_hook_token();
+            let _ = store.save_hook_token(&token);
+            token
+        })
+}
+
 /// Checks for updates for as long as the app runs, while the setting is on.
-async fn run_update_checks(updates: AppUpdateService, app_state: AppState) {
+async fn run_update_checks(updates: AppUpdateService, state: AppState) {
     let mut delay = STARTUP_CHECK_DELAY;
     loop {
         tokio::time::sleep(delay).await;
-        let outcome = if app_state.get_settings().await.update_check_enabled {
+        let outcome = if state.settings().update_check_enabled {
             updates.check_automatically().await
         } else {
             CheckOutcome::Skipped

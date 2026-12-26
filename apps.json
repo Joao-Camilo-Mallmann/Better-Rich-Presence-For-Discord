@@ -884,10 +884,7 @@
   {
     "id": "lookerstudio",
     "name": "Looker Studio (web)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "data",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/looker.png"
   },
@@ -914,10 +911,7 @@
   {
     "id": "excel_analysis",
     "name": "Excel (Data Analysis)",
-    "executables": [
-      "excel.exe",
-      "excel"
-    ],
+    "executables": [],
     "category": "data",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftexcel.png"
   },
@@ -1004,30 +998,21 @@
   {
     "id": "googledocs",
     "name": "Google Docs (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googledocs.png"
   },
   {
     "id": "googlesheets",
     "name": "Google Sheets (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlesheets.png"
   },
   {
     "id": "googleslides",
     "name": "Google Slides (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googleslides.png"
   },
@@ -1085,8 +1070,7 @@
     "id": "libreoffice_calc",
     "name": "LibreOffice Calc",
     "executables": [
-      "scalc.exe",
-      "soffice"
+      "scalc.exe"
     ],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/libreofficecalc.png"
@@ -1095,8 +1079,7 @@
     "id": "libreoffice_impress",
     "name": "LibreOffice Impress",
     "executables": [
-      "simpress.exe",
-      "soffice"
+      "simpress.exe"
     ],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/libreofficeimpress.png"
@@ -1113,10 +1096,7 @@
   {
     "id": "openoffice",
     "name": "Apache OpenOffice",
-    "executables": [
-      "soffice.exe",
-      "soffice"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/apacheopenoffice.png"
   },
@@ -1251,20 +1231,14 @@
   {
     "id": "readme",
     "name": "ReadMe (docs)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/readme.png"
   },
   {
     "id": "gitbook",
     "name": "GitBook",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gitbook.png"
   },
@@ -1450,10 +1424,7 @@
   {
     "id": "googlemeet",
     "name": "Google Meet (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "communication",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlemeet.png"
   },
@@ -1490,10 +1461,7 @@
   {
     "id": "gmail_app",
     "name": "Gmail (App)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "mail",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gmail.png"
   },
@@ -1510,10 +1478,7 @@
   {
     "id": "figjam",
     "name": "FigJam",
-    "executables": [
-      "figma.exe",
-      "figma"
-    ],
+    "executables": [],
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/figma.png"
   },
@@ -1689,10 +1654,7 @@
   {
     "id": "penpot",
     "name": "Penpot",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/penpot.png"
   },
@@ -2235,10 +2197,7 @@
   {
     "id": "googlecalendar",
     "name": "Google Calendar (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlecalendar.png"
   },
@@ -2255,140 +2214,98 @@
   {
     "id": "aws_console",
     "name": "AWS Console (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/amazonaws.png"
   },
   {
     "id": "azure_portal",
     "name": "Azure Portal (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftazure.png"
   },
   {
     "id": "gcp_console",
     "name": "Google Cloud Console (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlecloud.png"
   },
   {
     "id": "digitalocean",
     "name": "DigitalOcean",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/digitalocean.png"
   },
   {
     "id": "cloudflare",
     "name": "Cloudflare Dashboard",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/cloudflare.png"
   },
   {
     "id": "vercel",
     "name": "Vercel Dashboard",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/vercel.png"
   },
   {
     "id": "netlify",
     "name": "Netlify Dashboard",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/netlify.png"
   },
   {
     "id": "render",
     "name": "Render.com",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/render.png"
   },
   {
     "id": "railway",
     "name": "Railway",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/railway.png"
   },
   {
     "id": "react_devtools",
     "name": "React DevTools",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/react.png"
   },
   {
     "id": "vuejs_devtools",
     "name": "Vue DevTools",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/vuedotjs.png"
   },
   {
     "id": "angular_devtools",
     "name": "Angular DevTools",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/angular.png"
   },
   {
     "id": "nextjs",
     "name": "Next.js (Dev Server)",
-    "executables": [
-      "node.exe",
-      "node"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/nextdotjs.png"
   },
   {
     "id": "nuxt",
     "name": "Nuxt (Dev Server)",
-    "executables": [
-      "node.exe",
-      "node"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/nuxtdotjs.png"
   },
@@ -2396,8 +2313,7 @@
     "id": "adobeacrobat_reader",
     "name": "Adobe Acrobat Reader",
     "executables": [
-      "acrord32.exe",
-      "acrobat"
+      "acrord32.exe"
     ],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobeacrobatreader.png"
@@ -2424,50 +2340,35 @@
   {
     "id": "calendly",
     "name": "Calendly (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/calendly.png"
   },
   {
     "id": "zapier",
     "name": "Zapier (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/zapier.png"
   },
   {
     "id": "ifttt",
     "name": "IFTTT (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/ifttt.png"
   },
   {
     "id": "make",
     "name": "Make (Integromat)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/make.png"
   },
   {
     "id": "n8n",
     "name": "n8n",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/n8n.png"
   },
@@ -2532,130 +2433,91 @@
   {
     "id": "xero",
     "name": "Xero (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/xero.png"
   },
   {
     "id": "stripe_dashboard",
     "name": "Stripe Dashboard",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/stripe.png"
   },
   {
     "id": "paypal",
     "name": "PayPal (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/paypal.png"
   },
   {
     "id": "hubspot",
     "name": "HubSpot",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/hubspot.png"
   },
   {
     "id": "salesforce",
     "name": "Salesforce",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/salesforce.png"
   },
   {
     "id": "mailchimp",
     "name": "Mailchimp",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/mailchimp.png"
   },
   {
     "id": "googleanalytics",
     "name": "Google Analytics (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googleanalytics.png"
   },
   {
     "id": "googleads",
     "name": "Google Ads (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googleads.png"
   },
   {
     "id": "semrush",
     "name": "Semrush",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/semrush.png"
   },
   {
     "id": "ahrefs",
     "name": "Ahrefs",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/ahrefs.png"
   },
   {
     "id": "browserstack",
     "name": "BrowserStack",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/browserstack.png"
   },
   {
     "id": "bitrise",
     "name": "Bitrise",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/bitrise.png"
   },
   {
     "id": "expo",
     "name": "Expo (Dev Tools)",
-    "executables": [
-      "node.exe",
-      "node"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/expo.png"
   },
@@ -2672,10 +2534,7 @@
   {
     "id": "reactnative",
     "name": "React Native (Metro)",
-    "executables": [
-      "node.exe",
-      "node"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/react.png"
   },
@@ -2732,60 +2591,42 @@
   {
     "id": "googlefonts",
     "name": "Google Fonts (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/googlefonts.png"
   },
   {
     "id": "shopify",
     "name": "Shopify",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/shopify.png"
   },
   {
     "id": "woocommerce",
     "name": "WooCommerce (Admin)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/woocommerce.png"
   },
   {
     "id": "wordpress",
     "name": "WordPress Admin",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/wordpress.png"
   },
   {
     "id": "wix",
     "name": "Wix",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/wix.png"
   },
   {
     "id": "webflow",
     "name": "Webflow",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/webflow.png"
   },
@@ -2822,10 +2663,7 @@
   {
     "id": "githubcopilot",
     "name": "GitHub Copilot",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/githubcopilot.png"
   },
@@ -2842,20 +2680,14 @@
   {
     "id": "midjourney",
     "name": "Midjourney (Discord)",
-    "executables": [
-      "discord.exe",
-      "discord"
-    ],
+    "executables": [],
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/midjourney.png"
   },
   {
     "id": "huggingface",
     "name": "Hugging Face (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/huggingface.png"
   },
@@ -2882,10 +2714,7 @@
   {
     "id": "smallpdf",
     "name": "Smallpdf (PWA)",
-    "executables": [
-      "chrome.exe",
-      "chrome"
-    ],
+    "executables": [],
     "category": "productivity"
   },
   {
