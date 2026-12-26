@@ -33,7 +33,7 @@ impl<'a> Program<'a> {
 
     /// The browser id when this program runs under another browser's name
     /// (Helium as `chrome.exe`, Tor Browser as `firefox`).
-    fn browser_fork(&self, catalog: &AppCatalog) -> Option<&'static str> {
+    pub fn browser_fork(&self, catalog: &AppCatalog) -> Option<&'static str> {
         let id = self.browser?;
         let owner = catalog.find_app(self.process_name)?;
         (owner.id != id).then_some(id)

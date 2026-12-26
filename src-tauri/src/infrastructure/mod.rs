@@ -10,6 +10,7 @@ pub mod claude_code_metadata;
 pub mod claude_code_server;
 pub mod detection_status;
 pub mod discord;
+pub mod installed_apps;
 pub mod logger;
 pub mod lookups;
 pub mod processes;

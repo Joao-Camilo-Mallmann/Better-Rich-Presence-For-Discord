@@ -33,6 +33,21 @@ pub fn display_process_name(process_name: &str) -> String {
     }
 }
 
+/// A process name made readable for an app nobody named: `my-tool.exe` becomes
+/// `My Tool`.
+pub fn title_case_process_name(process_name: &str) -> String {
+    let words: Vec<String> = without_exe_suffix(process_name)
+        .split(['-', '_', ' '])
+        .map(|word| {
+            let mut chars = word.chars();
+            chars.next().map_or(String::new(), |first| {
+                first.to_uppercase().collect::<String>() + chars.as_str()
+            })
+        })
+        .collect();
+    words.join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,5 +74,15 @@ mod tests {
             assert_eq!(normalize_process_name(name), name);
         }
         assert_eq!(display_process_name("微信.exe"), "微信");
+    }
+
+    #[test]
+    fn unnamed_apps_get_a_readable_name() {
+        assert_eq!(title_case_process_name("my-tool.exe"), "My Tool");
+        assert_eq!(
+            title_case_process_name("gnome_text editor"),
+            "Gnome Text Editor"
+        );
+        assert_eq!(title_case_process_name("文字"), "文字");
     }
 }

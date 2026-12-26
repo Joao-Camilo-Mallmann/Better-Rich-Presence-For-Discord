@@ -1,49 +1,21 @@
-//! The running processes a user can pick an app from.
+//! The running programs a user can pick an app from.
 
-use crate::domain::app_name::{is_own_process, without_exe_suffix};
+use crate::domain::app_name::is_own_process;
+use crate::domain::catalog::AppCatalog;
+use crate::domain::discovery::FoundApp;
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct SystemProcessInfo {
-    pub process_name: String,
-    pub display_name: String,
-}
-
-fn format_display_name(process_name: &str) -> String {
-    // Capitalize first letter of each word
-    let parts: Vec<&str> = without_exe_suffix(process_name)
-        .split(['-', '_', ' '])
-        .collect();
-    let capitalized: Vec<String> = parts
-        .into_iter()
-        .map(|p| {
-            let mut chars = p.chars();
-            match chars.next() {
-                None => String::new(),
-                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
-            }
-        })
-        .collect();
-
-    capitalized.join(" ")
-}
-
-/// Running processes by name, each once, without background services.
-pub fn running_processes() -> Vec<SystemProcessInfo> {
-    let mut processes = list_processes();
-    processes.sort_by(|a, b| a.process_name.cmp(&b.process_name));
-    processes.dedup_by(|a, b| a.process_name == b.process_name);
-    processes
-}
-
+/// Running programs without background services. A program with several
+/// processes is listed once per process.
 #[cfg(not(target_os = "linux"))]
-fn list_processes() -> Vec<SystemProcessInfo> {
+pub fn running_programs(catalog: &AppCatalog) -> Vec<FoundApp> {
     use sysinfo::System;
     let mut sys = System::new();
 
     sys.refresh_processes_specifics(
         sysinfo::ProcessesToUpdate::All,
         true,
-        sysinfo::ProcessRefreshKind::nothing(),
+        // The path tells browsers with a shared name apart.
+        sysinfo::ProcessRefreshKind::nothing().with_exe(sysinfo::UpdateKind::Always),
     );
 
     let mut processes = Vec::new();
@@ -75,11 +47,8 @@ fn list_processes() -> Vec<SystemProcessInfo> {
                 continue;
             }
 
-            let display_name = format_display_name(&name);
-            processes.push(SystemProcessInfo {
-                process_name: lower_name,
-                display_name,
-            });
+            let path = process.exe().map(|path| path.to_string_lossy());
+            processes.push(FoundApp::new(&name, path.as_deref(), None, catalog));
         }
     }
     processes
@@ -88,8 +57,8 @@ fn list_processes() -> Vec<SystemProcessInfo> {
 /// Linux: the current user's processes that have an executable (kernel
 /// threads have none), named by executable file name, without desktop daemons.
 #[cfg(target_os = "linux")]
-fn list_processes() -> Vec<SystemProcessInfo> {
-    use crate::infrastructure::activity::linux::process::exe_name;
+pub fn running_programs(catalog: &AppCatalog) -> Vec<FoundApp> {
+    use crate::infrastructure::activity::linux::process::{exe_name, exe_path};
     use std::os::unix::fs::MetadataExt;
 
     let Ok(my_uid) = std::fs::metadata("/proc/self").map(|m| m.uid()) else {
@@ -118,11 +87,12 @@ fn list_processes() -> Vec<SystemProcessInfo> {
         if is_linux_background_process(&name) {
             continue;
         }
-        processes.push(SystemProcessInfo {
-            // `foo.bin` wrappers display as "Foo"; rules still match `foo.bin`.
-            display_name: format_display_name(name.trim_end_matches(".bin")),
-            process_name: name,
-        });
+        // `foo.bin` wrappers display as "Foo"; rules still match `foo.bin`.
+        let display_name = name
+            .strip_suffix(".bin")
+            .map(crate::domain::app_name::title_case_process_name);
+        let path = exe_path(pid);
+        processes.push(FoundApp::new(&name, path.as_deref(), display_name, catalog));
     }
     processes
 }
@@ -211,7 +181,7 @@ mod tests {
 
     #[test]
     fn linux_process_list_has_no_kernel_threads() {
-        let processes = list_processes();
+        let processes = running_programs(&crate::infrastructure::catalog::load_catalog());
         assert!(processes
             .iter()
             .all(|p| !p.process_name.starts_with("kworker")));

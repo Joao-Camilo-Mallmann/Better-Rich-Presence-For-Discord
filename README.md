@@ -226,7 +226,7 @@ The background core is written in Rust with Tauri 2 instead of Electron. It typi
 
 ### Can I add an app that is not in the catalog?
 
-Yes. Add any executable in the **Apps** tab for yourself, or open a pull request with one entry in [`apps.json`](apps.json) so everyone gets it. See [CONTRIBUTING.md](CONTRIBUTING.md#add-an-app-to-appsjson).
+Yes. Pick any installed or running app in the **Apps** tab for yourself, or open a pull request with one entry in [`apps.json`](apps.json) so everyone gets it. See [CONTRIBUTING.md](CONTRIBUTING.md#add-an-app-to-appsjson).
 
 ---
 

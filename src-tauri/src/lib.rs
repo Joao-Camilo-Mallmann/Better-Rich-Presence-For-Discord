@@ -26,6 +26,7 @@ use crate::infrastructure::activity::activity_source;
 use crate::infrastructure::catalog::load_catalog;
 use crate::infrastructure::claude_code_config::{generate_hook_token, is_valid_hook_token};
 use crate::infrastructure::claude_code_hooks::ClaudeHooks;
+use crate::infrastructure::installed_apps::InstalledApps;
 use crate::infrastructure::lookups::SystemLookups;
 use crate::infrastructure::store::TauriConfigStore;
 use crate::infrastructure::updater::{StoredDismissedVersion, TauriUpdateSource};
@@ -63,6 +64,7 @@ pub fn run() {
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::system::get_running_processes,
+            commands::system::discover_applications,
             commands::system::get_platform_status,
             commands::claude_code::get_claude_code_status,
             commands::claude_code::connect_claude_code,
@@ -136,6 +138,7 @@ fn start(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(state.clone());
     app.manage(engine.clone());
     app.manage(hooks.clone());
+    app.manage(InstalledApps::new(catalog.clone()));
 
     let source = activity_source(catalog.clone());
     tauri::async_runtime::spawn(watcher::watch(source, state.clone(), engine));

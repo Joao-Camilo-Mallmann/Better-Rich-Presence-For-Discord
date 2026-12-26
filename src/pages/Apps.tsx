@@ -2,13 +2,12 @@ import { Activity, ListOrdered, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { findCoveringRule } from "../apps/catalog";
 import { AppList } from "../components/AppList";
+import { AppPicker } from "../components/AppPicker";
 import { useClaudeCode } from "../hooks/useClaudeCode";
 import { usePresence } from "../hooks/usePresence";
-import { ProcessPicker } from "../components/ProcessPicker";
 import { SegmentedControl, type SegmentedOption } from "../components/SegmentedControl";
 import { useAppRules } from "../hooks/useAppRules";
 import { AppRule } from "../types";
-import { getDefaultProcessRules } from "../utils/processDefaults";
 
 interface AppsProps {
   /** Whether Priority list mode is on, which is when list order matters. */
@@ -66,15 +65,11 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
     display_name: string;
   }) => {
     if (findCoveringRule(rules, proc.process_name)) return setShowPicker(false);
-    const defaults = getDefaultProcessRules(
-      proc.process_name,
-      proc.display_name,
-    );
     await addRule({
       process_name: proc.process_name,
       display_name: proc.display_name,
-      details: defaults.details,
-      state: defaults.state,
+      details: proc.display_name,
+      state: "Working",
       large_image: "auto",
       enabled: true,
     } as AppRule);
@@ -160,7 +155,7 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
       />
 
       {showPicker && (
-        <ProcessPicker
+        <AppPicker
           onClose={() => setShowPicker(false)}
           onSelect={selectProcess}
           existingRules={rules}
