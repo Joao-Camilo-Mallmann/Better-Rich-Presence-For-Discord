@@ -12,14 +12,15 @@ interface AppRuleCardProps {
   totalRules: number;
   /** False while the list is filtered: positions are hidden and moving is disabled. */
   canReorder: boolean;
-  /** Whether the editor is open from the start: the app was picked in the picker. */
-  startOpen?: boolean;
+  /** Set when the app was picked in the picker; a new value for each time. */
+  pick?: object | null;
   /** Said in the editor of an app that was just added. */
   addedNote?: string;
   onEditorClose?: () => void;
   /** True while this card is being dragged. */
   lifted?: boolean;
-  onUpdate: (rule: AppRule) => void;
+  /** Says whether the change was saved. */
+  onUpdate: (rule: AppRule) => Promise<boolean>;
   onDelete: (processName: string) => void;
   /** `origin` is the control that asked for the move, so focus can return to it. */
   onMoveUp: (origin: HTMLElement) => void;
@@ -120,10 +121,14 @@ function hasDefaultRuleText(rule: AppRule): boolean {
   return hasDefaultDetails(rule) && (state === "" || state === "working");
 }
 
-/** What the editor starts with. Automatic text is not the user's, so its lines
- *  are empty. */
+/** What the editor starts with. Text that is not the user's is left out: a first
+ *  line with only the name, and "Working" under it. */
 function editableRule(rule: AppRule): AppRule {
-  return hasDefaultRuleText(rule) ? { ...rule, details: "", state: "" } : { ...rule };
+  return {
+    ...rule,
+    details: hasDefaultDetails(rule) ? "" : rule.details,
+    state: hasDefaultRuleText(rule) ? "" : rule.state,
+  };
 }
 
 /** Whether a field under "More options" is in use. */
@@ -228,7 +233,7 @@ export function AppRuleCard({
   index,
   totalRules,
   canReorder,
-  startOpen = false,
+  pick = null,
   addedNote,
   onEditorClose,
   lifted = false,
@@ -241,9 +246,10 @@ export function AppRuleCard({
   livePresence = null,
 }: AppRuleCardProps) {
   const isClaudeCode = rule.process_name === CLAUDE_CODE_RULE_ID;
-  const [expanded, setExpanded] = useState(startOpen);
-  const [showMore, setShowMore] = useState(() => usesMoreOptions(rule));
-  const [editRule, setEditRule] = useState<AppRule>(() => editableRule(rule));
+  const [expanded, setExpanded] = useState(false);
+  const [seenPick, setSeenPick] = useState<object | null>(null);
+  const [showMore, setShowMore] = useState(false);
+  const [editRule, setEditRule] = useState<AppRule>(rule);
   const [isEditingPriority, setIsEditingPriority] = useState(false);
   const [priorityInput, setPriorityInput] = useState("");
   // The line the Insert buttons write to: the one edited last, First line until then.
@@ -276,6 +282,19 @@ export function AppRuleCard({
     setShowMore(usesMoreOptions(rule));
     setActiveLine(null);
     setExpanded(true);
+  };
+
+  // Picking an app opens its editor. One that is open already keeps what was typed.
+  if (pick !== seenPick) {
+    setSeenPick(pick);
+    if (pick && !expanded) openEditor();
+  }
+
+  const isEdited = JSON.stringify(editRule) !== JSON.stringify(editableRule(rule));
+
+  const saveEdit = async () => {
+    // The switch above saves by itself and may have changed meanwhile.
+    if (await onUpdate({ ...editRule, enabled: rule.enabled })) closeEditor();
   };
 
   const closeEditor = () => {
@@ -595,17 +614,13 @@ export function AppRuleCard({
                 style={{ borderRadius: "6px" }}
                 onClick={closeEditor}
               >
-                {addedNote ? "Close" : "Cancel"}
+                {addedNote && !isEdited ? "Close" : "Cancel"}
               </button>
               <button
                 type="button"
                 className="neo-btn bg-primary text-white px-4 py-2 text-[12px]"
                 style={{ borderRadius: "6px" }}
-                onClick={() => {
-                  // The switch above saves by itself and may have changed meanwhile.
-                  onUpdate({ ...editRule, enabled: rule.enabled });
-                  closeEditor();
-                }}
+                onClick={saveEdit}
               >
                 Save
               </button>

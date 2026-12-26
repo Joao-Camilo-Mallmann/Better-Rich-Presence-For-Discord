@@ -3,7 +3,7 @@
 ### Requirement: Apps view
 The Apps view SHALL list the configured apps in the user's order under "Your list", including the Claude Code entry, and SHALL say that apps show on Discord without being in the list. Each row shows the icon, the name, a one-line preview of the text, a switch and an edit control; an app that is switched off reads "Hidden from Discord". The Claude Code entry has no edit or remove control. An app without an icon SHALL show the first letter of its name.
 
-Positions, move controls and dragging SHALL be offered only where order has an effect: in "My list first", and in "App I'm using" while Claude Code and a terminal app are both in the list. There, while the list is not filtered, the user SHALL be able to move an app by dragging its card from anywhere on the row, by the move up and down controls, by typing a new position, and by pressing Alt+Up or Alt+Down while the row has focus. The search field SHALL be shown from 8 apps on.
+Positions, move controls and dragging SHALL be offered only where order has an effect: in "My list first", and in "App I'm using" while Claude Code and an app it can run in (a terminal or the Claude app) are both in the list. There, while the list is not filtered, the user SHALL be able to move an app by dragging its card from anywhere on the row, by the move up and down controls, by typing a new position, and by pressing Alt+Up or Alt+Down while the row has focus. The search field SHALL be shown from 8 apps on. A change that cannot be saved SHALL be reported in the view and SHALL change nothing.
 
 #### Scenario: Add an app
 - **WHEN** the user selects "Add app" and picks a running app
@@ -16,7 +16,7 @@ Positions, move controls and dragging SHALL be offered only where order has an e
 
 #### Scenario: No apps yet
 - **WHEN** the list has only the Claude Code entry
-- **THEN** the view reads "Nothing to set up", explains that apps already show and that password managers and private windows stay hidden, and offers "Add app"
+- **THEN** the view reads "Nothing to set up", explains that apps already show, that password managers and private windows of Firefox and Edge stay hidden and other browsers show without the page, and offers "Add app"
 
 #### Scenario: Claude Code entry
 - **WHEN** the Apps view lists the Claude Code entry
@@ -48,8 +48,16 @@ Positions, move controls and dragging SHALL be offered only where order has an e
 - **THEN** the app moves down one place, focus stays on its row, and the new position is announced to assistive technology
 
 #### Scenario: Order without an effect
-- **WHEN** "App I'm using" is selected and no terminal app is in the list
+- **WHEN** "App I'm using" is selected and neither a terminal nor the Claude app is in the list
 - **THEN** the rows have no position and no move controls
+
+#### Scenario: Saving fails
+- **WHEN** the user adds an app or saves an edit and the list cannot be written
+- **THEN** the view says that nothing was changed, and the text in an open editor stays
+
+#### Scenario: Unsaved text
+- **WHEN** the user typed text in one app's editor and then picks another app in "Add app"
+- **THEN** both editors are open and the typed text is still there
 
 #### Scenario: Switched off while editing
 - **WHEN** the editor of an app is open, the user switches the app off and selects Save

@@ -2,6 +2,8 @@
 
 - [x] 1.1 The generated activity for every rule with the default text, with tests for empty lines, the old "Working", a renamed app, and a first line of the user's own
 
+- [x] 1.2 The user's name for a renamed editor, with tests
+
 ## 2. Add app
 
 - [x] 2.1 `groupApps` with its order of groups and tests
@@ -14,6 +16,8 @@
 - [x] 3.3 Rows: "Hidden from Discord", "Automatic text", placeholders in words, a letter for a missing icon
 - [x] 3.4 The added or picked app opens with its note; "More options" open when in use; Save keeps the switch
 - [x] 3.5 The new mode names in the Now and Settings views
+- [x] 3.6 Failed saves are reported and dropped; typed text survives picking another app
+- [x] 3.7 One list of apps that can run Claude Code on both sides, compared by `cargo test`
 
 ## 4. Verification
 

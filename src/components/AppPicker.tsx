@@ -140,7 +140,7 @@ function AppButton({
       <button
         type="button"
         onClick={onPress}
-        aria-label={isAdded ? `Edit ${app.display_name}` : `Add ${app.display_name}`}
+        aria-label={`${isAdded ? "Edit" : "Add"} ${app.display_name}${isShared ? ` (${app.process_name})` : ""}`}
         className="w-full flex items-center gap-3 px-2.5 py-2 text-left bg-surface-onyx neo-border-2 neo-press hover:bg-primary group"
         style={{ borderRadius: "6px", boxShadow: "3px 3px 0 var(--neo-shadow-color)" }}
       >

@@ -107,3 +107,29 @@ fn every_event_the_frontend_listens_to_is_sent() {
         );
     }
 }
+
+/// The string literals of the list declared by the line that contains `name`.
+fn literals_of(relative: &str, name: &str) -> BTreeSet<String> {
+    let source = fs::read_to_string(repo_root().join(relative)).expect("source file is readable");
+    source
+        .lines()
+        .skip_while(|line| !line.contains(name))
+        .skip(1)
+        .take_while(|line| !line.starts_with(']'))
+        .filter_map(|line| line.trim().strip_prefix('"')?.split('"').next())
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn both_sides_know_the_same_programs_that_can_run_claude_code() {
+    let backend = literals_of(
+        "src-tauri/src/domain/claude_code.rs",
+        "const CLAUDE_CODE_HOSTS",
+    );
+    assert!(backend.contains("windowsterminal"));
+    assert_eq!(
+        backend,
+        literals_of("src/apps/claudeCodeHosts.ts", "const CLAUDE_CODE_HOSTS")
+    );
+}

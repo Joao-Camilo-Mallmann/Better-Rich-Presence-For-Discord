@@ -30,3 +30,16 @@ A rule SHALL carry `share_window_title`: `true`, `false`, or not set. `true` tur
 #### Scenario: Only a first line of the user's own
 - **WHEN** a rule has details `Reading` and an empty second line
 - **THEN** `state` is empty
+
+## ADDED Requirements
+
+### Requirement: A name the user gave an app is shown
+When an enabled rule's name is not the one the app came with (its catalog name, or a name made from its process name), `details` and `large_text` SHALL use the rule's name, also for editors that show file and workspace.
+
+#### Scenario: Renamed editor
+- **WHEN** the rule for `code.exe` was renamed to `Work` and has the default text, and the window title is `main.rs - my-project - Visual Studio Code`
+- **THEN** `details` is `Work · my-project`, `state` is `Editing main.rs (Rust)` and `large_text` is `Work`
+
+#### Scenario: Name that came with the app
+- **WHEN** the rule for `code.exe` is named `Visual Studio Code` and the window title is `main.rs - my-project - VSCodium`
+- **THEN** `details` is `VSCodium · my-project`

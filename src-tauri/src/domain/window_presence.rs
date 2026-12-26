@@ -2,7 +2,9 @@
 //! text and images Discord gets. Pure rules; the engine decides when to publish.
 
 use crate::domain::activity_text::format_app_presence;
-use crate::domain::app_name::{display_process_name, normalize_process_name};
+use crate::domain::app_name::{
+    display_process_name, normalize_process_name, title_case_process_name,
+};
 use crate::domain::browser::{classify_browser_window, is_browser_process, WindowPrivacy};
 use crate::domain::catalog::{AppCatalog, AppEntry};
 use crate::domain::claude_code::{
@@ -505,6 +507,17 @@ impl WindowView<'_> {
         editor_window(self.app, &self.window.window_title)
     }
 
+    /// The name the user gave the app; `None` when it is the one it came with.
+    fn own_name(&self) -> Option<&str> {
+        let rule = self.rule?;
+        let name = rule.display_name.trim();
+        let came_with_it = name.is_empty()
+            || self.app.is_some_and(|app| app.name == name)
+            || display_process_name(&rule.process_name).eq_ignore_ascii_case(name)
+            || title_case_process_name(&rule.process_name).eq_ignore_ascii_case(name);
+        (!came_with_it).then_some(name)
+    }
+
     /// What an editor's timer belongs to; `None` when this is not an editor.
     pub fn editor_workspace(&self) -> Option<String> {
         let editor = self.editor()?;
@@ -531,13 +544,16 @@ impl WindowView<'_> {
         let title = &self.window.window_title;
         match (self.editor(), self.rule) {
             (Some(EditorWindow::VsCode(window)), _) => build_editor_presence(
-                window.name.to_string(),
+                self.own_name().unwrap_or(window.name).to_string(),
                 window.catalog_id.to_string(),
                 &window.context,
                 editor_since,
             ),
             (Some(EditorWindow::Other(app, context)), rule) => build_editor_presence(
-                discord_name.unwrap_or_else(|| app.name.clone()),
+                self.own_name()
+                    .map(str::to_string)
+                    .or(discord_name)
+                    .unwrap_or_else(|| app.name.clone()),
                 rule.map(|rule| rule.large_image.trim())
                     .filter(|image| !is_automatic_image(image))
                     .map(str::to_string)

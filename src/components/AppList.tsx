@@ -7,9 +7,10 @@ interface AppListProps {
   rules: AppRule[];
   filteredRules: AppRule[];
   canReorder: boolean;
-  onUpdateRule: (rule: AppRule) => Promise<void>;
-  onDeleteRule: (processName: string) => Promise<void>;
-  onReorderRules: (newOrder: string[]) => Promise<void>;
+  // Each says whether the change was saved.
+  onUpdateRule: (rule: AppRule) => Promise<boolean>;
+  onDeleteRule: (processName: string) => Promise<boolean>;
+  onReorderRules: (newOrder: string[]) => Promise<boolean>;
   /** The app picked in the picker: its card is brought into view and opened. */
   picked: { processName: string } | null;
   /** Said in that card when the app is new. */
@@ -136,12 +137,7 @@ export function AppList({
     setAnnouncement(
       `${moved.display_name} moved to position ${targetIndex + 1} of ${shownRules.length}.`,
     );
-    try {
-      await onReorderRules(newOrder);
-    } catch (err) {
-      console.error("Failed to reorder rules:", err);
-      setPending(null);
-    }
+    if (!(await onReorderRules(newOrder))) setPending(null);
   };
 
   /** A move started from the keyboard or a button: keeps focus where the user was. */
@@ -187,13 +183,11 @@ export function AppList({
                 onKeyDown={(event) => handleRowKeyDown(event, idx)}
               >
                 <AppRuleCard
-                  // A picked card starts anew, with its editor open.
-                  key={isPicked ? "picked" : "listed"}
                   rule={rule}
                   index={idx}
                   totalRules={shownRules.length}
                   canReorder={canReorder}
-                  startOpen={isPicked}
+                  pick={isPicked ? picked : null}
                   addedNote={isPicked ? addedNote : undefined}
                   onEditorClose={() => {
                     if (isPicked) onPickedClose();

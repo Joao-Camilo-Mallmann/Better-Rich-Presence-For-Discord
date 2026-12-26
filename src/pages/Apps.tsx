@@ -1,6 +1,7 @@
 import { Plus, Search } from "lucide-react";
 import { useState } from "react";
-import { CLAUDE_CODE_RULE_ID, findByExecutable } from "../apps/catalog";
+import { CLAUDE_CODE_RULE_ID } from "../apps/catalog";
+import { hostsClaudeCode } from "../apps/claudeCodeHosts";
 import type { DiscoveredApp } from "../apps/discovery";
 import { AppList } from "../components/AppList";
 import { AppPicker } from "../components/AppPicker";
@@ -58,11 +59,10 @@ function claudeCodeLineFor(status: ReturnType<typeof useClaudeCode>["status"]) {
 }
 
 /** Whether order changes anything in App I'm using: only between Claude Code
- *  sessions and the terminal apps they run in. */
+ *  sessions and the apps they run in, which are terminals and the Claude app. */
 function orderMattersForClaudeCode(rules: AppRule[]): boolean {
   const isClaudeCodeOn = rules.some((r) => r.process_name === CLAUDE_CODE_RULE_ID && r.enabled);
-  const isTerminal = (r: AppRule) => findByExecutable(r.process_name)?.category === "terminal";
-  return isClaudeCodeOn && rules.some(isTerminal);
+  return isClaudeCodeOn && rules.some((r) => hostsClaudeCode(r.process_name));
 }
 
 /** The "Apps" view: the rules that decide what Discord shows for each app. */
@@ -78,6 +78,7 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
   const [showPicker, setShowPicker] = useState(false);
   const [picked, setPicked] = useState<{ processName: string } | null>(null);
   const [addedNote, setAddedNote] = useState<string | undefined>();
+  const [saveFailed, setSaveFailed] = useState(false);
   const mode: Mode = priorityMode ? "priority" : "dynamic";
   const isNewList = rules.every((r) => r.process_name === CLAUDE_CODE_RULE_ID);
 
@@ -100,29 +101,36 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
     setAddedNote(note);
   };
 
-  // The note is about the moment an app was added: any change outdates it.
-  const updateAndDropNote = (rule: AppRule) => {
+  /** Runs a change of the list and says whether it was saved. */
+  const save = async (change: Promise<void>) => {
+    // The note is about the moment an app was added: any change outdates it.
     setAddedNote(undefined);
-    return updateRule(rule);
-  };
-  const reorderAndDropNote = (order: string[]) => {
-    setAddedNote(undefined);
-    return reorderRules(order);
+    try {
+      await change;
+      setSaveFailed(false);
+      return true;
+    } catch {
+      // useAppRules logged why.
+      setSaveFailed(true);
+      return false;
+    }
   };
 
   const addApp = async (app: DiscoveredApp) => {
     // Closed first, so a double click cannot add the app twice.
     setShowPicker(false);
-    await addRule({
-      process_name: app.process_name,
-      display_name: app.display_name,
-      // Empty lines mean automatic text.
-      details: "",
-      state: "",
-      large_image: "auto",
-      enabled: true,
-    });
-    showCard(app.process_name, ADDED_TEXT[mode]);
+    const isSaved = await save(
+      addRule({
+        process_name: app.process_name,
+        display_name: app.display_name,
+        // Empty lines mean automatic text.
+        details: "",
+        state: "",
+        large_image: "auto",
+        enabled: true,
+      }),
+    );
+    if (isSaved) showCard(app.process_name, ADDED_TEXT[mode]);
   };
 
   if (loading) {
@@ -188,8 +196,9 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
               Nothing to set up
             </h3>
             <p className="text-[13px] leading-snug text-ink">
-              Apps you use already show on Discord with their name. Password managers and
-              private windows stay hidden.
+              Apps you use already show on Discord with their name. Password managers stay
+              hidden, and so do private windows in Firefox and Edge. Other browsers show
+              without the page you are on.
             </p>
             <p className="text-[13px] leading-snug text-ink">{NEW_LIST_TEXT[mode]}</p>
           </div>
@@ -221,10 +230,20 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
           <div className="flex justify-between gap-3 px-1 text-[12px] font-semibold text-muted-ink">
             <span>
               {priorityMode && canReorder && "First choice on top"}
-              {!priorityMode && canReorder && "Claude Code shows over terminal apps below it"}
+              {!priorityMode && canReorder && "Claude Code shows over Claude and terminals below it"}
             </span>
             <span aria-hidden="true">Show</span>
           </div>
+        )}
+
+        {saveFailed && (
+          <p
+            role="alert"
+            className="sticky top-0 z-30 px-3 py-2 text-[13px] leading-snug font-semibold text-ink-dark bg-danger neo-border-2"
+            style={{ borderRadius: "6px" }}
+          >
+            Couldn't save your list. Nothing was changed. Try again.
+          </p>
         )}
 
         <AppList
@@ -237,9 +256,9 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
             setPicked(null);
             setAddedNote(undefined);
           }}
-          onUpdateRule={updateAndDropNote}
-          onDeleteRule={deleteRule}
-          onReorderRules={reorderAndDropNote}
+          onUpdateRule={(rule) => save(updateRule(rule))}
+          onDeleteRule={(processName) => save(deleteRule(processName))}
+          onReorderRules={(order) => save(reorderRules(order))}
           claudeCodeLine={claudeCodeLine}
           livePresence={livePresence}
         />

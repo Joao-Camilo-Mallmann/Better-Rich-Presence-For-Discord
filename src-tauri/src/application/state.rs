@@ -114,11 +114,14 @@ impl AppState {
     }
 
     /// Applies an edit of the Apps list (see [`crate::application::rules`]) and
-    /// saves the list when the edit says so.
+    /// saves the list when the edit says so. An edit that cannot be saved is
+    /// dropped, so that trying again does not find it already there.
     pub fn edit_rules(&self, edit: impl FnOnce(&mut Vec<AppRule>) -> bool) -> Result<(), AppError> {
         let mut inner = self.write();
-        if edit(&mut inner.rules) {
-            self.config.save_rules(&inner.rules)?;
+        let mut rules = inner.rules.clone();
+        if edit(&mut rules) {
+            self.config.save_rules(&rules)?;
+            inner.rules = rules;
         }
         Ok(())
     }
