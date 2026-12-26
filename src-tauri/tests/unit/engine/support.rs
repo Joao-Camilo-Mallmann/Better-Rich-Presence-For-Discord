@@ -10,7 +10,7 @@ pub(super) fn rule(process_name: &str, enabled: bool) -> AppRule {
 
 /// The title context `resolve_window_presence` builds for this window.
 pub(super) fn titles<'a>(
-    registry: &'a AppRegistry,
+    registry: &'a AppCatalog,
     process_name: &str,
     window_title: &str,
     share_window_titles: bool,
@@ -26,7 +26,7 @@ pub(super) fn titles<'a>(
 
 /// A rule presence with title sharing off: `{title}` does not need it.
 pub(super) fn rule_presence(
-    registry: &AppRegistry,
+    registry: &AppCatalog,
     rule: &AppRule,
     process_name: &str,
     window_title: &str,
@@ -46,7 +46,7 @@ pub(super) fn rule_presence(
 
 /// A generated presence for a user who turned title sharing on.
 pub(super) fn fallback_presence(
-    registry: &AppRegistry,
+    registry: &AppCatalog,
     process_name: &str,
     window_title: &str,
     discord_name: Option<String>,
@@ -71,7 +71,7 @@ pub(super) fn generated(
     window_title: &str,
     share_window_titles: bool,
 ) -> PresenceData {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let name = registry.find_app(process_name).map(|app| app.name.clone());
     build_fallback_presence(
         &registry,
@@ -92,7 +92,7 @@ pub(super) fn default_rule(
     setting: bool,
     window_title: &str,
 ) -> PresenceData {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let mut rule = AppRule::new(process_name, "My App", "", "Working", "auto");
     rule.share_window_title = choice;
     let share = choice.unwrap_or(setting);
@@ -114,7 +114,7 @@ pub(super) fn ruled(
     state: &str,
     window_title: &str,
 ) -> PresenceData {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let mut rule = AppRule::new(process_name, "My App", details, state, "auto");
     rule.enabled = true;
     rule_presence(&registry, &rule, process_name, window_title, None, true)
@@ -124,7 +124,7 @@ const MOCK_SHARED_CLIENT_ID: u64 = 42;
 
 pub(super) fn prepared(mut data: PresenceData) -> PresenceData {
     prepare_for_discord(
-        &AppRegistry::new(),
+        &load_catalog(),
         MOCK_SHARED_CLIENT_ID,
         MOCK_SHARED_CLIENT_ID,
         None,

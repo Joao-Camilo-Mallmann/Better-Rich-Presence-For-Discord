@@ -2,6 +2,7 @@
 //!
 //! Contains default app rules to seed the store on first run.
 
+use crate::domain::app_name::normalize_process_name;
 use crate::domain::claude_code::{CLAUDE_CODE_DISPLAY_NAME, CLAUDE_CODE_RULE_ID};
 use crate::models::types::AppRule;
 
@@ -34,8 +35,10 @@ pub fn ensure_claude_code_rule(rules: &mut Vec<AppRule>) -> bool {
         return false;
     }
     let is_cli = |name: &str| {
-        let name = name.trim().to_ascii_lowercase();
-        matches!(name.trim_end_matches(".exe"), "claude" | "claude-code")
+        matches!(
+            normalize_process_name(name).as_str(),
+            "claude" | "claude-code"
+        )
     };
     match rules.iter().position(|r| is_cli(&r.process_name)) {
         Some(idx) => rules[idx] = claude_code_rule(rules[idx].enabled),

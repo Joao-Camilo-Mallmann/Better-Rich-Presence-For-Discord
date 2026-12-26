@@ -75,7 +75,7 @@ fn test_ide_presence_resolves_catalog_icon() {
 
 #[test]
 fn test_custom_vscode_rule_keeps_text_and_shows_language_badge() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let mut vscode = AppRule::new("code.exe", "VScode", "Coding", "Working", "auto");
     vscode.enabled = true;
     let data = prepared(rule_presence(
@@ -103,7 +103,7 @@ fn test_custom_vscode_rule_keeps_text_and_shows_language_badge() {
 
 #[test]
 fn test_custom_vscode_rule_substitutes_file_and_clears_badge_for_workspace_only() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let mut vscode = AppRule::new("code.exe", "VScode", "Hacking {file}", "Focused", "auto");
     vscode.enabled = true;
     let with_file = prepared(rule_presence(
@@ -137,7 +137,7 @@ fn test_custom_vscode_rule_substitutes_file_and_clears_badge_for_workspace_only(
 
 #[test]
 fn test_zed_and_jetbrains_rich_and_custom_presences() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
 
     let zed_app = registry.find_app("zed.exe").unwrap();
     let (_, zed_ctx) = extract_editor_context(Some(zed_app), "Better-Rich-Presence — engine.rs");
@@ -231,7 +231,7 @@ fn test_zed_and_jetbrains_rich_and_custom_presences() {
 
 #[test]
 fn test_non_editor_browser_never_receives_language_badge() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let firefox = registry.find_app("firefox").unwrap();
     let (ide_ctx, editor_ctx) = extract_editor_context(Some(firefox), "main.rs - Cursor");
     assert!(ide_ctx.is_none());

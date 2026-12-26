@@ -64,6 +64,10 @@ pub fn run() {
 
             // Claude Code ranks against other apps through its own list entry.
             let mut modified = models::presets::ensure_claude_code_rule(&mut app_rules);
+            modified |= domain::rule::repair_catalog_names(
+                &mut app_rules,
+                &services::app_registry::load_catalog(),
+            );
 
             // Proactively merge any missing default rules into the user's rules
             for default_rule in models::presets::default_app_rules() {

@@ -24,7 +24,7 @@ fn test_same_visible_content_ignores_only_the_timestamp() {
 
 #[test]
 fn test_catalog_app_layout() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let data = prepared(fallback_presence(
         &registry,
         "firefox",
@@ -47,7 +47,7 @@ fn test_catalog_app_layout() {
 
 #[test]
 fn test_unknown_app_layout() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let data = prepared(fallback_presence(
         &registry,
         "my-tool.exe",

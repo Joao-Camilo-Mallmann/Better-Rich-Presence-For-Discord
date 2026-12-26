@@ -5,7 +5,7 @@ use crate::services::engine::*;
 
 #[test]
 fn test_effective_name_without_aliases_is_unchanged() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     assert_eq!(
         resolve_effective_name("electron", &[], &[], &registry),
         "electron"
@@ -14,7 +14,7 @@ fn test_effective_name_without_aliases_is_unchanged() {
 
 #[test]
 fn test_effective_name_prefers_rule_match_on_alias() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let rules = vec![rule("code.exe", true)];
     let aliases = vec!["code".to_string()];
     assert_eq!(
@@ -25,7 +25,7 @@ fn test_effective_name_prefers_rule_match_on_alias() {
 
 #[test]
 fn test_effective_name_ignores_disabled_rules() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let rules = vec![rule("my-tool", false)];
     let aliases = vec!["my-tool".to_string()];
     assert_eq!(
@@ -36,7 +36,7 @@ fn test_effective_name_ignores_disabled_rules() {
 
 #[test]
 fn test_effective_name_falls_back_to_catalog_alias() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let aliases = vec!["discord".to_string()];
     assert_eq!(
         resolve_effective_name("electron", &aliases, &[], &registry),
@@ -46,7 +46,7 @@ fn test_effective_name_falls_back_to_catalog_alias() {
 
 #[test]
 fn test_effective_name_primary_wins_when_it_matches() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let aliases = vec!["discord".to_string()];
     assert_eq!(
         resolve_effective_name("firefox", &aliases, &[], &registry),
@@ -56,7 +56,7 @@ fn test_effective_name_primary_wins_when_it_matches() {
 
 #[test]
 fn test_effective_name_no_match_keeps_primary() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let aliases = vec!["some-unknown-class".to_string()];
     assert_eq!(
         resolve_effective_name("unknown-bin", &aliases, &[], &registry),
@@ -66,7 +66,7 @@ fn test_effective_name_no_match_keeps_primary() {
 
 #[test]
 fn test_window_effective_name_disambiguates_helium_and_tor_and_operagx() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let helium = WindowSnapshot {
         process_name: "chrome.exe".to_string(),
         exe_path: Some(
@@ -127,15 +127,8 @@ fn test_window_effective_name_disambiguates_helium_and_tor_and_operagx() {
 }
 
 #[test]
-fn test_rule_matches_is_exe_and_case_insensitive() {
-    assert!(rule_matches(&rule("Code.EXE", true), "code"));
-    assert!(rule_matches(&rule("code", true), "code.exe"));
-    assert!(!rule_matches(&rule("code", false), "code"));
-}
-
-#[test]
 fn test_browser_fork_is_resolved_from_its_path_when_the_title_is_a_placeholder() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let fork = detected("chromium", Some("/opt/helium/chromium"), "chromium");
     assert_eq!(
         resolve_window_effective_name(&fork, &[], &registry),
@@ -143,28 +136,72 @@ fn test_browser_fork_is_resolved_from_its_path_when_the_title_is_a_placeholder()
     );
 }
 
-#[test]
-fn test_disabled_rules_suppress_presence_across_candidates() {
-    let rules = vec![
-        rule("code.exe", false),
-        rule("spotify", false),
-        rule("firefox", true),
-        rule(CLAUDE_CODE_RULE_ID, false),
-    ];
+fn matched(snapshot: &WindowSnapshot, rules: &[AppRule]) -> Option<(usize, bool)> {
+    window_rule(snapshot, rules, &load_catalog()).map(|rule| (rule.index, rule.enabled))
+}
 
-    assert!(is_disabled_by_rule("code", "code.exe", &[], &rules));
-    assert!(is_disabled_by_rule(
-        "electron",
-        "electron",
-        &["spotify".to_string()],
-        &rules
-    ));
-    assert!(!is_disabled_by_rule("firefox", "firefox", &[], &rules));
-    assert!(!is_disabled_by_rule("gimp", "gimp", &[], &rules));
-    assert!(!is_disabled_by_rule(
-        CLAUDE_CODE_RULE_ID,
-        CLAUDE_CODE_RULE_ID,
-        &[],
-        &rules
-    ));
+#[test]
+fn a_picker_rule_for_edge_applies_to_edge() {
+    let edge = detected(
+        "msedge.exe",
+        Some(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+        "Docs - Profile 1 - Microsoft Edge",
+    );
+    assert_eq!(matched(&edge, &[rule("msedge.exe", true)]), Some((0, true)));
+    // A private window has the same rule; its title is withheld elsewhere.
+    let private = detected(
+        "msedge.exe",
+        None,
+        "Mail - [InPrivate] - Microsoft\u{200b} Edge",
+    );
+    assert_eq!(
+        matched(&private, &[rule("msedge.exe", true)]),
+        Some((0, true))
+    );
+}
+
+#[test]
+fn a_disabled_rule_hides_every_executable_of_its_app() {
+    let teams = detected("ms-teams.exe", None, "Chat | Microsoft Teams");
+    assert_eq!(
+        matched(&teams, &[rule("teams.exe", false)]),
+        Some((0, false))
+    );
+}
+
+#[test]
+fn chrome_and_excel_are_themselves_without_a_rule() {
+    let registry = load_catalog();
+    let chrome = detected("chrome.exe", None, "Sample Page - Google Chrome");
+    let effective = resolve_window_effective_name(&chrome, &[], &registry);
+    let app = registry.find_app(&effective).unwrap();
+    assert_eq!(
+        (app.id.as_str(), app.category.as_str()),
+        ("chrome", "browser")
+    );
+
+    let excel = registry.find_app("excel.exe").unwrap();
+    assert_eq!(
+        (excel.id.as_str(), excel.category.as_str()),
+        ("excel", "productivity")
+    );
+    // Its document name stays hidden until the user shares window titles.
+    let title = "Salaries.xlsx - Excel";
+    let state = |share| {
+        format_app_presence(
+            &excel.category,
+            &excel.id,
+            &excel.name,
+            titles(&registry, "excel.exe", title, share).generated(title),
+        )
+    };
+    assert_eq!(state(false), "Working");
+    assert_eq!(state(true), "Working on Salaries.xlsx");
+}
+
+#[test]
+fn an_unlisted_program_with_a_short_non_ascii_name_is_shown() {
+    let registry = load_catalog();
+    let data = fallback_presence(&registry, "文字", "", None, None, None);
+    assert_eq!(data.details, "文字");
 }

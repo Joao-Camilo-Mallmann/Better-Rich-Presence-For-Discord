@@ -24,6 +24,9 @@ type WindowSnapshot = (
 /// Spawns a tokio task that polls for window and idle changes.
 pub fn start_window_watcher(tx: Sender<EngineEvent>, app_state: AppState) {
     tauri::async_runtime::spawn(async move {
+        #[cfg(any(target_os = "windows", target_os = "linux"))]
+        let catalog = crate::services::app_registry::load_catalog();
+
         #[cfg(target_os = "windows")]
         let mut sys = sysinfo::System::new_all(); // Need all for full process list
         #[cfg(target_os = "windows")]
@@ -87,18 +90,20 @@ pub fn start_window_watcher(tx: Sender<EngineEvent>, app_state: AppState) {
 
             #[cfg(target_os = "windows")]
             let window_info: Option<WindowSnapshot> = if priority_mode {
-                win32::get_priority_window_info(&mut sys, &rules)
+                win32::get_priority_window_info(&mut sys, &rules, &catalog)
                     .map(|(p, exe, t, prioritized, fg)| (p, exe, Vec::new(), t, prioritized, fg))
             } else {
                 win32::get_foreground_window_info(&mut sys)
-                    .map(|(p, exe, t)| (p, exe, Vec::new(), t, false, None))
+                    .map(|w| (w.process_name, w.exe_path, Vec::new(), w.title, false, None))
             };
 
             #[cfg(target_os = "linux")]
             let window_info: Option<WindowSnapshot> = if priority_mode {
-                linux.priority_window(&rules)
+                linux.priority_window(&rules, &catalog)
             } else {
-                linux.foreground_window(&rules).map(|w| (w, false, None))
+                linux
+                    .foreground_window(&rules, &catalog)
+                    .map(|w| (w, false, None))
             }
             .map(|(w, prioritized, fg)| {
                 (
@@ -207,7 +212,9 @@ pub fn start_window_watcher(tx: Sender<EngineEvent>, app_state: AppState) {
 
 #[cfg(target_os = "windows")]
 mod win32 {
-    use crate::models::types::AppRule;
+    use crate::domain::catalog::AppCatalog;
+    use crate::domain::priority::{select_priority_program, RunningProcess};
+    use crate::domain::rule::AppRule;
     use sysinfo::System;
     use windows::Win32::Foundation::{BOOL, HWND, LPARAM};
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
@@ -244,9 +251,15 @@ mod win32 {
         }
     }
 
-    pub fn get_foreground_window_info(
-        sys: &mut System,
-    ) -> Option<(String, Option<String>, String)> {
+    /// The focused window of another app.
+    pub struct ForegroundWindow {
+        pub pid: u32,
+        pub process_name: String,
+        pub exe_path: Option<String>,
+        pub title: String,
+    }
+
+    pub fn get_foreground_window_info(sys: &mut System) -> Option<ForegroundWindow> {
         unsafe {
             let hwnd = GetForegroundWindow();
             if hwnd.0.is_null() {
@@ -293,7 +306,12 @@ mod win32 {
                 return None;
             }
 
-            Some((process_name, exe_path, window_title))
+            Some(ForegroundWindow {
+                pid,
+                process_name,
+                exe_path,
+                title: window_title,
+            })
         }
     }
 
@@ -324,112 +342,82 @@ mod win32 {
         BOOL(1) // Continue
     }
 
+    /// Every process that may be shown, named like a rule names it.
+    fn running_processes(sys: &System) -> Vec<RunningProcess> {
+        sys.processes()
+            .iter()
+            .filter_map(|(pid, process)| {
+                let process_name = process.name().to_string_lossy().to_lowercase();
+                if process_name == "better-rich-presence.exe"
+                    || process_name == "better_rich_presence.exe"
+                    || process_name == "better rich presence.exe"
+                {
+                    return None;
+                }
+                Some(RunningProcess {
+                    pid: pid.as_u32(),
+                    process_name,
+                    exe_path: process
+                        .exe()
+                        .map(|path| path.to_string_lossy().into_owned()),
+                    aliases: Vec::new(),
+                })
+            })
+            .collect()
+    }
+
+    /// Title of the first visible window that belongs to one of `pids`.
+    fn window_title_of(pids: &[u32]) -> Option<String> {
+        let mut data = EnumData {
+            target_pids: pids,
+            found_title: None,
+        };
+        unsafe {
+            let _ = EnumWindows(
+                Some(enum_proc),
+                LPARAM(&mut data as *mut EnumData<'_> as isize),
+            );
+        }
+        data.found_title
+    }
+
     pub fn get_priority_window_info(
         sys: &mut System,
         rules: &[AppRule],
+        catalog: &AppCatalog,
     ) -> Option<(String, Option<String>, String, bool, Option<String>)> {
-        sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
-
-        let mut highest_priority_idx = usize::MAX;
-        let mut selected_pids: Vec<u32> = Vec::new();
-        let mut selected_process_name = String::new();
-        let mut selected_effective_name = String::new();
-        let mut selected_exe_path: Option<String> = None;
-
-        for (pid, process) in sys.processes() {
-            let p_name = process.name().to_string_lossy().to_lowercase();
-            if p_name == "better-rich-presence.exe"
-                || p_name == "better_rich_presence.exe"
-                || p_name == "better rich presence.exe"
-            {
-                continue;
-            }
-
-            let exe_path = process
-                .exe()
-                .map(|path| path.to_string_lossy().into_owned());
-            let effective_name =
-                crate::domain::browser::disambiguate_browser(&p_name, exe_path.as_deref(), "")
-                    .unwrap_or(&p_name);
-
-            if let Some(idx) = rules.iter().position(|r| {
-                r.enabled
-                    && r.process_name.to_lowercase().trim_end_matches(".exe")
-                        == effective_name.trim_end_matches(".exe")
-            }) {
-                if idx < highest_priority_idx {
-                    highest_priority_idx = idx;
-                    selected_pids.clear();
-                    selected_pids.push(pid.as_u32());
-                    selected_process_name = p_name.clone();
-                    selected_effective_name = effective_name.to_string();
-                    selected_exe_path = exe_path;
-                } else if idx == highest_priority_idx
-                    && effective_name.trim_end_matches(".exe")
-                        == selected_effective_name.trim_end_matches(".exe")
-                {
-                    selected_pids.push(pid.as_u32());
-                }
-            }
-        }
-
         let foreground = get_foreground_window_info(sys);
+        sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+        let running = running_processes(sys);
 
-        if !selected_pids.is_empty() {
-            let mut fg_app = None;
-            let mut is_prioritized = false;
-            let mut foreground_title: Option<String> = None;
+        let focused_pid = foreground.as_ref().map(|window| window.pid);
+        let Some(selected) = select_priority_program(&running, focused_pid, rules, catalog) else {
+            // No running app has a rule: show the focused one.
+            return foreground.map(|w| (w.process_name, w.exe_path, w.title, false, None));
+        };
 
-            if let Some((fg_name, fg_exe, fg_title)) = &foreground {
-                let fg_effective = crate::domain::browser::disambiguate_browser(
-                    fg_name,
-                    fg_exe.as_deref(),
-                    fg_title,
-                )
-                .unwrap_or(fg_name.as_str());
+        let focused = foreground
+            .as_ref()
+            .filter(|window| selected.pids.contains(&window.pid));
+        let title = focused
+            .map(|window| window.title.clone())
+            .filter(|title| !title.is_empty())
+            .or_else(|| window_title_of(&selected.pids))
+            .unwrap_or_else(|| selected.process_name.clone());
+        // Shown although another app has focus.
+        let foreground_app = match focused {
+            Some(_) => None,
+            None => foreground
+                .as_ref()
+                .map(|window| window.process_name.clone()),
+        };
 
-                if fg_effective.to_lowercase().trim_end_matches(".exe")
-                    == selected_effective_name.trim_end_matches(".exe")
-                {
-                    if !fg_title.is_empty() {
-                        foreground_title = Some(fg_title.clone());
-                    }
-                } else {
-                    is_prioritized = true;
-                    fg_app = Some(fg_name.clone());
-                }
-            }
-
-            let final_title = match foreground_title {
-                Some(title) => title,
-                None => {
-                    let mut data = EnumData {
-                        target_pids: &selected_pids,
-                        found_title: None,
-                    };
-
-                    unsafe {
-                        let _ = EnumWindows(
-                            Some(enum_proc),
-                            LPARAM(&mut data as *mut EnumData<'_> as isize),
-                        );
-                    }
-
-                    data.found_title
-                        .unwrap_or_else(|| selected_process_name.clone())
-                }
-            };
-
-            return Some((
-                selected_process_name,
-                selected_exe_path,
-                final_title,
-                is_prioritized,
-                fg_app,
-            ));
-        }
-
-        // Fallback to foreground if no matching priority app
-        foreground.map(|(p, exe, t)| (p, exe, t, false, None))
+        Some((
+            selected.process_name,
+            selected.exe_path,
+            title,
+            foreground_app.is_some(),
+            foreground_app,
+        ))
     }
 }

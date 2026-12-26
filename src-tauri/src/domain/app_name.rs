@@ -1,0 +1,55 @@
+//! Process names: the one way to compare them and the one way to show them.
+
+/// The form process and rule names are compared in: trimmed, lowercase, without
+/// one trailing `.exe`.
+pub fn normalize_process_name(name: &str) -> String {
+    without_exe_suffix(name).to_lowercase()
+}
+
+/// `name` trimmed and without a trailing `.exe`, keeping its case.
+pub fn without_exe_suffix(name: &str) -> &str {
+    let name = name.trim();
+    match name.len().checked_sub(4) {
+        Some(idx) if name.is_char_boundary(idx) && name[idx..].eq_ignore_ascii_case(".exe") => {
+            &name[..idx]
+        }
+        _ => name,
+    }
+}
+
+/// A process name as shown to people.
+pub fn display_process_name(process_name: &str) -> String {
+    match without_exe_suffix(process_name) {
+        "" => "Unknown app".to_string(),
+        name => name.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn comparison_ignores_case_spaces_and_one_exe_suffix() {
+        assert_eq!(normalize_process_name(" Code.EXE "), "code");
+        assert_eq!(normalize_process_name("code"), "code");
+        assert_eq!(normalize_process_name("setup.exe.exe"), "setup.exe");
+        assert_eq!(normalize_process_name(""), "");
+    }
+
+    #[test]
+    fn display_keeps_the_case() {
+        assert_eq!(display_process_name("my-tool"), "my-tool");
+        assert_eq!(display_process_name(" My-Tool.EXE "), "My-Tool");
+        assert_eq!(display_process_name(""), "Unknown app");
+    }
+
+    #[test]
+    fn short_non_ascii_names_are_safe() {
+        for name in ["文字", "é", "微信", "日本語アプリ"] {
+            assert_eq!(display_process_name(name), name);
+            assert_eq!(normalize_process_name(name), name);
+        }
+        assert_eq!(display_process_name("微信.exe"), "微信");
+    }
+}

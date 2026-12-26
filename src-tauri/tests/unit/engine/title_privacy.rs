@@ -46,7 +46,7 @@ fn test_each_app_can_override_the_title_setting() {
     }
 
     // Custom text stays whatever the choice is.
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let mut custom = AppRule::new("firefox.exe", "My App", "Reading", "Quietly", "auto");
     custom.share_window_title = Some(true);
     let data = build_presence_from_rule(
@@ -195,7 +195,7 @@ fn test_rule_title_placeholder_does_not_need_the_setting() {
 
 #[test]
 fn test_private_browser_windows_are_suppressed_or_shown_without_titles() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     // No rule: a private window shows nothing, in any language.
     for title in [
         "Medical Portal — Mozilla Firefox Private Browsing",
@@ -251,7 +251,7 @@ fn test_private_browser_windows_are_suppressed_or_shown_without_titles() {
 
 #[test]
 fn test_browsers_that_cannot_signal_private_windows_never_show_page_titles() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     // Brave titles an incognito window like a normal one.
     let title = "Lab results - Patient Portal - Brave";
     let context = titles(&registry, "brave", title, true);

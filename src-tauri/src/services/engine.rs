@@ -3,10 +3,11 @@
 //! The core brain of the application. Processes incoming events, applies priority rules,
 //! handles debounce and anti-flicker, and sends updates to the Discord RPC thread.
 
+use crate::domain::app_name::{display_process_name, normalize_process_name};
 use crate::domain::browser::{classify_browser_window, is_browser_process, WindowPrivacy};
+use crate::domain::catalog::{AppCatalog, AppEntry};
 use crate::domain::claude_code::{
     claude_code_takes_precedence, ClaudeSession, ClaudeSessionTracker, CLAUDE_CODE_CATALOG_ID,
-    CLAUDE_CODE_RULE_ID,
 };
 use crate::domain::editor::{parse_editor_title, EditorTitleContext};
 use crate::domain::language::{detect_language, language_icon_url};
@@ -14,13 +15,14 @@ use crate::domain::presence::{
     activity_name, ide_details, ide_state, is_privacy_sensitive_app, meaningful_window_title,
     resolve_large_image, resolve_small_image, rule_details, rule_has_default_text,
 };
+use crate::domain::rule_match::{match_rule, Program, RuleMatch};
 use crate::domain::title_privacy::{publishable_title, TitleSource};
 use crate::models::types::{
     AppRule, AppState, ClaudeSessionSummary, EngineCommand, EngineEvent, PresenceData,
     PresenceState, PriorityInfo, Settings, BUILT_IN_CLIENT_ID, DEFAULT_CLIENT_ID,
 };
 use crate::models::IdeContext;
-use crate::services::app_registry::{format_app_presence, AppEntry, AppRegistry};
+use crate::services::app_registry::{format_app_presence, load_catalog};
 use log::{debug, info};
 use std::collections::HashMap;
 use tauri::Emitter;
@@ -101,7 +103,7 @@ pub struct PresenceEngine {
     // Cache for Discord application details (client_id -> (name, icon_hash))
     client_cache: HashMap<u64, (String, String)>,
 
-    app_registry: AppRegistry,
+    app_registry: AppCatalog,
 
     // Session tracking for IDEs
     current_ide_workspace: Option<String>,
@@ -127,7 +129,7 @@ impl PresenceEngine {
             last_update_time: None,
             pre_idle_data: None,
             client_cache: HashMap::new(),
-            app_registry: AppRegistry::new(),
+            app_registry: load_catalog(),
             current_ide_workspace: None,
             ide_workspace_start_time: None,
             claude_tracker: ClaudeSessionTracker::new(),
@@ -702,16 +704,11 @@ impl PresenceEngine {
             return None;
         }
 
-        if is_disabled_by_rule(
-            &process_name,
-            &snapshot.process_name,
-            &snapshot.aliases,
-            rules,
-        ) {
-            return None;
-        }
-
-        let matched_rule = rules.iter().find(|r| rule_matches(r, &process_name));
+        let matched_rule = match window_rule(snapshot, rules, &self.app_registry) {
+            Some(rule) if !rule.enabled => return None,
+            Some(rule) => Some(&rules[rule.index]),
+            None => None,
+        };
 
         let app_info = self.app_registry.find_app(&process_name).cloned();
         // The app's own choice wins; without one the setting decides.
@@ -866,17 +863,16 @@ impl PresenceEngine {
         }
         let session = self.claude_tracker.active_session()?;
         let rules = self.app_state.get_app_rules().await;
-        let window_app = self
-            .last_window_snapshot
-            .as_ref()
+        let snapshot = self.last_window_snapshot.as_ref();
+        let window_app = snapshot
             .map(|snapshot| resolve_window_effective_name(snapshot, &rules, &self.app_registry));
-        let ranked: Vec<(&str, bool)> = rules
-            .iter()
-            .map(|r| (r.process_name.as_str(), r.enabled))
-            .collect();
+        let window_rule = snapshot
+            .and_then(|snapshot| window_rule(snapshot, &rules, &self.app_registry))
+            .filter(|rule| rule.enabled);
         claude_code_takes_precedence(
-            &ranked,
+            &rules,
             window_app.as_deref(),
+            window_rule.map(|rule| rule.index),
             settings.priority_mode_enabled,
         )
         .then(|| session.clone())
@@ -1257,52 +1253,19 @@ pub fn build_claude_code_presence(
     }
 }
 
-/// Normalizes a process or rule name for matching: trimmed, lowercase, without `.exe`.
-pub fn normalize_process_name(name: &str) -> String {
-    let lower = name.trim().to_lowercase();
-    match lower.strip_suffix(".exe") {
-        Some(stripped) => stripped.to_string(),
-        None => lower,
-    }
-}
-
-/// Whether an enabled rule targets the given process name.
-pub fn rule_matches(rule: &AppRule, process_name: &str) -> bool {
-    rule.enabled
-        && normalize_process_name(&rule.process_name) == normalize_process_name(process_name)
-}
-
-/// Returns `true` when the detected process (or one of its aliases) matches a
-/// user rule that has been explicitly disabled (`enabled: false`), and no
-/// enabled rule matches it.
-pub fn is_disabled_by_rule(
-    effective_name: &str,
-    raw_process: &str,
-    aliases: &[String],
+/// The rule that applies to a window, enabled or not.
+fn window_rule(
+    snapshot: &WindowSnapshot,
     rules: &[AppRule],
-) -> bool {
-    let candidates: Vec<&str> = [effective_name, raw_process]
-        .into_iter()
-        .chain(aliases.iter().map(String::as_str))
-        .map(str::trim)
-        .filter(|c| !c.is_empty())
-        .collect();
-
-    if candidates
-        .iter()
-        .any(|c| rules.iter().any(|r| rule_matches(r, c)))
-    {
-        return false;
-    }
-
-    candidates.iter().any(|c| {
-        let target = normalize_process_name(c);
-        rules.iter().any(|r| {
-            !r.enabled
-                && !r.process_name.eq_ignore_ascii_case(CLAUDE_CODE_RULE_ID)
-                && normalize_process_name(&r.process_name) == target
-        })
-    })
+    registry: &AppCatalog,
+) -> Option<RuleMatch> {
+    let program = Program::new(
+        &snapshot.process_name,
+        snapshot.exe_path.as_deref(),
+        &snapshot.window_title,
+        &snapshot.aliases,
+    );
+    match_rule(rules, registry, &program)
 }
 
 /// Resolves a window snapshot to its effective app name, applying browser
@@ -1311,7 +1274,7 @@ pub fn is_disabled_by_rule(
 fn resolve_window_effective_name(
     snapshot: &WindowSnapshot,
     rules: &[AppRule],
-    registry: &AppRegistry,
+    registry: &AppCatalog,
 ) -> String {
     if let Some(browser_id) = crate::domain::browser::disambiguate_browser(
         &snapshot.process_name,
@@ -1330,7 +1293,7 @@ pub fn resolve_effective_name(
     process_name: &str,
     aliases: &[String],
     rules: &[AppRule],
-    registry: &AppRegistry,
+    registry: &AppCatalog,
 ) -> String {
     if aliases.is_empty() {
         return process_name.to_string();
@@ -1341,10 +1304,12 @@ pub fn resolve_effective_name(
         .filter(|c| !c.trim().is_empty())
         .collect();
 
-    if let Some(c) = candidates
-        .iter()
-        .find(|c| rules.iter().any(|r| rule_matches(r, c)))
-    {
+    if let Some(c) = candidates.iter().find(|c| {
+        let name = normalize_process_name(c);
+        rules
+            .iter()
+            .any(|r| r.enabled && normalize_process_name(&r.process_name) == name)
+    }) {
         return c.to_string();
     }
 
@@ -1493,7 +1458,7 @@ fn title_context<'a>(
 }
 
 fn build_presence_from_rule(
-    registry: &AppRegistry,
+    registry: &AppCatalog,
     rule: &crate::models::types::AppRule,
     process_name: &str,
     window_title: &str,
@@ -1577,7 +1542,7 @@ fn build_presence_from_rule(
 /// Presence for an app no rule matches: the catalog (or Discord) name as
 /// `details`, the category's activity line as `state`.
 fn build_fallback_presence(
-    registry: &AppRegistry,
+    registry: &AppCatalog,
     process_name: &str,
     window_title: &str,
     titles: TitleContext,
@@ -1610,7 +1575,7 @@ fn build_fallback_presence(
 /// See [`PresenceEngine::prepare_for_discord`]. `discord_name` is the name Discord
 /// reported for `client_id`'s application, if it was looked up.
 fn prepare_for_discord(
-    registry: &AppRegistry,
+    registry: &AppCatalog,
     client_id: u64,
     shared_client_id: u64,
     discord_name: Option<&str>,
@@ -1635,21 +1600,6 @@ fn same_visible_content(a: &PresenceData, b: &PresenceData) -> bool {
     } == PresenceData {
         timestamp: 0,
         ..b.clone()
-    }
-}
-
-/// A process name as shown to people: trimmed, without a `.exe` suffix.
-fn display_process_name(process_name: &str) -> String {
-    let name = process_name.trim();
-    let name = if name.len() > 4 && name[name.len() - 4..].eq_ignore_ascii_case(".exe") {
-        &name[..name.len() - 4]
-    } else {
-        name
-    };
-    if name.is_empty() {
-        "Unknown app".to_string()
-    } else {
-        name.to_string()
     }
 }
 
@@ -1696,13 +1646,16 @@ fn format_presence_summary(data: &PresenceData) -> String {
 fn resolve_window_label(
     snapshot: &WindowSnapshot,
     rules: &[AppRule],
-    registry: &AppRegistry,
+    registry: &AppCatalog,
 ) -> String {
     let effective = resolve_window_effective_name(snapshot, rules, registry);
     if effective.is_empty() {
         return "Unknown".to_string();
     }
-    if let Some(rule) = rules.iter().find(|r| rule_matches(r, &effective)) {
+    if let Some(rule) = window_rule(snapshot, rules, registry)
+        .filter(|rule| rule.enabled)
+        .map(|rule| &rules[rule.index])
+    {
         if !rule.display_name.trim().is_empty() {
             return rule.display_name.trim().to_string();
         }

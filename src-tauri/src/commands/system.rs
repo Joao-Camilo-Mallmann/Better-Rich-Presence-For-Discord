@@ -1,3 +1,4 @@
+use crate::domain::app_name::without_exe_suffix;
 use crate::models::types::AppError;
 use crate::services::detection_status::PlatformStatus;
 
@@ -8,10 +9,8 @@ pub struct SystemProcessInfo {
 }
 
 fn format_display_name(process_name: &str) -> String {
-    let name_without_ext = process_name.replace(".exe", "").replace(".EXE", "");
-
     // Capitalize first letter of each word
-    let parts: Vec<&str> = name_without_ext
+    let parts: Vec<&str> = without_exe_suffix(process_name)
         .split(|c| c == '-' || c == '_' || c == ' ')
         .collect();
     let capitalized: Vec<String> = parts

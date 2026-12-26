@@ -90,51 +90,7 @@ impl Default for PresenceState {
 // AppRule — a user-defined or preset rule that maps a process to a presence
 // ---------------------------------------------------------------------------
 
-/// A rule that maps a running process to a Discord Rich Presence configuration.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AppRule {
-    /// The executable file name to match (e.g., `"code.exe"`).
-    pub process_name: String,
-    /// Human-readable name shown in the UI (e.g., `"Visual Studio Code"`).
-    pub display_name: String,
-    /// The "details" line shown on Discord.
-    pub details: String,
-    /// The "state" line shown on Discord.
-    pub state: String,
-    /// Asset key for the large image (must match a Discord app asset).
-    pub large_image: String,
-    /// Whether this rule is currently active.
-    pub enabled: bool,
-    /// Custom Discord Client ID override for this rule.
-    #[serde(default)]
-    pub client_id: Option<String>,
-    /// This app's own choice for showing window-title text: `Some(true)` shows
-    /// it, `Some(false)` hides it, `None` follows `Settings::share_window_titles`.
-    #[serde(default)]
-    pub share_window_title: Option<bool>,
-}
-
-impl AppRule {
-    /// Convenience constructor.
-    pub fn new(
-        process_name: impl Into<String>,
-        display_name: impl Into<String>,
-        details: impl Into<String>,
-        state: impl Into<String>,
-        large_image: impl Into<String>,
-    ) -> Self {
-        Self {
-            process_name: process_name.into(),
-            display_name: display_name.into(),
-            details: details.into(),
-            state: state.into(),
-            large_image: large_image.into(),
-            enabled: true,
-            client_id: None,
-            share_window_title: None,
-        }
-    }
-}
+pub use crate::domain::rule::AppRule;
 
 // ---------------------------------------------------------------------------
 // PresenceData — the payload sent to Discord

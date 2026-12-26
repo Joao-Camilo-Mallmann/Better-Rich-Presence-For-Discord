@@ -14,9 +14,12 @@ pub mod backends;
 pub mod parsers;
 pub mod process;
 
-use crate::models::types::AppRule;
+use crate::domain::app_name::normalize_process_name;
+use crate::domain::browser::is_browser_process;
+use crate::domain::catalog::AppCatalog;
+use crate::domain::priority::{select_priority_program, RunningProcess};
+use crate::domain::rule::AppRule;
 use crate::services::detection_status::{self, DetectionStatus};
-use crate::services::engine::normalize_process_name;
 use backends::{BackendUnavailable, IdleBackend, WindowBackend};
 use log::info;
 use parsers::WindowInfo;
@@ -155,7 +158,11 @@ pub fn detection_hint(
 /// Whether two process names refer to the same app (`.exe`-insensitive,
 /// ignoring a `.bin` wrapper suffix on either side).
 fn same_app_name(a: &str, b: &str) -> bool {
-    process::rule_targets(a, b) || process::rule_targets(b, a)
+    let key = |name: &str| {
+        let name = normalize_process_name(name);
+        name.strip_suffix(".bin").unwrap_or(&name).to_string()
+    };
+    key(a) == key(b)
 }
 
 fn is_self_name(name: &str) -> bool {
@@ -333,28 +340,43 @@ impl LinuxDetector {
         }
     }
 
-    /// Highest-priority running rule app as `(pid, process name)`.
-    fn scan_rule_app(&mut self, rules: &[AppRule]) -> Option<(u32, String)> {
-        if !rules.iter().any(|r| r.enabled) {
-            return None;
-        }
-        let processes = self.scanner.scan();
-        process::pick_priority_rule(&processes, rules, self.self_pid)
+    /// Processes that may be shown. Reading a path costs a system call, so only
+    /// browsers, which need it to tell forks apart, get one.
+    fn running_processes(&mut self) -> Vec<RunningProcess> {
+        let self_pid = self.self_pid;
+        self.scanner
+            .scan()
+            .into_iter()
+            .filter(|(pid, _)| *pid != self_pid)
+            .map(|(pid, process_name)| RunningProcess {
+                pid,
+                exe_path: is_browser_process(&process_name)
+                    .then(|| process::exe_path(pid))
+                    .flatten(),
+                aliases: process::build_aliases(&process_name, "", None),
+                process_name,
+            })
+            .collect()
     }
 
-    /// Title of a window that belongs to the given app, if the backend can list windows.
-    fn title_for_app(&self, backend: WindowBackend, pid: u32, name: &str) -> Option<String> {
+    /// Title of a window that belongs to one of the selected program's
+    /// processes, if the backend can list windows. A window whose process is
+    /// not visible (a sandboxed app) is recognized by its class.
+    fn title_for_app(
+        &self,
+        backend: WindowBackend,
+        pids: &[u32],
+        name: &str,
+        running: &[RunningProcess],
+    ) -> Option<String> {
         let mut windows = backend.windows();
         let index = windows
             .iter()
-            .position(|w| w.pid == Some(pid))
+            .position(|w| w.pid.is_some_and(|pid| pids.contains(&pid)))
             .or_else(|| {
-                windows.iter().position(|w| {
-                    w.pid
-                        .and_then(process::process_name)
-                        .map_or(false, |n| same_app_name(&n, name))
-                        || same_app_name(&w.class, name)
-                })
+                windows
+                    .iter()
+                    .position(|w| !is_listed(w.pid, running) && same_app_name(&w.class, name))
             })?;
         let mut window = windows.swap_remove(index);
         backend.complete_title(&mut window);
@@ -363,16 +385,26 @@ impl LinuxDetector {
 
     /// Normal mode: the focused window, or the process-scan fallback when no
     /// focused-window backend is available.
-    pub fn foreground_window(&mut self, rules: &[AppRule]) -> Option<DetectedWindow> {
+    pub fn foreground_window(
+        &mut self,
+        rules: &[AppRule],
+        catalog: &AppCatalog,
+    ) -> Option<DetectedWindow> {
         if self.window_backend.is_some() {
             return self.backend_foreground();
         }
-        self.scan_rule_app(rules).map(|(pid, name)| DetectedWindow {
-            title: name.clone(),
-            exe_path: process::exe_path(pid),
-            process_name: name,
-            aliases: Vec::new(),
-            pid: Some(pid),
+        if !rules.iter().any(|r| r.enabled) {
+            return None;
+        }
+        let running = self.running_processes();
+        let selected = select_priority_program(&running, None, rules, catalog)?;
+        let pid = selected.pids.first().copied();
+        Some(DetectedWindow {
+            title: selected.process_name.clone(),
+            exe_path: pid.and_then(process::exe_path),
+            process_name: selected.process_name,
+            aliases: selected.aliases,
+            pid,
         })
     }
 
@@ -381,16 +413,28 @@ impl LinuxDetector {
     pub fn priority_window(
         &mut self,
         rules: &[AppRule],
+        catalog: &AppCatalog,
     ) -> Option<(DetectedWindow, bool, Option<String>)> {
         let foreground = self.backend_foreground();
-        let Some((pid, name)) = self.scan_rule_app(rules) else {
+        if !rules.iter().any(|r| r.enabled) {
+            return foreground.map(|f| (f, false, None));
+        }
+        let running = self.running_processes();
+        let focused_pid = foreground.as_ref().and_then(|f| f.pid);
+        let Some(selected) = select_priority_program(&running, focused_pid, rules, catalog) else {
             return foreground.map(|f| (f, false, None));
         };
 
         if let Some(fg) = &foreground {
-            let same_app = fg.pid == Some(pid)
-                || same_app_name(&fg.process_name, &name)
-                || fg.aliases.iter().any(|alias| same_app_name(alias, &name));
+            let same_app = if is_listed(fg.pid, &running) {
+                fg.pid.is_some_and(|pid| selected.pids.contains(&pid))
+            } else {
+                same_app_name(&fg.process_name, &selected.process_name)
+                    || fg
+                        .aliases
+                        .iter()
+                        .any(|alias| same_app_name(alias, &selected.process_name))
+            };
             if same_app {
                 return foreground.map(|f| (f, false, None));
             }
@@ -398,23 +442,31 @@ impl LinuxDetector {
 
         let title = self
             .window_backend
-            .and_then(|backend| self.title_for_app(backend, pid, &name))
-            .unwrap_or_else(|| name.clone());
+            .and_then(|backend| {
+                self.title_for_app(backend, &selected.pids, &selected.process_name, &running)
+            })
+            .unwrap_or_else(|| selected.process_name.clone());
         let foreground_app = foreground.map(|f| f.process_name);
         let is_prioritized = foreground_app.is_some();
+        let pid = selected.pids.first().copied();
 
         Some((
             DetectedWindow {
-                process_name: name,
-                exe_path: process::exe_path(pid),
-                aliases: Vec::new(),
+                process_name: selected.process_name,
+                exe_path: pid.and_then(process::exe_path),
+                aliases: selected.aliases,
                 title,
-                pid: Some(pid),
+                pid,
             },
             is_prioritized,
             foreground_app,
         ))
     }
+}
+
+/// Whether a window's process is one the scan can see.
+fn is_listed(pid: Option<u32>, running: &[RunningProcess]) -> bool {
+    pid.is_some_and(|pid| running.iter().any(|process| process.pid == pid))
 }
 
 #[cfg(test)]

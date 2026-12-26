@@ -1,53 +1,10 @@
-use serde::Deserialize;
+use crate::domain::catalog::{AppCatalog, AppEntry};
 
-#[derive(Debug, Deserialize, Clone)]
-pub struct AppEntry {
-    pub id: String,
-    pub name: String,
-    pub executables: Vec<String>,
-    /// Discord application registered for this app. `None` uses the shared
-    /// build-time Application ID.
-    #[serde(default)]
-    pub client_id: Option<String>,
-    pub category: String,
-    pub icon_url: Option<String>,
-}
-
-pub struct AppRegistry {
-    apps: Vec<AppEntry>,
-}
-
-impl AppRegistry {
-    pub fn new() -> Self {
-        let json_data = include_str!("../../../apps.json");
-        let apps: Vec<AppEntry> =
-            serde_json::from_str(json_data).expect("Failed to parse apps.json");
-        Self { apps }
-    }
-
-    pub fn find_app(&self, process_name: &str) -> Option<&AppEntry> {
-        let proc = process_name
-            .strip_suffix(".exe")
-            .unwrap_or(process_name)
-            .to_lowercase();
-
-        self.apps.iter().find(|app| {
-            app.executables.iter().any(|exe| {
-                let e = exe.strip_suffix(".exe").unwrap_or(exe).to_lowercase();
-                e == proc
-            })
-        })
-    }
-
-    /// Finds an app by catalog id, else by executable. Mirrors the React
-    /// `AppIcon` lookup so a rule image like `firefox` resolves the same way.
-    pub fn find_by_id_or_executable(&self, key: &str) -> Option<&AppEntry> {
-        let key = key.trim();
-        self.apps
-            .iter()
-            .find(|app| app.id == key)
-            .or_else(|| self.find_app(key))
-    }
+/// The catalog this build ships with.
+pub fn load_catalog() -> AppCatalog {
+    let apps: Vec<AppEntry> = serde_json::from_str(include_str!("../../../apps.json"))
+        .expect("Failed to parse apps.json");
+    AppCatalog::from_entries(apps)
 }
 
 /// The text before the last ` - ` in a window title (apps usually append their
@@ -123,9 +80,9 @@ mod tests {
 
     #[test]
     fn catalog_entries_carry_no_application_id() {
-        let registry = AppRegistry::new();
-        assert!(!registry.apps.is_empty());
-        assert!(registry.apps.iter().all(|app| app.client_id.is_none()));
+        let registry = load_catalog();
+        assert!(!registry.apps().is_empty());
+        assert!(registry.apps().iter().all(|app| app.client_id.is_none()));
     }
 
     #[test]
@@ -319,7 +276,7 @@ mod tests {
 
     #[test]
     fn find_by_id_or_executable_matches_app_icon_lookup() {
-        let registry = AppRegistry::new();
+        let registry = load_catalog();
         assert_eq!(
             registry
                 .find_by_id_or_executable("firefox")
@@ -343,7 +300,7 @@ mod tests {
 
     #[test]
     fn find_app_matches_expanded_browsers_and_filmora() {
-        let registry = AppRegistry::new();
+        let registry = load_catalog();
         for (exe, expected_id) in [
             ("helium.exe", "helium"),
             ("chromium", "chromium"),

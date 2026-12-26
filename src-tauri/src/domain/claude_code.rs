@@ -4,6 +4,8 @@
 //! privacy-safe activity labels, and enforces session auto-expiry.
 //! Depends on `std` and `serde` only.
 
+use crate::domain::app_name::normalize_process_name;
+use crate::domain::rule::AppRule;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -808,12 +810,6 @@ fn truncate_discord_text(text: &str, max_bytes: usize) -> String {
 /// against other apps. It never matches a running process.
 pub const CLAUDE_CODE_RULE_ID: &str = CLAUDE_CODE_CATALOG_ID;
 
-fn same_rule_name(a: &str, b: &str) -> bool {
-    let a = a.trim().to_ascii_lowercase();
-    let b = b.trim().to_ascii_lowercase();
-    a.trim_end_matches(".exe") == b.trim_end_matches(".exe")
-}
-
 /// Apps whose window can be running Claude Code: the Claude desktop app and
 /// terminals, as process names without `.exe`. Hook events do not say which
 /// window a session belongs to, so in Dynamic mode focus on one of these is what
@@ -869,29 +865,29 @@ const CLAUDE_CODE_HOSTS: &[&str] = &[
 ];
 
 fn hosts_claude_code(process_name: &str) -> bool {
-    CLAUDE_CODE_HOSTS
-        .iter()
-        .any(|host| same_rule_name(host, process_name))
+    CLAUDE_CODE_HOSTS.contains(&normalize_process_name(process_name).as_str())
 }
 
-/// Whether an active Claude Code session replaces the window presence, given the
-/// Apps list as `(process_name, enabled)` in priority order, the app window
-/// detection selected (`None` before it reported any, empty when no app is in
-/// focus), and the presence mode.
+/// Whether an active Claude Code session replaces the window presence. `rules` is
+/// the Apps list in priority order, `window_app` the app window detection selected
+/// (`None` before it reported any, empty when no app is in focus), and
+/// `window_rule` the position of the enabled rule that applies to that app (see
+/// [`crate::domain::rule_match::match_rule`]).
 ///
 /// A disabled Claude Code entry never does. In Dynamic mode it does only over an
 /// app that can host Claude Code, so the presence follows focus. Beyond that, it
-/// does unless `window_app` is an enabled rule placed above the entry; without
-/// an entry nothing is above it (legacy).
+/// does unless the app's rule is placed above the entry; without an entry nothing
+/// is above it (legacy).
 pub fn claude_code_takes_precedence(
-    rules: &[(&str, bool)],
+    rules: &[AppRule],
     window_app: Option<&str>,
+    window_rule: Option<usize>,
     priority_mode: bool,
 ) -> bool {
-    let claude_idx = rules
+    let entry = rules
         .iter()
-        .position(|(name, _)| same_rule_name(name, CLAUDE_CODE_RULE_ID));
-    if claude_idx.is_some_and(|idx| !rules[idx].1) {
+        .position(|rule| normalize_process_name(&rule.process_name) == CLAUDE_CODE_RULE_ID);
+    if entry.is_some_and(|index| !rules[index].enabled) {
         return false;
     }
     let Some(app) = window_app.map(str::trim) else {
@@ -900,9 +896,10 @@ pub fn claude_code_takes_precedence(
     if !priority_mode && !hosts_claude_code(app) {
         return false;
     }
-    !rules[..claude_idx.unwrap_or(0)]
-        .iter()
-        .any(|(name, enabled)| *enabled && same_rule_name(name, app))
+    match (window_rule, entry) {
+        (Some(window), Some(entry)) => window > entry,
+        _ => true,
+    }
 }
 
 #[cfg(test)]
@@ -1293,35 +1290,46 @@ mod tests {
         assert!(tracker.active_session().is_none());
     }
 
+    /// Ranks a window whose rule, if any, has exactly its name.
+    fn takes_precedence(list: &[(&str, bool)], window_app: Option<&str>, priority: bool) -> bool {
+        let rules: Vec<AppRule> = list
+            .iter()
+            .map(|(name, enabled)| {
+                let mut rule = AppRule::new(*name, *name, "", "", "auto");
+                rule.enabled = *enabled;
+                rule
+            })
+            .collect();
+        let window_rule = window_app.and_then(|app| {
+            rules.iter().position(|rule| {
+                rule.enabled
+                    && normalize_process_name(&rule.process_name) == normalize_process_name(app)
+            })
+        });
+        claude_code_takes_precedence(&rules, window_app, window_rule, priority)
+    }
+
     #[test]
     fn claude_code_precedence_follows_the_apps_list() {
         // No entry: legacy behavior, Claude Code always wins.
-        assert!(claude_code_takes_precedence(
-            &[("code", true)],
-            Some("code"),
-            true
-        ));
+        assert!(takes_precedence(&[("code", true)], Some("code"), true));
         // Disabled entry: never wins.
-        assert!(!claude_code_takes_precedence(
+        assert!(!takes_precedence(
             &[("claude_code", false)],
             Some("firefox"),
             true
         ));
         // App above the entry wins.
         let rules = [("code", true), ("claude_code", true), ("firefox", true)];
-        assert!(!claude_code_takes_precedence(&rules, Some("code"), true));
-        assert!(!claude_code_takes_precedence(
-            &rules,
-            Some("Code.exe"),
-            true
-        ));
+        assert!(!takes_precedence(&rules, Some("code"), true));
+        assert!(!takes_precedence(&rules, Some("Code.exe"), true));
         // App below the entry, unknown app, or no window: Claude Code wins.
-        assert!(claude_code_takes_precedence(&rules, Some("firefox"), true));
-        assert!(claude_code_takes_precedence(&rules, Some("gimp"), true));
-        assert!(claude_code_takes_precedence(&rules, None, true));
+        assert!(takes_precedence(&rules, Some("firefox"), true));
+        assert!(takes_precedence(&rules, Some("gimp"), true));
+        assert!(takes_precedence(&rules, None, true));
         // A disabled rule above the entry does not outrank it.
         let rules = [("code", false), ("claude_code", true)];
-        assert!(claude_code_takes_precedence(&rules, Some("code"), true));
+        assert!(takes_precedence(&rules, Some("code"), true));
     }
 
     #[test]
@@ -1334,14 +1342,14 @@ mod tests {
             "some-unlisted-game.exe",
         ] {
             assert!(
-                !claude_code_takes_precedence(&rules, Some(app), false),
+                !takes_precedence(&rules, Some(app), false),
                 "{app} is in focus"
             );
         }
         // Without a Claude Code entry focus still decides.
-        assert!(!claude_code_takes_precedence(&[], Some("firefox"), false));
+        assert!(!takes_precedence(&[], Some("firefox"), false));
         // Nothing in focus.
-        assert!(!claude_code_takes_precedence(&rules, Some(""), false));
+        assert!(!takes_precedence(&rules, Some(""), false));
     }
 
     #[test]
@@ -1354,27 +1362,23 @@ mod tests {
             "gnome-terminal-server",
         ] {
             assert!(
-                claude_code_takes_precedence(&rules, Some(app), false),
+                takes_precedence(&rules, Some(app), false),
                 "{app} hosts Claude Code"
             );
         }
-        assert!(claude_code_takes_precedence(&[], Some("claude"), false));
+        assert!(takes_precedence(&[], Some("claude"), false));
         // Window detection has not reported anything (e.g. unsupported desktop).
-        assert!(claude_code_takes_precedence(&rules, None, false));
+        assert!(takes_precedence(&rules, None, false));
         // A terminal ranked above the entry wins.
         let rules = [("windowsterminal.exe", true), ("claude_code", true)];
-        assert!(!claude_code_takes_precedence(
+        assert!(!takes_precedence(
             &rules,
             Some("windowsterminal.exe"),
             false
         ));
         // A disabled entry never shows.
         let rules = [("claude_code", false)];
-        assert!(!claude_code_takes_precedence(
-            &rules,
-            Some("claude.exe"),
-            false
-        ));
-        assert!(!claude_code_takes_precedence(&rules, None, false));
+        assert!(!takes_precedence(&rules, Some("claude.exe"), false));
+        assert!(!takes_precedence(&rules, None, false));
     }
 }

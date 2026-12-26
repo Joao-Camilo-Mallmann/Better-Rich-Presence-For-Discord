@@ -1,8 +1,6 @@
 //! Linux process identity (`/proc`) and the rule-driven process scan used by
 //! the process-scan fallback and Max Priority Mode.
 
-use crate::models::types::AppRule;
-use crate::services::engine::normalize_process_name;
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
@@ -91,39 +89,6 @@ pub fn build_aliases(primary: &str, class: &str, comm: Option<&str>) -> Vec<Stri
     aliases
 }
 
-/// Whether a rule's process name targets a scanned process name
-/// (`.exe`-insensitive; a `.bin` wrapper suffix on the process is ignored).
-pub fn rule_targets(rule_name: &str, process_name: &str) -> bool {
-    let rule = normalize_process_name(rule_name);
-    let process = normalize_process_name(process_name);
-    rule == process || process.strip_suffix(".bin") == Some(rule.as_str())
-}
-
-/// Picks the running process that matches the enabled rule with the lowest
-/// index (highest priority), ignoring `self_pid`.
-pub fn pick_priority_rule(
-    processes: &[(u32, String)],
-    rules: &[AppRule],
-    self_pid: u32,
-) -> Option<(u32, String)> {
-    let mut best: Option<(usize, u32, &str)> = None;
-    for (pid, name) in processes {
-        if *pid == self_pid {
-            continue;
-        }
-        let Some(idx) = rules
-            .iter()
-            .position(|r| r.enabled && rule_targets(&r.process_name, name))
-        else {
-            continue;
-        };
-        if best.map_or(true, |(best_idx, _, _)| idx < best_idx) {
-            best = Some((idx, *pid, name.as_str()));
-        }
-    }
-    best.map(|(_, pid, name)| (pid, name.to_string()))
-}
-
 /// Parses the process `starttime` (field 22 in `/proc/<pid>/stat`, index 19 after `) `).
 pub fn parse_proc_stat_starttime(stat: &str) -> Option<u64> {
     stat.rsplit_once(')')?
@@ -192,12 +157,6 @@ impl ProcessScanner {
 mod tests {
     use super::*;
 
-    fn rule(process_name: &str, enabled: bool) -> AppRule {
-        let mut r = AppRule::new(process_name, process_name, "", "", "auto");
-        r.enabled = enabled;
-        r
-    }
-
     #[test]
     fn exe_file_name_handles_paths_and_deleted_suffix() {
         assert_eq!(
@@ -250,42 +209,6 @@ mod tests {
             vec!["org.mozilla.firefox".to_string(), "firefox".to_string()]
         );
         assert_eq!(build_aliases("code", "", None), Vec::<String>::new());
-    }
-
-    #[test]
-    fn priority_pick_prefers_lowest_rule_index() {
-        let processes = vec![
-            (10, "firefox".to_string()),
-            (20, "code".to_string()),
-            (30, "spotify".to_string()),
-        ];
-        let rules = vec![rule("code.exe", true), rule("firefox", true)];
-        assert_eq!(
-            pick_priority_rule(&processes, &rules, 1),
-            Some((20, "code".to_string()))
-        );
-    }
-
-    #[test]
-    fn priority_pick_skips_disabled_rules_and_self() {
-        let processes = vec![(10, "firefox".to_string()), (20, "code".to_string())];
-        let rules = vec![rule("code", false), rule("firefox", true)];
-        assert_eq!(
-            pick_priority_rule(&processes, &rules, 1),
-            Some((10, "firefox".to_string()))
-        );
-        assert_eq!(pick_priority_rule(&processes, &rules, 10), None);
-        assert_eq!(pick_priority_rule(&processes, &[], 1), None);
-    }
-
-    #[test]
-    fn priority_pick_ignores_bin_wrapper_suffix() {
-        let processes = vec![(10, "rocketchat-desktop.bin".to_string())];
-        let rules = vec![rule("rocketchat-desktop", true)];
-        assert_eq!(
-            pick_priority_rule(&processes, &rules, 1),
-            Some((10, "rocketchat-desktop.bin".to_string()))
-        );
     }
 
     #[test]

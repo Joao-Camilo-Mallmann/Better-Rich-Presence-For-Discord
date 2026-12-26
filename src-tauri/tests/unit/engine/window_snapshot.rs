@@ -22,7 +22,7 @@ fn test_snapshot_drops_a_title_that_repeats_the_process_name() {
 
 #[test]
 fn test_process_name_title_is_not_parsed_as_window_content() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
 
     // Editor reported by the process-scan fallback: no workspace, file or badge.
     let app = registry.find_app("code").expect("vscode is in the catalog");

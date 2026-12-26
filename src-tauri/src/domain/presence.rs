@@ -1,6 +1,8 @@
 //! Pure rules for what a Discord activity contains: its title, text lines and
 //! images. The engine applies them; the Status Preview renders the result.
 
+use crate::domain::app_name::without_exe_suffix;
+
 /// Registered name of the shared Discord application (`DEFAULT_CLIENT_ID`).
 /// Discord always shows it as the activity's bold title.
 pub const DEFAULT_ACTIVITY_NAME: &str = "Better Rich Presence";
@@ -234,16 +236,6 @@ pub fn ide_state(
         (Some(file), _, None) => format!("Editing {file}"),
         (None, Some(workspace), _) => format!("Working on {workspace}"),
         (None, None, _) => "Active".to_string(),
-    }
-}
-
-fn without_exe_suffix(name: &str) -> &str {
-    let name = name.trim();
-    match name.len().checked_sub(4) {
-        Some(idx) if name.is_char_boundary(idx) && name[idx..].eq_ignore_ascii_case(".exe") => {
-            &name[..idx]
-        }
-        _ => name,
     }
 }
 

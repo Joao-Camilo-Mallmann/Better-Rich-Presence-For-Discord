@@ -5,7 +5,7 @@ use crate::services::engine::*;
 
 #[test]
 fn test_rule_presence_keeps_user_text() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let mut notes = AppRule::new(
         "notes-app",
         "Notes",
@@ -36,7 +36,7 @@ fn test_rule_presence_keeps_user_text() {
 
 #[test]
 fn test_rule_image_catalog_id_resolves_to_icon() {
-    let registry = AppRegistry::new();
+    let registry = load_catalog();
     let rule = AppRule::new("notes-app", "Notes", "x", "y", "firefox");
     let data = prepared(rule_presence(&registry, &rule, "notes-app", "", None, true));
     assert!(
