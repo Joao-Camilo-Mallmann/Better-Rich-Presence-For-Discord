@@ -1,4 +1,4 @@
-//! The app catalog shipped with this build (`apps.json`).
+//! The app catalog (`apps.json`) and the list of games shipped with this build.
 
 use crate::domain::catalog::{AppCatalog, AppEntry};
 
@@ -6,7 +6,7 @@ use crate::domain::catalog::{AppCatalog, AppEntry};
 pub fn load_catalog() -> AppCatalog {
     let apps: Vec<AppEntry> = serde_json::from_str(include_str!("../../../apps.json"))
         .expect("Failed to parse apps.json");
-    AppCatalog::from_entries(apps)
+    AppCatalog::from_entries(apps).with_games(include_str!("../../assets/games.txt"))
 }
 
 #[cfg(test)]
@@ -18,6 +18,44 @@ mod tests {
         let registry = load_catalog();
         assert!(!registry.apps().is_empty());
         assert!(registry.apps().iter().all(|app| app.client_id.is_none()));
+    }
+
+    #[test]
+    fn games_are_known_but_apps_are_not_games() {
+        let catalog = load_catalog();
+        let is_game = |path: &str| {
+            let name = path.rsplit('/').next().unwrap();
+            catalog.is_game(name, Some(path), Vec::new)
+        };
+        for path in [
+            "D:/Epic/rocketleague/Binaries/Win64/RocketLeague.exe",
+            "S:/steamapps/common/REPO/REPO.exe",
+            "S:/steamapps/common/Counter-Strike Global Offensive/game/bin/win64/cs2.exe",
+            "S:/steamapps/common/ELDEN RING/Game/eldenring.exe",
+            "C:/Riot Games/League of Legends/Game/League of Legends.exe",
+        ] {
+            assert!(is_game(path), "{path}");
+        }
+        for path in [
+            "C:/Program Files/Krita (x64)/bin/krita.exe",
+            "C:/Program Files (x86)/Steam/steam.exe",
+            "C:/Riot Games/Riot Client/RiotClientServices.exe",
+            "C:/Program Files/Java/bin/javaw.exe",
+            "C:/Users/me/AppData/Local/Programs/Microsoft VS Code/Code.exe",
+            "/usr/bin/dolphin",
+            // On Discord's list, but people keep them open while they do other things.
+            "C:/Program Files/JASP/JASP.exe",
+            "C:/Users/me/AppData/Local/exodus/Exodus.exe",
+            "C:/Program Files/Aseprite/Aseprite.exe",
+            "S:/steamapps/common/GameMaker Studio 2/GameMaker.exe",
+            "S:/steamapps/common/RPG Maker MZ/RPGMZ.exe",
+            "S:/steamapps/common/Substance 3D Painter 2022/Adobe Substance 3D Painter.exe",
+            "S:/steamapps/common/VEGAS Pro 14.0/vegas140_x64.exe",
+            "S:/steamapps/common/MyDockFinder/dock_64.exe",
+            "S:/steamapps/common/Lossless Scaling/LosslessScaling.exe",
+        ] {
+            assert!(!is_game(path), "{path}");
+        }
     }
 
     #[test]

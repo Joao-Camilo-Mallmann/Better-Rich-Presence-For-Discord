@@ -11,13 +11,42 @@ async fn nothing_is_sent_before_an_app_is_seen() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn changing_a_setting_before_an_app_is_seen_sends_nothing() {
+    let h = Harness::start().await;
+    h.change_settings(|s| s.onboarding_completed = true).await;
+    h.change_settings(|s| s.discord_application_id = "2".repeat(18))
+        .await;
+    h.wait(5).await;
+    assert!(h.sent().is_empty());
+    // Nothing was sent, so the first app only has to settle.
+    h.window("firefox.exe", "").await;
+    h.wait(3).await;
+    assert_eq!(
+        h.sent(),
+        [format!("{} Firefox | Browsing the web", "2".repeat(18))]
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_app_left_during_a_slow_lookup_is_never_published() {
+    let mut list = rules();
+    list[2].client_id = Some("8".to_string());
+    let h = Harness::with(list, settings()).await;
+    h.window("gimp.exe", "").await;
+    h.wait(4).await;
+    h.window("firefox.exe", "").await;
+    h.wait(30).await;
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_window_is_published_after_the_settle_delay() {
     let h = Harness::start().await;
     h.window("firefox.exe", "").await;
     h.wait(2).await;
     assert!(h.sent().is_empty());
     h.wait(1).await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
     assert_eq!(h.preview(), "Firefox");
 }
 
@@ -28,7 +57,7 @@ async fn an_app_passed_through_quickly_is_never_published() {
     h.wait(1).await;
     h.window("gimp.exe", "").await;
     h.wait(60).await;
-    assert_eq!(h.sent(), ["own GIMP | Working"]);
+    assert_eq!(h.sent(), ["own GIMP | Designing"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -36,7 +65,7 @@ async fn only_the_latest_update_waits_for_the_rate_limit() {
     let h = Harness::start().await;
     h.window("firefox.exe", "").await;
     h.wait(3).await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
     h.window("gimp.exe", "").await;
     h.wait(4).await;
     h.window("krita.exe", "").await;
@@ -44,7 +73,7 @@ async fn only_the_latest_update_waits_for_the_rate_limit() {
     assert!(h.sent().is_empty());
     assert_eq!(h.preview(), "Firefox");
     h.wait(7).await;
-    assert_eq!(h.sent(), ["own Krita | Working"]);
+    assert_eq!(h.sent(), ["own Krita | Designing"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -59,7 +88,7 @@ async fn a_longer_interval_from_the_settings_is_respected() {
     h.wait(35).await;
     assert!(h.sent().is_empty());
     h.wait(5).await;
-    assert_eq!(h.sent(), ["own GIMP | Working"]);
+    assert_eq!(h.sent(), ["own GIMP | Designing"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -111,7 +140,7 @@ async fn with_sharing_off_the_preview_follows_without_sending_or_waiting() {
     assert!(h.sent().is_empty());
 
     h.change_settings(|s| s.global_enabled = true).await;
-    assert_eq!(h.sent(), ["own GIMP | Working"]);
+    assert_eq!(h.sent(), ["own GIMP | Designing"]);
     h.change_settings(|s| s.global_enabled = false).await;
     assert_eq!(h.sent(), ["clear"]);
 }
@@ -147,7 +176,7 @@ async fn turning_sharing_off_and_on_quickly_keeps_the_presence() {
         h.f.state.update_settings(next).unwrap();
     }
     h.change_settings(|_| {}).await;
-    assert_eq!(h.sent(), ["clear", "own Firefox | Working"]);
+    assert_eq!(h.sent(), ["clear", "own Firefox | Browsing the web"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -158,7 +187,7 @@ async fn a_reconnect_sends_the_current_presence_outside_the_limit() {
     h.sent();
     h.set_connected(false).await;
     h.set_connected(true).await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -193,7 +222,7 @@ async fn turning_sharing_on_sends_the_current_app_and_not_the_one_before() {
     h.sent();
     h.window("gimp.exe", "").await;
     h.change_settings(|s| s.global_enabled = true).await;
-    assert_eq!(h.sent(), ["own GIMP | Working"]);
+    assert_eq!(h.sent(), ["own GIMP | Designing"]);
     h.wait(60).await;
     assert!(h.sent().is_empty());
 }

@@ -35,6 +35,31 @@ pub fn exe_path(pid: u32) -> Option<String> {
     }
 }
 
+/// What a process was started with. Never logged: it can hold personal data.
+pub fn arguments(pid: u32) -> Vec<String> {
+    let Ok(line) = std::fs::read(format!("/proc/{}/cmdline", pid)) else {
+        return Vec::new();
+    };
+    line.split(|byte| *byte == 0)
+        .filter(|word| !word.is_empty())
+        .map(|word| String::from_utf8_lossy(word).into_owned())
+        .collect()
+}
+
+/// The Windows program a Wine or Proton process runs. Its executable is Wine
+/// itself; the program is the first argument (`S:\common\REPO\REPO.exe`).
+pub fn windows_program(arguments: &[String]) -> Option<String> {
+    let program = arguments.first()?;
+    program
+        .to_lowercase()
+        .ends_with(".exe")
+        .then(|| program.clone())
+}
+
+pub fn is_wine(process_name: &str) -> bool {
+    process_name.starts_with("wine")
+}
+
 /// File name of `/proc/<pid>/exe`. `None` for kernel threads and for
 /// processes of other users.
 pub fn exe_name(pid: u32) -> Option<String> {
@@ -99,7 +124,7 @@ pub fn parse_proc_stat_starttime(stat: &str) -> Option<u64> {
         .ok()
 }
 
-fn proc_starttime(pid: u32) -> Option<u64> {
+pub fn proc_starttime(pid: u32) -> Option<u64> {
     let stat = std::fs::read_to_string(format!("/proc/{}/stat", pid)).ok()?;
     parse_proc_stat_starttime(&stat)
 }
@@ -156,6 +181,20 @@ impl ProcessScanner {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_wine_process_is_named_by_its_first_argument() {
+        let arguments = |words: &[&str]| words.iter().map(|w| w.to_string()).collect::<Vec<_>>();
+        let game = r"S:\common\REPO\REPO.exe";
+        assert_eq!(
+            windows_program(&arguments(&[game, "-x"])).as_deref(),
+            Some(game)
+        );
+        assert_eq!(windows_program(&arguments(&["/usr/bin/wineserver"])), None);
+        assert_eq!(windows_program(&[]), None);
+        assert!(is_wine("wine64-preloader"));
+        assert!(!is_wine("code"));
+    }
 
     #[test]
     fn exe_file_name_handles_paths_and_deleted_suffix() {

@@ -8,7 +8,9 @@ use tokio::sync::mpsc::Sender;
 
 use crate::application::events::EngineEvent;
 use crate::application::state::AppState;
+use crate::domain::games::GameProcess;
 use crate::domain::rule::AppRule;
+use crate::domain::settings::Settings;
 use crate::domain::text::truncate_for_log;
 use crate::domain::window_focus::keeps_last_window;
 use crate::domain::window_presence::WindowSnapshot;
@@ -20,6 +22,9 @@ const POLL_INTERVAL: Duration = Duration::from_secs(2);
 pub struct Activity {
     /// The window to show, or `None` when no app has one.
     pub window: Option<WindowSnapshot>,
+    /// The focused program when it is a game. It is `window` too, unless games are
+    /// left to Discord.
+    pub game: Option<GameProcess>,
     /// Milliseconds since the last input, `0` when unknown.
     pub idle_ms: u64,
     /// Whether one of this app's own windows has focus.
@@ -28,9 +33,12 @@ pub struct Activity {
 
 /// Detects the current window and idle time on one operating system.
 pub trait ActivitySource: Send {
-    /// `priority_mode` asks for the running app highest in `rules` instead of
-    /// the focused one.
-    fn poll(&mut self, rules: &[AppRule], priority_mode: bool) -> Activity;
+    /// The focused window, or in Priority list mode the running app highest in
+    /// `rules`.
+    fn poll(&mut self, rules: &[AppRule], settings: &Settings) -> Activity;
+
+    /// Whether a game seen in an earlier poll still runs.
+    fn is_running(&mut self, game: GameProcess) -> bool;
 }
 
 /// Turns polls into events: only changes are reported.
@@ -40,13 +48,47 @@ pub struct WindowWatcher {
     /// `Some(minutes)` while idle, so every new idle minute is reported.
     last_idle_minutes: Option<u32>,
     keeping_last_window: bool,
+    /// The games that are played: they had focus and have not been closed. Known
+    /// also while games are not left to Discord, so the setting works at once.
+    games: Vec<GameProcess>,
+    is_paused: bool,
 }
 
 impl WindowWatcher {
-    pub fn observe(&mut self, activity: Activity) -> Vec<EngineEvent> {
-        let mut events = Vec::new();
+    /// `is_running` is asked about games that have lost focus.
+    pub fn observe(
+        &mut self,
+        activity: Activity,
+        leave_games_to_discord: bool,
+        mut is_running: impl FnMut(GameProcess) -> bool,
+    ) -> Vec<EngineEvent> {
+        self.games
+            .retain(|game| Some(*game) == activity.game || is_running(*game));
+        if let Some(game) = activity.game.filter(|game| !self.games.contains(game)) {
+            self.games.push(game);
+        }
+        let is_paused = leave_games_to_discord && !self.games.is_empty();
+        let was_paused = std::mem::replace(&mut self.is_paused, is_paused);
 
-        let idle_minutes = u32::try_from(activity.idle_ms / 60_000).unwrap_or(u32::MAX);
+        // The pause starts before anything else is reported and ends after it, so
+        // nothing outdated is shown in between.
+        let mut events = Vec::new();
+        if is_paused && !was_paused {
+            events.push(EngineEvent::GameChanged { playing: true });
+            // The last window may be the game itself. It must not come back when
+            // the game closes behind this app's own window.
+            self.forget_window(&mut events);
+        }
+        self.observe_idle(activity.idle_ms, &mut events);
+        self.observe_window(activity, &mut events);
+        if was_paused && !is_paused {
+            events.push(EngineEvent::GameChanged { playing: false });
+        }
+        events
+    }
+
+    fn observe_idle(&mut self, idle_ms: u64, events: &mut Vec<EngineEvent>) {
+        let idle_minutes = u32::try_from(idle_ms / 60_000).unwrap_or(u32::MAX);
         let idle = (idle_minutes > 0).then_some(idle_minutes);
         if idle != self.last_idle_minutes {
             events.push(EngineEvent::IdleChanged {
@@ -55,7 +97,9 @@ impl WindowWatcher {
             });
             self.last_idle_minutes = idle;
         }
+    }
 
+    fn observe_window(&mut self, activity: Activity, events: &mut Vec<EngineEvent>) {
         // Our own window is hidden from detection. While it has focus the last
         // reported app is kept, so opening this app does not clear the presence.
         let last_process = self.last_window.as_ref().map_or("", |w| &w.process_name);
@@ -69,7 +113,7 @@ impl WindowWatcher {
         }
         self.keeping_last_window = keep;
         if keep {
-            return events;
+            return;
         }
 
         match activity.window {
@@ -85,14 +129,15 @@ impl WindowWatcher {
                     events.push(EngineEvent::WindowChanged(window));
                 }
             }
-            None => {
-                if self.last_window.take().is_some() {
-                    debug!("No active window detected");
-                    events.push(EngineEvent::WindowChanged(WindowSnapshot::default()));
-                }
-            }
+            None => self.forget_window(events),
         }
-        events
+    }
+
+    fn forget_window(&mut self, events: &mut Vec<EngineEvent>) {
+        if self.last_window.take().is_some() {
+            debug!("No active window detected");
+            events.push(EngineEvent::WindowChanged(WindowSnapshot::default()));
+        }
     }
 }
 
@@ -114,8 +159,10 @@ pub async fn watch(mut source: impl ActivitySource, state: AppState, engine: Sen
     let mut ticker = tokio::time::interval(POLL_INTERVAL);
     loop {
         ticker.tick().await;
-        let activity = source.poll(&state.rules(), state.settings().priority_mode_enabled);
-        for event in watcher.observe(activity) {
+        let settings = state.settings();
+        let activity = source.poll(&state.rules(), &settings);
+        let leave_games = settings.let_discord_show_games;
+        for event in watcher.observe(activity, leave_games, |game| source.is_running(game)) {
             let _ = engine.send(event).await;
         }
     }
@@ -145,11 +192,24 @@ mod tests {
     }
 
     fn observe(watcher: &mut WindowWatcher, activity: Activity) -> Vec<String> {
-        watcher
-            .observe(activity)
+        observe_game(watcher, activity, false)
+    }
+
+    /// `still_runs`: whether a game seen earlier has not been closed yet.
+    fn observe_game(
+        watcher: &mut WindowWatcher,
+        activity: Activity,
+        still_runs: bool,
+    ) -> Vec<String> {
+        events(watcher.observe(activity, true, |_| still_runs))
+    }
+
+    fn events(events: Vec<EngineEvent>) -> Vec<String> {
+        events
             .into_iter()
             .map(|event| match event {
                 EngineEvent::WindowChanged(w) => format!("window:{}", w.process_name),
+                EngineEvent::GameChanged { playing } => format!("game:{playing}"),
                 EngineEvent::IdleChanged { idle, idle_minutes } => {
                     format!("idle:{idle}:{idle_minutes}")
                 }
@@ -190,6 +250,99 @@ mod tests {
 
         // Before any app was seen there is nothing to keep.
         assert!(observe(&mut WindowWatcher::default(), own).is_empty());
+    }
+
+    fn playing(pid: u32) -> Activity {
+        Activity {
+            game: Some(GameProcess { pid, started_at: 1 }),
+            ..Default::default()
+        }
+    }
+
+    fn with_window(process_name: &str) -> Activity {
+        Activity {
+            window: window(process_name, "a"),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_game_is_played_until_its_process_ends() {
+        let mut watcher = WindowWatcher::default();
+        observe_game(&mut watcher, with_window("code"), true);
+        assert_eq!(
+            observe_game(&mut watcher, playing(7), true),
+            ["game:true", "window:"]
+        );
+        assert!(observe_game(&mut watcher, playing(7), true).is_empty());
+        // Looking at another window is not the end of the game.
+        assert_eq!(
+            observe_game(&mut watcher, with_window("gimp"), true),
+            ["window:gimp"]
+        );
+        // The window is known before the pause ends, so nothing old is shown.
+        assert_eq!(
+            observe_game(&mut watcher, with_window("code"), false),
+            ["window:code", "game:false"]
+        );
+        assert!(observe_game(&mut watcher, with_window("code"), true).is_empty());
+    }
+
+    #[test]
+    fn another_game_continues_the_pause() {
+        let mut watcher = WindowWatcher::default();
+        assert_eq!(observe_game(&mut watcher, playing(7), true), ["game:true"]);
+        assert!(observe_game(&mut watcher, playing(8), false).is_empty());
+        assert_eq!(
+            observe_game(&mut watcher, Activity::default(), false),
+            ["game:false"]
+        );
+    }
+
+    #[test]
+    fn the_pause_lasts_until_every_game_is_closed() {
+        let mut watcher = WindowWatcher::default();
+        let mut poll = |activity: Activity, running: &[u32]| {
+            events(watcher.observe(activity, true, |game| running.contains(&game.pid)))
+        };
+        assert_eq!(poll(playing(7), &[7]), ["game:true"]);
+        assert!(poll(playing(8), &[7, 8]).is_empty());
+        assert_eq!(poll(with_window("code"), &[7]), ["window:code"]);
+        assert_eq!(poll(with_window("code"), &[]), ["game:false"]);
+    }
+
+    #[test]
+    fn the_setting_takes_effect_during_a_game() {
+        let mut watcher = WindowWatcher::default();
+        let mut poll = |activity: Activity, leave_games: bool| {
+            events(watcher.observe(activity, leave_games, |_| true))
+        };
+        // Off: the game is a window like any other.
+        let game_window = Activity {
+            game: playing(7).game,
+            ..with_window("game")
+        };
+        assert_eq!(poll(game_window.clone(), false), ["window:game"]);
+        // Turned on in this app's own window: the game must not stay.
+        let own = Activity {
+            own_window_focused: true,
+            ..Default::default()
+        };
+        assert_eq!(poll(own.clone(), true), ["game:true", "window:"]);
+        assert!(poll(own, true).is_empty());
+        assert_eq!(poll(game_window, false), ["window:game", "game:false"]);
+    }
+
+    #[test]
+    fn a_game_that_closes_behind_our_own_window_ends_the_pause() {
+        let mut watcher = WindowWatcher::default();
+        observe_game(&mut watcher, playing(7), true);
+        let own = Activity {
+            own_window_focused: true,
+            ..Default::default()
+        };
+        assert!(observe_game(&mut watcher, own.clone(), true).is_empty());
+        assert_eq!(observe_game(&mut watcher, own, false), ["game:false"]);
     }
 
     #[test]

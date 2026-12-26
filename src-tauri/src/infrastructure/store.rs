@@ -67,7 +67,22 @@ impl TauriConfigStore {
 
 impl ConfigStore for TauriConfigStore {
     fn save_rules(&self, rules: &[AppRule]) -> Result<(), AppError> {
-        self.save(RULES, rules)
+        let (file, key) = RULES;
+        let store = self
+            .0
+            .store(file)
+            .map_err(|e| AppError::Store(e.to_string()))?;
+        let before = store.get(key);
+        self.save(RULES, rules).inspect_err(|_| {
+            // The store writes what it holds once more when the app closes. The
+            // user was told that nothing changed, so the edit must not be in it.
+            match before {
+                Some(rules) => store.set(key, rules),
+                None => {
+                    store.delete(key);
+                }
+            }
+        })
     }
 
     fn save_settings(&self, settings: &Settings) -> Result<(), AppError> {

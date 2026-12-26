@@ -33,7 +33,7 @@ async fn coming_back_shows_the_app_with_a_new_timer() {
     h.sent();
     h.wait(1200).await;
     h.idle(0).await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
     assert_eq!(h.timer(), 1230);
 }
 
@@ -47,7 +47,7 @@ async fn a_window_that_changed_while_idle_is_shown_afterwards() {
     h.wait(60).await;
     assert!(h.sent().is_empty());
     h.idle(0).await;
-    assert_eq!(h.sent(), ["own GIMP | Working"]);
+    assert_eq!(h.sent(), ["own GIMP | Designing"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -60,7 +60,7 @@ async fn an_app_with_its_own_application_returns_with_it() {
     assert_eq!(h.sent(), ["own Away | Idle"]);
     h.wait(30).await;
     h.idle(0).await;
-    assert_eq!(h.sent(), ["7 Firefox | Working"]);
+    assert_eq!(h.sent(), ["7 Firefox | Browsing the web"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -88,7 +88,7 @@ async fn a_session_that_ended_while_idle_gives_way_to_the_window() {
     h.wait(60).await;
     assert!(h.sent().is_empty());
     h.idle(0).await;
-    assert_eq!(h.sent(), ["own GIMP | Working"]);
+    assert_eq!(h.sent(), ["own GIMP | Designing"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -128,7 +128,7 @@ async fn a_window_that_was_settling_when_idle_began_is_shown_on_return() {
     h.wait(30).await;
     h.sent();
     h.idle(0).await;
-    assert_eq!(h.sent(), ["own GIMP | Working"]);
+    assert_eq!(h.sent(), ["own GIMP | Designing"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -139,7 +139,7 @@ async fn turning_idle_detection_off_ends_the_idle_message() {
     h.wait(30).await;
     h.sent();
     h.change_settings(|s| s.idle_enabled = false).await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own Firefox | Browsing the web"]);
     h.idle(0).await;
     h.wait(60).await;
     assert!(h.sent().is_empty());

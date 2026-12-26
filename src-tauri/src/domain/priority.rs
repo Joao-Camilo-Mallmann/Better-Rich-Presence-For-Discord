@@ -25,14 +25,43 @@ pub struct SelectedProgram {
     pub pids: Vec<u32>,
 }
 
+impl SelectedProgram {
+    /// Whether a window belongs to this program. `names` are the names its
+    /// window goes by: the process, the window class. A window can belong to a
+    /// helper process (`steamwebhelper` for `steam`) or to one that is not
+    /// visible (a sandboxed app); those are recognized by name. A process with
+    /// this program's own name that was not selected is another program, such as
+    /// a browser fork.
+    pub fn owns_window(
+        &self,
+        pid: Option<u32>,
+        names: &[&str],
+        running: &[RunningProcess],
+    ) -> bool {
+        let is_same = |name: &str| program_key(name) == program_key(&self.process_name);
+        let process = running.iter().find(|process| Some(process.pid) == pid);
+        pid.is_some_and(|pid| self.pids.contains(&pid))
+            || (!process.is_some_and(|process| is_same(&process.process_name))
+                && names.iter().any(|name| is_same(name)))
+    }
+}
+
+/// A name without `.exe` and without the `.bin` of a wrapped program.
+fn program_key(name: &str) -> String {
+    let name = normalize_process_name(name);
+    name.strip_suffix(".bin").unwrap_or(&name).to_string()
+}
+
 /// The running program of the highest enabled rule. When several programs match
 /// that rule, the focused one wins, then the one with the lowest process id, so
-/// the choice does not change from one scan to the next.
+/// the choice does not change from one scan to the next. A game is passed over;
+/// `is_game` is asked only for programs that have a rule.
 pub fn select_priority_program(
     running: &[RunningProcess],
     focused_pid: Option<u32>,
     rules: &[AppRule],
     catalog: &AppCatalog,
+    mut is_game: impl FnMut(&RunningProcess) -> bool,
 ) -> Option<SelectedProgram> {
     let mut candidates: Vec<(usize, String, &RunningProcess)> = running
         .iter()
@@ -44,6 +73,9 @@ pub fn select_priority_program(
                 &process.aliases,
             );
             let rule = match_rule(rules, catalog, &program).filter(|rule| rule.enabled)?;
+            if is_game(process) {
+                return None;
+            }
             let identity = match program.browser {
                 Some(id) => id.to_string(),
                 None => normalize_process_name(&process.process_name),
@@ -100,7 +132,7 @@ mod tests {
         focused: Option<u32>,
         rules: &[AppRule],
     ) -> Option<(String, Vec<u32>)> {
-        select_priority_program(running, focused, rules, &catalog())
+        select_priority_program(running, focused, rules, &catalog(), |_| false)
             .map(|program| (program.process_name, program.pids))
     }
 
@@ -179,6 +211,67 @@ mod tests {
             select(&running, None, &rules(&["helium"])),
             Some(("chrome.exe".to_string(), vec![10]))
         );
+    }
+
+    #[test]
+    fn a_game_is_passed_over() {
+        let running = [
+            process(10, "game"),
+            process(20, "code"),
+            process(30, "game"),
+            process(40, "gimp"),
+        ];
+        let list = rules(&["game", "code"]);
+        let mut asked = Vec::new();
+        let selected = select_priority_program(&running, Some(10), &list, &catalog(), |p| {
+            asked.push(p.pid);
+            p.process_name == "game"
+        });
+        assert_eq!(selected.map(|s| s.process_name).as_deref(), Some("code"));
+        // Only programs with a rule are looked at.
+        assert!(!asked.contains(&40));
+
+        // Another program with the same name is no game.
+        let selected = select_priority_program(&running, None, &list, &catalog(), |p| p.pid == 10);
+        assert_eq!(selected.map(|s| s.pids), Some(vec![30]));
+    }
+
+    #[test]
+    fn a_window_of_a_helper_process_belongs_to_the_program() {
+        let running = [
+            process(10, "steam"),
+            process(20, "steamwebhelper"),
+            process(30, "gimp"),
+        ];
+        let steam =
+            select_priority_program(&running, Some(20), &rules(&["steam"]), &catalog(), |_| {
+                false
+            })
+            .expect("steam runs");
+        assert!(steam.owns_window(Some(10), &["steam"], &running));
+        assert!(steam.owns_window(Some(20), &["steamwebhelper", "steam"], &running));
+        assert!(!steam.owns_window(Some(30), &["gimp"], &running));
+        // A sandboxed app's process is not listed.
+        assert!(steam.owns_window(Some(99), &["steam.bin"], &running));
+        assert!(steam.owns_window(None, &["Steam"], &running));
+        assert!(!steam.owns_window(None, &["gimp"], &running));
+    }
+
+    #[test]
+    fn a_window_of_a_fork_with_the_same_name_belongs_to_the_fork() {
+        let helium = RunningProcess {
+            exe_path: Some("/opt/helium/chrome".to_string()),
+            ..process(10, "chrome")
+        };
+        let running = [helium, process(20, "chrome")];
+        let chrome = SelectedProgram {
+            process_name: "chrome".to_string(),
+            exe_path: None,
+            aliases: Vec::new(),
+            pids: vec![20],
+        };
+        assert!(chrome.owns_window(Some(20), &["chrome"], &running));
+        assert!(!chrome.owns_window(Some(10), &["chrome"], &running));
     }
 
     #[test]

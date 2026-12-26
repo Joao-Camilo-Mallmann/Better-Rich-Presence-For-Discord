@@ -312,6 +312,16 @@
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/spyderide.png"
   },
   {
+    "id": "trae",
+    "name": "Trae",
+    "executables": [
+      "trae.exe",
+      "trae"
+    ],
+    "category": "editor",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/trae.png"
+  },
+  {
     "id": "docker_desktop",
     "name": "Docker Desktop",
     "executables": [
@@ -723,6 +733,37 @@
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/tabby.png"
   },
   {
+    "id": "gnometerminal",
+    "name": "GNOME Terminal",
+    "executables": [
+      "gnome-terminal-server",
+      "gnome-terminal"
+    ],
+    "category": "terminal",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gnometerminal.png"
+  },
+  {
+    "id": "ghostty",
+    "name": "Ghostty",
+    "executables": [
+      "ghostty"
+    ],
+    "category": "terminal",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/ghostty.png"
+  },
+  {
+    "id": "wezterm",
+    "name": "WezTerm",
+    "executables": [
+      "wezterm-gui.exe",
+      "wezterm-gui",
+      "wezterm.exe",
+      "wezterm"
+    ],
+    "category": "terminal",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/wezterm.png"
+  },
+  {
     "id": "nodejs",
     "name": "Node.js",
     "executables": [
@@ -860,6 +901,15 @@
     ],
     "category": "database",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/supabase.png"
+  },
+  {
+    "id": "ssms",
+    "name": "SQL Server Management Studio",
+    "executables": [
+      "ssms.exe"
+    ],
+    "category": "database",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftsqlserver.png"
   },
   {
     "id": "powerbi",
@@ -1459,6 +1509,191 @@
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/webex.png"
   },
   {
+    "id": "steam",
+    "name": "Steam",
+    "executables": [
+      "steam.exe",
+      "steam",
+      "steamwebhelper.exe"
+    ],
+    "category": "gaming",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/steam.png"
+  },
+  {
+    "id": "epicgames",
+    "name": "Epic Games Launcher",
+    "executables": [
+      "epicgameslauncher.exe"
+    ],
+    "category": "gaming",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/epicgames.png"
+  },
+  {
+    "id": "battlenet",
+    "name": "Battle.net",
+    "executables": [
+      "battle.net.exe",
+      "battle.net launcher.exe"
+    ],
+    "category": "gaming",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/battledotnet.png"
+  },
+  {
+    "id": "eaapp",
+    "name": "EA app",
+    "executables": [
+      "eadesktop.exe",
+      "ealauncher.exe"
+    ],
+    "category": "gaming",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/ea.png"
+  },
+  {
+    "id": "ubisoftconnect",
+    "name": "Ubisoft Connect",
+    "executables": [
+      "ubisoftconnect.exe",
+      "upc.exe"
+    ],
+    "category": "gaming",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/ubisoft.png"
+  },
+  {
+    "id": "goggalaxy",
+    "name": "GOG Galaxy",
+    "executables": [
+      "galaxyclient.exe"
+    ],
+    "category": "gaming",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gogdotcom.png"
+  },
+  {
+    "id": "riotclient",
+    "name": "Riot Client",
+    "executables": [
+      "riot client.exe",
+      "riotclientservices.exe",
+      "riotclientux.exe"
+    ],
+    "category": "gaming",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/riotgames.png"
+  },
+  {
+    "id": "xbox",
+    "name": "Xbox",
+    "executables": [
+      "xboxpcapp.exe"
+    ],
+    "category": "gaming",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/xbox.png"
+  },
+  {
+    "id": "whatsapp",
+    "name": "WhatsApp",
+    "executables": [
+      "whatsapp.exe",
+      "whatsapp.root.exe"
+    ],
+    "category": "communication",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/whatsapp.png"
+  },
+  {
+    "id": "telegram",
+    "name": "Telegram",
+    "executables": [
+      "telegram.exe",
+      "telegram",
+      "telegram-desktop"
+    ],
+    "category": "communication",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/telegram.png"
+  },
+  {
+    "id": "signal",
+    "name": "Signal",
+    "executables": [
+      "signal.exe",
+      "signal-desktop"
+    ],
+    "category": "communication",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/signal.png"
+  },
+  {
+    "id": "viber",
+    "name": "Viber",
+    "executables": [
+      "viber.exe",
+      "viber"
+    ],
+    "category": "communication",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/viber.png"
+  },
+  {
+    "id": "line",
+    "name": "LINE",
+    "executables": [
+      "line.exe",
+      "linelauncher.exe"
+    ],
+    "category": "communication",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/line.png"
+  },
+  {
+    "id": "wechat",
+    "name": "WeChat",
+    "executables": [
+      "wechat.exe",
+      "weixin.exe",
+      "wechat",
+      "wechatappex.exe"
+    ],
+    "category": "communication",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/wechat.png"
+  },
+  {
+    "id": "qq",
+    "name": "QQ",
+    "executables": [
+      "qq.exe",
+      "qq"
+    ],
+    "category": "communication",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/qq.png"
+  },
+  {
+    "id": "kakaotalk",
+    "name": "KakaoTalk",
+    "executables": [
+      "kakaotalk.exe",
+      "kakaotalkui.exe"
+    ],
+    "category": "communication",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/kakaotalk.png"
+  },
+  {
+    "id": "teamspeak",
+    "name": "TeamSpeak",
+    "executables": [
+      "teamspeak.exe",
+      "teamspeak",
+      "ts3client_win64.exe",
+      "ts3client_win32.exe",
+      "ts3client_linux_amd64"
+    ],
+    "category": "communication",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/teamspeak.png"
+  },
+  {
+    "id": "element",
+    "name": "Element",
+    "executables": [
+      "element.exe",
+      "element-desktop"
+    ],
+    "category": "communication",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/element.png"
+  },
+  {
     "id": "gmail_app",
     "name": "Gmail (App)",
     "executables": [],
@@ -1597,7 +1832,13 @@
     "name": "GIMP",
     "executables": [
       "gimp.exe",
-      "gimp"
+      "gimp",
+      "gimp-3.exe",
+      "gimp-3",
+      "gimp-3.0.exe",
+      "gimp-3.0",
+      "gimp-2.10.exe",
+      "gimp-2.10"
     ],
     "category": "design",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/gimp.png"
@@ -1663,7 +1904,8 @@
     "name": "Adobe Premiere Pro",
     "executables": [
       "premiere.exe",
-      "premiere"
+      "premiere",
+      "adobe premiere pro.exe"
     ],
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobepremierepro.png"
@@ -1702,7 +1944,8 @@
     "name": "Adobe Audition",
     "executables": [
       "audition.exe",
-      "audition"
+      "audition",
+      "adobe audition.exe"
     ],
     "category": "media",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobeaudition.png"
@@ -1815,6 +2058,144 @@
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/kdenlive.png"
   },
   {
+    "id": "spotify",
+    "name": "Spotify",
+    "executables": [
+      "spotify.exe",
+      "spotify",
+      "spotify-launcher"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/spotify.png"
+  },
+  {
+    "id": "applemusic",
+    "name": "Apple Music",
+    "executables": [
+      "applemusic.exe"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/applemusic.png"
+  },
+  {
+    "id": "itunes",
+    "name": "iTunes",
+    "executables": [
+      "itunes.exe"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/itunes.png"
+  },
+  {
+    "id": "deezer",
+    "name": "Deezer",
+    "executables": [
+      "deezer.exe",
+      "deezer-desktop"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/deezer.png"
+  },
+  {
+    "id": "tidal",
+    "name": "TIDAL",
+    "executables": [
+      "tidal.exe",
+      "tidal-hifi"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/tidal.png"
+  },
+  {
+    "id": "capcut",
+    "name": "CapCut",
+    "executables": [
+      "capcut.exe"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/capcut.png"
+  },
+  {
+    "id": "plex",
+    "name": "Plex",
+    "executables": [
+      "plex.exe",
+      "plex"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/plex.png"
+  },
+  {
+    "id": "kodi",
+    "name": "Kodi",
+    "executables": [
+      "kodi.exe",
+      "kodi",
+      "kodi.bin"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/kodi.png"
+  },
+  {
+    "id": "stremio",
+    "name": "Stremio",
+    "executables": [
+      "stremio.exe",
+      "stremio",
+      "stremio-shell-ng.exe"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/stremio.png"
+  },
+  {
+    "id": "jellyfin",
+    "name": "Jellyfin",
+    "executables": [
+      "jellyfinmediaplayer.exe",
+      "jellyfinmediaplayer",
+      "jellyfin-desktop"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/jellyfin.png"
+  },
+  {
+    "id": "mpv",
+    "name": "mpv",
+    "executables": [
+      "mpv.exe",
+      "mpv"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/mpv.png"
+  },
+  {
+    "id": "winamp",
+    "name": "Winamp",
+    "executables": [
+      "winamp.exe"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/winamp.png"
+  },
+  {
+    "id": "foobar2000",
+    "name": "foobar2000",
+    "executables": [
+      "foobar2000.exe"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/foobar2000.png"
+  },
+  {
+    "id": "mediaencoder",
+    "name": "Adobe Media Encoder",
+    "executables": [
+      "adobe media encoder.exe"
+    ],
+    "category": "media",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobemediaencoder.png"
+  },
+  {
     "id": "autocad",
     "name": "AutoCAD",
     "executables": [
@@ -1864,6 +2245,81 @@
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/cinema4d.png"
   },
   {
+    "id": "coreldraw",
+    "name": "CorelDRAW",
+    "executables": [
+      "coreldrw.exe"
+    ],
+    "category": "design",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/coreldraw.png"
+  },
+  {
+    "id": "maya",
+    "name": "Autodesk Maya",
+    "executables": [
+      "maya.exe",
+      "maya",
+      "maya.bin"
+    ],
+    "category": "design",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/autodeskmaya.png"
+  },
+  {
+    "id": "3dsmax",
+    "name": "Autodesk 3ds Max",
+    "executables": [
+      "3dsmax.exe"
+    ],
+    "category": "design",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/threedsmax.png"
+  },
+  {
+    "id": "houdini",
+    "name": "Houdini",
+    "executables": [
+      "houdini.exe",
+      "houdini",
+      "houdinifx.exe",
+      "houdinifx",
+      "houdinicore.exe",
+      "houdinicore",
+      "hindie.exe",
+      "hindie"
+    ],
+    "category": "design",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/houdini.png"
+  },
+  {
+    "id": "freecad",
+    "name": "FreeCAD",
+    "executables": [
+      "freecad.exe",
+      "freecad"
+    ],
+    "category": "design",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/freecad.png"
+  },
+  {
+    "id": "aseprite",
+    "name": "Aseprite",
+    "executables": [
+      "aseprite.exe",
+      "aseprite"
+    ],
+    "category": "design",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/aseprite.png"
+  },
+  {
+    "id": "drawio",
+    "name": "draw.io",
+    "executables": [
+      "draw.io.exe",
+      "drawio"
+    ],
+    "category": "design",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/diagramsdotnet.png"
+  },
+  {
     "id": "unrealengine",
     "name": "Unreal Engine (Dev)",
     "executables": [
@@ -1882,6 +2338,68 @@
     ],
     "category": "developer",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/unity.png"
+  },
+  {
+    "id": "unityhub",
+    "name": "Unity Hub",
+    "executables": [
+      "unity hub.exe",
+      "unityhub",
+      "unityhub-bin"
+    ],
+    "category": "developer",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/unity.png"
+  },
+  {
+    "id": "robloxstudio",
+    "name": "Roblox Studio",
+    "executables": [
+      "robloxstudiobeta.exe"
+    ],
+    "category": "developer",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/robloxstudio.png"
+  },
+  {
+    "id": "godot",
+    "name": "Godot Engine",
+    "executables": [
+      "godot.exe",
+      "godot",
+      "godot.windows.opt.tools.64.exe"
+    ],
+    "category": "developer",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/godotengine.png"
+  },
+  {
+    "id": "lmstudio",
+    "name": "LM Studio",
+    "executables": [
+      "lm studio.exe",
+      "lm-studio"
+    ],
+    "category": "developer",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/lmstudio.png"
+  },
+  {
+    "id": "ollama",
+    "name": "Ollama",
+    "executables": [
+      "ollama app.exe",
+      "ollama.exe",
+      "ollama"
+    ],
+    "category": "developer",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/ollama.png"
+  },
+  {
+    "id": "arduinoide",
+    "name": "Arduino IDE",
+    "executables": [
+      "arduino ide.exe",
+      "arduino-ide"
+    ],
+    "category": "developer",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/arduino.png"
   },
   {
     "id": "chrome",
@@ -2136,6 +2654,28 @@
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/openvpn.png"
   },
   {
+    "id": "protonvpn",
+    "name": "Proton VPN",
+    "executables": [
+      "protonvpn.exe",
+      "protonvpn.client.exe",
+      "protonvpn.launcher.exe",
+      "protonvpn-app"
+    ],
+    "category": "security",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/protonvpn.png"
+  },
+  {
+    "id": "keepassxc",
+    "name": "KeePassXC",
+    "executables": [
+      "keepassxc.exe",
+      "keepassxc"
+    ],
+    "category": "security",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/keepassxc.png"
+  },
+  {
     "id": "putty",
     "name": "PuTTY",
     "executables": [
@@ -2183,6 +2723,57 @@
     ],
     "category": "remote",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/anydesk.png"
+  },
+  {
+    "id": "qbittorrent",
+    "name": "qBittorrent",
+    "executables": [
+      "qbittorrent.exe",
+      "qbittorrent"
+    ],
+    "category": "generic",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/qbittorrent.png"
+  },
+  {
+    "id": "utorrent",
+    "name": "uTorrent",
+    "executables": [
+      "utorrent.exe"
+    ],
+    "category": "generic",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/utorrent.png"
+  },
+  {
+    "id": "transmission",
+    "name": "Transmission",
+    "executables": [
+      "transmission-qt.exe",
+      "transmission-qt",
+      "transmission-gtk"
+    ],
+    "category": "generic",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/transmission.png"
+  },
+  {
+    "id": "termius",
+    "name": "Termius",
+    "executables": [
+      "termius.exe",
+      "termius-app",
+      "termius"
+    ],
+    "category": "remote",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/termius.png"
+  },
+  {
+    "id": "rustdesk",
+    "name": "RustDesk",
+    "executables": [
+      "rustdesk.exe",
+      "rustdesk"
+    ],
+    "category": "remote",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/rustdesk.png"
   },
   {
     "id": "thunderbird",
@@ -2794,5 +3385,129 @@
     ],
     "category": "productivity",
     "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/wondersharefilmora.png"
+  },
+  {
+    "id": "nvidiaapp",
+    "name": "NVIDIA App",
+    "executables": [
+      "nvidia app.exe"
+    ],
+    "category": "productivity",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/nvidia.png"
+  },
+  {
+    "id": "adobecreativecloud",
+    "name": "Adobe Creative Cloud",
+    "executables": [
+      "creative cloud.exe",
+      "creative cloud ui helper.exe"
+    ],
+    "category": "productivity",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/adobecreativecloud.png"
+  },
+  {
+    "id": "powertoys",
+    "name": "Microsoft PowerToys",
+    "executables": [
+      "powertoys.exe",
+      "powertoys.settings.exe"
+    ],
+    "category": "productivity",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/powertoys.png"
+  },
+  {
+    "id": "microsoftcopilot",
+    "name": "Microsoft Copilot",
+    "executables": [
+      "mscopilot.exe"
+    ],
+    "category": "productivity",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/microsoftcopilot.png"
+  },
+  {
+    "id": "logitechghub",
+    "name": "Logitech G HUB",
+    "executables": [
+      "lghub.exe"
+    ],
+    "category": "productivity",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/logitech.png"
+  },
+  {
+    "id": "corsairicue",
+    "name": "Corsair iCUE",
+    "executables": [
+      "icue.exe"
+    ],
+    "category": "productivity",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/corsair.png"
+  },
+  {
+    "id": "streamdeck",
+    "name": "Elgato Stream Deck",
+    "executables": [
+      "streamdeck.exe"
+    ],
+    "category": "productivity",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/elgato.png"
+  },
+  {
+    "id": "deepl",
+    "name": "DeepL",
+    "executables": [
+      "deepl.exe"
+    ],
+    "category": "productivity",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/deepl.png"
+  },
+  {
+    "id": "raycast",
+    "name": "Raycast",
+    "executables": [
+      "raycast.exe"
+    ],
+    "category": "productivity",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/raycast.png"
+  },
+  {
+    "id": "calibre",
+    "name": "calibre",
+    "executables": [
+      "calibre.exe",
+      "calibre",
+      "ebook-viewer.exe",
+      "ebook-viewer"
+    ],
+    "category": "productivity"
+  },
+  {
+    "id": "zotero",
+    "name": "Zotero",
+    "executables": [
+      "zotero.exe",
+      "zotero",
+      "zotero-bin"
+    ],
+    "category": "productivity",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/zotero.png"
+  },
+  {
+    "id": "curseforge",
+    "name": "CurseForge",
+    "executables": [
+      "curseforge.exe"
+    ],
+    "category": "gaming",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/curseforge.png"
+  },
+  {
+    "id": "itch",
+    "name": "itch",
+    "executables": [
+      "itch.exe",
+      "itch"
+    ],
+    "category": "gaming",
+    "icon_url": "https://raw.githubusercontent.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/refs/heads/main/public/assets/icons/itchdotio.png"
   }
 ]

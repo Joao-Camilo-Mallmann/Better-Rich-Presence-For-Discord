@@ -80,7 +80,7 @@
     <img src="public/assets/icons/adobephotoshop.png" alt="Adobe Photoshop" width="28" height="28" />&nbsp;&nbsp;
     <img src="public/assets/icons/youtube.png" alt="YouTube" width="28" height="28" />
     <br />
-    <sub>230+ pre-configured apps · 390+ full-color icons</sub>
+    <sub>300+ pre-configured apps · 420+ full-color icons</sub>
   </p>
 
   <a href="https://youtu.be/QW971RMKnO0">
@@ -92,16 +92,17 @@
 
 ---
 
-**Better Rich Presence** (Better RPC) is a free, open-source Discord Rich Presence app for Windows and Linux. It detects the app you are using and shows it on your Discord profile automatically. 230+ apps work out of the box, code editors such as VS Code, Cursor, JetBrains IDEs, Neovim, and Zed get a programming-language icon, and Claude Code sessions show up live. It needs no Discord Developer Portal application, no tokens, and no account, and its Rust and Tauri 2 core typically uses under 20 MB of RAM.
+**Better Rich Presence** (Better RPC) is a free, open-source Discord Rich Presence app for Windows and Linux. It detects the app you are using and shows it on your Discord profile automatically. 300+ apps work out of the box, code editors such as VS Code, Cursor, JetBrains IDEs, Neovim, and Zed get a programming-language icon, and Claude Code sessions show up live. It needs no Discord Developer Portal application, no tokens, and no account, and its Rust and Tauri 2 core typically uses under 20 MB of RAM.
 
 ## Features
 
 | Feature | Description |
 | --- | --- |
-| **230+ Pre-Configured Apps & 390+ Icons** | Out-of-the-box catalog (`apps.json`) with full-color brand icons sourced from theSVG ([`docs/Icons.md`](docs/Icons.md)). |
+| **300+ Pre-Configured Apps & 420+ Icons** | Out-of-the-box catalog (`apps.json`) with full-color brand icons sourced from theSVG ([`docs/Icons.md`](docs/Icons.md)). |
 | **Claude Code Integration** | Live coding status via local HTTP lifecycle hooks with one-click setup in Settings. |
 | **Windows & Linux Support** | Native Win32 detection on Windows; X11, GNOME Wayland, Hyprland, Sway, and process-scan fallback on Linux. |
-| **Dynamic & Priority List Modes** | Follow the app in focus as you switch windows, or keep your highest-ranked app shown in Discord. Pick the mode at the top of the Apps tab; a tooltip explains each one. |
+| **App I'm Using or My List First** | Follow the app you are using as you switch windows, or keep the top open app of your list shown in Discord. Choose at the top of the Apps tab. |
+| **Leaves Games to Discord** | While you play a game Discord recognizes, the app steps aside, so friends see the real game with its own artwork instead of a copy ([`docs/Games.md`](docs/Games.md)). |
 | **Anti-Flicker & Idle Detection** | Smooth debounced transitions and automatic idle status when you step away. |
 | **In-App Updates** | Tells you when a new version is out and installs it, signature-checked, when you ask. Can be turned off in Settings. |
 | **Lightweight Native Core** | Built with Rust, Tauri 2, React 19, and the React Compiler for minimal CPU and memory overhead. |
@@ -120,7 +121,7 @@ The app itself:
 
 | Now | Apps | Settings |
 | --- | --- | --- |
-| <img src="public/img/app/now.webp" alt="Better Rich Presence Now tab previewing the Discord status card and the active Claude Code chat" width="250" /> | <img src="public/img/app/apps.webp" alt="Better Rich Presence Apps tab with the Dynamic and Priority List modes and a ranked list of apps" width="250" /> | <img src="public/img/app/settings.webp" alt="Better Rich Presence Settings tab with start on login and the one-click Claude Code hooks connection" width="250" /> |
+| <img src="public/img/app/now.webp" alt="Better Rich Presence Now tab previewing the Discord status card and the active Claude Code chat" width="250" /> | <img src="public/img/app/apps.webp" alt="Better Rich Presence Apps tab with the choice between App I'm using and My list first, and a list of apps" width="250" /> | <img src="public/img/app/settings.webp" alt="Better Rich Presence Settings tab with start on login and the one-click Claude Code hooks connection" width="250" /> |
 
 ---
 
@@ -187,7 +188,7 @@ Step-by-step guides on the [Better Rich Presence website](https://better-discord
 
 ### What is Better Rich Presence?
 
-A free, MIT-licensed desktop app that sets your Discord Rich Presence automatically. It watches the active window, matches it against a catalog of 230+ apps, and shows the app name, icon, and elapsed time on your Discord profile.
+A free, MIT-licensed desktop app that sets your Discord Rich Presence automatically. It watches the active window, matches it against a catalog of 300+ apps, and shows the app name, icon, and elapsed time on your Discord profile.
 
 ### Do I need a Discord Developer Portal application or a token?
 
@@ -201,9 +202,13 @@ Yes. Windows uses native Win32 window and idle APIs. Linux supports X11, GNOME W
 
 It parses the open filename from the editor's window title and shows the matching language icon. This works for VS Code, Cursor, JetBrains IDEs, Neovim, Zed, and Sublime Text, with no editor extension. See [Supported Editors and Language Icons](#supported-editors-and-language-icons).
 
+### Does it show my games?
+
+No, on purpose. Discord already shows the games it recognizes, with their own name and artwork. While you play one, Better Rich Presence shows nothing and the band reads **Paused for a game**. When you close it, your apps come back. To show games with Better Rich Presence instead, turn off **Settings → Discord → Let Discord show my games**. See [docs/Games.md](docs/Games.md).
+
 ### Does it show my window titles?
 
-Not unless you turn it on. By default Discord gets the app name and a generic activity such as `Browsing the web`. **Settings → Privacy → Show window titles on Discord** adds page, document, and media titles. Each app in the Apps tab also has a **Window title** choice (Default, Show, or Hide) that overrides the switch for that app. Even then:
+Not unless you turn it on. By default Discord gets the app name and a generic activity such as `Browsing the web`. **Settings → Privacy → Show window titles on Discord** adds page, document, and media titles. An app in your list has its own switch for this in its editor, which overrides the setting for that app. Even then:
 
 - A title with an email address, a link, a file path, or an IP address is left out.
 - Terminals, SSH and remote-desktop tools, mail clients, chat apps, and security apps never show their title.
@@ -299,7 +304,9 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) for the build steps, the checklist
 
 ## Documentation
 
+- [docs/HowItWorks.md](docs/HowItWorks.md) — How the app works, in two diagrams: from your window to Discord, and the code layers.
 - [docs/DESIGN.md](docs/DESIGN.md) — Visual design system tokens and Neo-Brutalist Arcade UI guidelines.
+- [docs/Games.md](docs/Games.md) — Which games are left to Discord, and how to update the list.
 - [docs/Icons.md](docs/Icons.md) — Single-source icon architecture and `thesvg` generation pipeline.
 - [docs/SettingRichPresence.md](docs/SettingRichPresence.md) — Discord Rich Presence setup and configuration reference.
 - [docs/Releasing.md](docs/Releasing.md) — Signing key, release workflow, and how in-app updates work.

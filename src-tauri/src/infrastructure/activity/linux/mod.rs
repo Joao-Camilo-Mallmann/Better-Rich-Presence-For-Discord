@@ -15,11 +15,13 @@ pub mod parsers;
 pub mod process;
 
 use crate::application::watcher::{Activity, ActivitySource};
-use crate::domain::app_name::{is_own_process, normalize_process_name};
+use crate::domain::app_name::is_own_process;
 use crate::domain::browser::is_browser_process;
 use crate::domain::catalog::AppCatalog;
-use crate::domain::priority::{select_priority_program, RunningProcess};
+use crate::domain::games::GameProcess;
+use crate::domain::priority::{select_priority_program, RunningProcess, SelectedProgram};
 use crate::domain::rule::AppRule;
+use crate::domain::settings::Settings;
 use crate::domain::window_presence::WindowSnapshot;
 use crate::infrastructure::detection_status::{self, DetectionStatus};
 use backends::{BackendUnavailable, IdleBackend, WindowBackend};
@@ -156,16 +158,6 @@ pub fn detection_hint(
     } else {
         Some(parts.join(" "))
     }
-}
-
-/// Whether two process names refer to the same app (`.exe`-insensitive,
-/// ignoring a `.bin` wrapper suffix on either side).
-fn same_app_name(a: &str, b: &str) -> bool {
-    let key = |name: &str| {
-        let name = normalize_process_name(name);
-        name.strip_suffix(".bin").unwrap_or(&name).to_string()
-    };
-    key(a) == key(b)
 }
 
 /// What a backend window turned out to be.
@@ -351,41 +343,72 @@ impl LinuxDetector {
             .collect()
     }
 
-    /// Title of a window that belongs to one of the selected program's
-    /// processes, if the backend can list windows. A window whose process is
-    /// not visible (a sandboxed app) is recognized by its class.
+    /// Title of a window that belongs to the selected program, if the backend can
+    /// list windows. Windows of its own processes come first.
     fn title_for_app(
         &self,
         backend: WindowBackend,
-        pids: &[u32],
-        name: &str,
+        selected: &SelectedProgram,
         running: &[RunningProcess],
     ) -> Option<String> {
         let mut windows = backend.windows();
         let index = windows
             .iter()
-            .position(|w| w.pid.is_some_and(|pid| pids.contains(&pid)))
+            .position(|w| w.pid.is_some_and(|pid| selected.pids.contains(&pid)))
             .or_else(|| {
                 windows
                     .iter()
-                    .position(|w| !is_listed(w.pid, running) && same_app_name(&w.class, name))
+                    .position(|w| selected.owns_window(w.pid, &[&w.class], running))
             })?;
         let mut window = windows.swap_remove(index);
         backend.complete_title(&mut window);
         (!window.title.is_empty()).then_some(window.title)
     }
 
-    /// Normal mode: the focused window, or the process-scan fallback when no
-    /// focused-window backend is available.
-    fn foreground_window(&mut self, rules: &[AppRule]) -> Option<DetectedWindow> {
-        if self.window_backend.is_some() {
-            return self.backend_foreground();
+    /// Whether a process is a game that Discord shows by itself.
+    fn is_game(&self, process_name: &str, exe_path: Option<&str>, pid: u32) -> bool {
+        let arguments = || process::arguments(pid);
+        if process::is_wine(process_name) {
+            if let Some(program) = process::windows_program(&arguments()) {
+                return self.catalog.is_game(&program, Some(&program), arguments);
+            }
         }
+        let path = exe_path
+            .map(str::to_string)
+            .or_else(|| process::exe_path(pid));
+        self.catalog
+            .is_game(process_name, path.as_deref(), arguments)
+    }
+
+    /// The focused window, and whether it is a game. A game that is left to Discord
+    /// is not a window.
+    fn foreground(&mut self, settings: &Settings) -> (Option<DetectedWindow>, Option<GameProcess>) {
+        let window = self.backend_foreground();
+        let game = window.as_ref().and_then(|window| {
+            let pid = window.pid?;
+            let path = window.exe_path.as_deref();
+            self.is_game(&window.process_name, path, pid)
+                .then(|| GameProcess {
+                    pid,
+                    started_at: process::proc_starttime(pid).unwrap_or(0),
+                })
+        });
+        let is_left_out = settings.let_discord_show_games && game.is_some();
+        (window.filter(|_| !is_left_out), game)
+    }
+
+    /// Normal mode without a focused-window backend: the running app highest in
+    /// the list.
+    fn scanned_window(&mut self, rules: &[AppRule], settings: &Settings) -> Option<DetectedWindow> {
         if !rules.iter().any(|r| r.enabled) {
             return None;
         }
         let running = self.running_processes();
-        let selected = select_priority_program(&running, None, rules, &self.catalog)?;
+        let is_game = |process: &RunningProcess| {
+            settings.let_discord_show_games
+                && self.is_game(&process.process_name, None, process.pid)
+        };
+        let selected = select_priority_program(&running, None, rules, &self.catalog, is_game)?;
         let pid = selected.pids.first().copied();
         Some(DetectedWindow {
             title: selected.process_name.clone(),
@@ -401,38 +424,37 @@ impl LinuxDetector {
     fn priority_window(
         &mut self,
         rules: &[AppRule],
+        settings: &Settings,
+        foreground: Option<DetectedWindow>,
     ) -> Option<(DetectedWindow, bool, Option<String>)> {
-        let foreground = self.backend_foreground();
         if !rules.iter().any(|r| r.enabled) {
             return foreground.map(|f| (f, false, None));
         }
         let running = self.running_processes();
         let focused_pid = foreground.as_ref().and_then(|f| f.pid);
-        let Some(selected) = select_priority_program(&running, focused_pid, rules, &self.catalog)
+        let is_game = |process: &RunningProcess| {
+            settings.let_discord_show_games
+                && self.is_game(&process.process_name, None, process.pid)
+        };
+        let Some(selected) =
+            select_priority_program(&running, focused_pid, rules, &self.catalog, is_game)
         else {
             return foreground.map(|f| (f, false, None));
         };
 
         if let Some(fg) = &foreground {
-            let same_app = if is_listed(fg.pid, &running) {
-                fg.pid.is_some_and(|pid| selected.pids.contains(&pid))
-            } else {
-                same_app_name(&fg.process_name, &selected.process_name)
-                    || fg
-                        .aliases
-                        .iter()
-                        .any(|alias| same_app_name(alias, &selected.process_name))
-            };
-            if same_app {
+            let names: Vec<&str> = std::iter::once(&fg.process_name)
+                .chain(&fg.aliases)
+                .map(String::as_str)
+                .collect();
+            if selected.owns_window(fg.pid, &names, &running) {
                 return foreground.map(|f| (f, false, None));
             }
         }
 
         let title = self
             .window_backend
-            .and_then(|backend| {
-                self.title_for_app(backend, &selected.pids, &selected.process_name, &running)
-            })
+            .and_then(|backend| self.title_for_app(backend, &selected, &running))
             .unwrap_or_else(|| selected.process_name.clone());
         let foreground_app = foreground.map(|f| f.process_name);
         let is_prioritized = foreground_app.is_some();
@@ -453,13 +475,17 @@ impl LinuxDetector {
 }
 
 impl ActivitySource for LinuxDetector {
-    fn poll(&mut self, rules: &[AppRule], priority_mode: bool) -> Activity {
+    fn poll(&mut self, rules: &[AppRule], settings: &Settings) -> Activity {
         self.tick();
         let idle_ms = self.idle_ms();
-        let window = if priority_mode {
-            self.priority_window(rules)
+        let (foreground, game) = self.foreground(settings);
+        let window = if settings.priority_mode_enabled {
+            self.priority_window(rules, settings, foreground)
+        } else if self.window_backend.is_some() {
+            foreground.map(|w| (w, false, None))
         } else {
-            self.foreground_window(rules).map(|w| (w, false, None))
+            self.scanned_window(rules, settings)
+                .map(|w| (w, false, None))
         };
         Activity {
             window: window.map(|(w, is_prioritized, foreground_app)| WindowSnapshot {
@@ -470,15 +496,15 @@ impl ActivitySource for LinuxDetector {
                 is_prioritized,
                 foreground_app,
             }),
+            game,
             idle_ms,
             own_window_focused: self.own_window_focused,
         }
     }
-}
 
-/// Whether a window's process is one the scan can see.
-fn is_listed(pid: Option<u32>, running: &[RunningProcess]) -> bool {
-    pid.is_some_and(|pid| running.iter().any(|process| process.pid == pid))
+    fn is_running(&mut self, game: GameProcess) -> bool {
+        process::proc_starttime(game.pid) == Some(game.started_at)
+    }
 }
 
 #[cfg(test)]
@@ -617,20 +643,6 @@ mod tests {
         let hint = detection_hint(&env, None, None, |tool| tool != "xprop").unwrap();
         assert!(hint.contains("x11-utils"));
         assert!(hint.contains("xprintidle"));
-    }
-
-    #[test]
-    fn same_app_name_is_symmetric() {
-        assert!(same_app_name("code.exe", "code"));
-        assert!(same_app_name(
-            "rocketchat-desktop",
-            "rocketchat-desktop.bin"
-        ));
-        assert!(same_app_name(
-            "rocketchat-desktop.bin",
-            "rocketchat-desktop"
-        ));
-        assert!(!same_app_name("code", "cursor"));
     }
 
     #[test]

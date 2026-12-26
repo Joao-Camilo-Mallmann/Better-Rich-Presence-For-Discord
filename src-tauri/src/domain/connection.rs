@@ -12,7 +12,7 @@ pub enum PresenceState {
     WaitingDiscord,
     /// Fully connected and operational.
     Connected,
-    /// Presence paused because a game with its own Rich Presence was detected.
+    /// Nothing is sent while the user plays a game that Discord shows by itself.
     PausedByGame,
     /// Currently pushing an activity update.
     Updating,

@@ -58,6 +58,35 @@ fn test_ide_presence_resolves_catalog_icon() {
 }
 
 #[test]
+fn a_renamed_editor_shows_the_name_the_user_gave_it() {
+    let catalog = load_catalog();
+    let shown = |process: &str, name: &str, title: &str| {
+        let rules = [AppRule::new(process, name, "", "", "auto")];
+        let window = detected(process, None, title);
+        let view = window_view(&window, &rules, &catalog, false).unwrap();
+        let data = view.presence(&catalog, None, None, true, 1);
+        assert_eq!(data.state, "Editing main.rs (Rust)");
+        (data.details, data.large_text)
+    };
+    let text = |details: &str, name: &str| (details.to_string(), name.to_string());
+    let vscode = "main.rs - w - Visual Studio Code";
+    assert_eq!(shown("code.exe", "Work", vscode), text("Work · w", "Work"));
+    assert_eq!(
+        shown("zed.exe", "My Zed", "w — main.rs"),
+        text("My Zed · w", "My Zed")
+    );
+    // A name that came with the app is not the user's: the window knows better.
+    assert_eq!(
+        shown("code.exe", "Visual Studio Code", "main.rs - w - VSCodium"),
+        text("VSCodium · w", "VSCodium")
+    );
+    assert_eq!(
+        shown("code.exe", "Code", vscode),
+        text("Visual Studio Code · w", "Visual Studio Code")
+    );
+}
+
+#[test]
 fn test_custom_vscode_rule_keeps_text_and_shows_language_badge() {
     let registry = load_catalog();
     let mut vscode = AppRule::new("code.exe", "VScode", "Coding", "Working", "auto");

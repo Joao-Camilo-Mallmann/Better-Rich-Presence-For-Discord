@@ -2,7 +2,9 @@ use serde::Serialize;
 use tauri::State;
 
 use crate::application::error::AppError;
-use crate::domain::discovery::{merge, DiscoveredApp};
+use crate::application::state::AppState;
+use crate::domain::catalog::AppCatalog;
+use crate::domain::discovery::{merge, DiscoveredApp, FoundApp};
 use crate::infrastructure::detection_status::{platform_status, PlatformStatus};
 use crate::infrastructure::installed_apps::InstalledApps;
 use crate::infrastructure::processes::running_programs;
@@ -15,32 +17,42 @@ pub struct Discovery {
     pub installed_error: Option<&'static str>,
 }
 
+/// Every app in one list. While games are not left to Discord they are apps like
+/// any other.
+fn list_apps(
+    installed: Vec<FoundApp>,
+    catalog: &AppCatalog,
+    state: &AppState,
+) -> Vec<DiscoveredApp> {
+    let mut apps = merge(installed, running_programs(catalog), catalog);
+    if !state.settings().let_discord_show_games {
+        apps.iter_mut().for_each(|app| app.game = false);
+    }
+    apps
+}
+
 /// Running apps only: fast, for the time until [`discover_applications`] is done.
 #[tauri::command]
 pub async fn get_running_processes(
     installed: State<'_, InstalledApps>,
+    state: State<'_, AppState>,
 ) -> Result<Vec<DiscoveredApp>, AppError> {
-    let catalog = installed.catalog();
-    Ok(merge(Vec::new(), running_programs(catalog), catalog))
+    Ok(list_apps(Vec::new(), installed.catalog(), &state))
 }
 
 /// Installed and running apps in one list.
 #[tauri::command]
 pub async fn discover_applications(
     installed: State<'_, InstalledApps>,
+    state: State<'_, AppState>,
 ) -> Result<Discovery, AppError> {
     let found = installed.list().await;
-    let catalog = installed.catalog();
     let installed_error = match found {
         Some(_) => None,
         None => Some("Installed apps could not be listed. Only running apps are shown."),
     };
     Ok(Discovery {
-        apps: merge(
-            found.unwrap_or_default(),
-            running_programs(catalog),
-            catalog,
-        ),
+        apps: list_apps(found.unwrap_or_default(), installed.catalog(), &state),
         installed_error,
     })
 }

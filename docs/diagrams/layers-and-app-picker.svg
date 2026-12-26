@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1900 1916" width="1900" height="1916" role="img" aria-labelledby="title desc">
+<title id="title">Better Rich Presence: layers and the app picker</title>
+<desc id="desc">The four backend layers and who may use whom: interface and infrastructure depend on application and domain, application depends on domain, domain depends on nothing. Below, how the app picker finds installed and running apps and how a chosen app reaches the engine.</desc>
+<defs><pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="16" cy="16" r="2" fill="#ffffff" fill-opacity="0.1"/></pattern></defs>
+<rect width="100%" height="100%" fill="#23272a"/><rect width="100%" height="100%" fill="url(#dots)"/>
+<rect x="70" y="372" width="1760" height="692" rx="18" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="12 9"/>
+<path class="arrow" d="M330 350L330 414" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M330 350L330 414" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="330,430 341,414 319,414" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="330,334 319,350 341,350" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M1570 414L1570 350" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M1570 414L1570 350" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="1570,334 1559,350 1581,350" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="1570,430 1581,414 1559,414" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M560 520L684 520" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M560 520L684 520" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="700,520 684,531 684,509" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M1340 520L1216 520" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M1340 520L1216 520" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="1200,520 1216,509 1216,531" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M950 702L950 760" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M950 702L950 760" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="950,776 961,760 939,760" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M250 666L250 836L684 836" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M250 666L250 836L684 836" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="700,836 684,847 684,825" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M1340 836L1216 836" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M1340 836L1216 836" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="1200,836 1216,825 1216,847" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M160 666L160 1038L1570 1038L1570 886" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M160 666L160 1038L1570 1038L1570 886" fill="none" stroke="#ec48bd" stroke-width="5" stroke-linejoin="round" stroke-dasharray="14 8"/>
+<polygon points="1570,870 1559,886 1581,886" fill="#ec48bd" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M430 1279L504 1279" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M430 1279L504 1279" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="520,1279 504,1290 504,1268" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M430 1463L504 1463" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M430 1463L504 1463" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="520,1463 504,1474 504,1452" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M870 1261L954 1261" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M870 1261L954 1261" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="970,1261 954,1272 954,1250" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M870 1475L954 1475" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M870 1475L954 1475" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="970,1475 954,1486 954,1464" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M870 1433L920 1433L920 1317L954 1317" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M870 1433L920 1433L920 1317L954 1317" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="970,1317 954,1328 954,1306" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M1340 1279L1424 1279" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M1340 1279L1424 1279" fill="none" stroke="#35ed7e" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="1440,1279 1424,1290 1424,1268" fill="#35ed7e" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M1340 1463L1424 1463" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M1340 1463L1424 1463" fill="none" stroke="#35ed7e" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="1440,1463 1424,1474 1424,1452" fill="#35ed7e" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M1620 1536L1620 1578L350 1578L350 1552" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M1620 1536L1620 1578L350 1578L350 1552" fill="none" stroke="#fee75c" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="350,1536 339,1552 361,1552" fill="#fee75c" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M180 1536L180 1650" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M180 1536L180 1650" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="180,1666 191,1650 169,1650" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M430 1741L504 1741" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M430 1741L504 1741" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="520,1741 504,1752 504,1730" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M870 1741L954 1741" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M870 1741L954 1741" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="970,1741 954,1752 954,1730" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<path class="arrow" d="M265 1816L265 1862L1620 1862L1620 1832" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+<path d="M265 1816L265 1862L1620 1862L1620 1832" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="1620,1816 1609,1832 1631,1832" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round"/>
+<g transform="rotate(-2 100 44)">
+<rect x="105" y="49" width="123" height="42" rx="6" fill="#000000"/>
+<rect x="100" y="44" width="123" height="42" rx="6" fill="#ec48bd" stroke="#000000" stroke-width="3"/>
+<text x="161.5" y="72" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" fill="#000000" text-anchor="middle">LAYERS</text>
+</g>
+<text x="100" y="146" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="50" font-weight="900" fill="#ffffff" text-anchor="start">Who may use whom</text>
+<text x="100" y="184" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="400" fill="#d5d8e8" text-anchor="start">An arrow means "uses". Nothing points out of domain/, so the rules can be tested alone.</text>
+<rect x="1330" y="40" width="28" height="28" rx="5" fill="#00b0f4" stroke="#000000" stroke-width="3"/>
+<text x="1370" y="61" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#ffffff" text-anchor="start">Window (React)</text>
+<rect x="1543.4748" y="40" width="28" height="28" rx="5" fill="#ffffff" stroke="#000000" stroke-width="3"/>
+<text x="1583.4748" y="61" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#ffffff" text-anchor="start">Outside the app</text>
+<rect x="1330" y="82" width="28" height="28" rx="5" fill="#ec48bd" stroke="#000000" stroke-width="3"/>
+<text x="1370" y="103" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#ffffff" text-anchor="start">interface/</text>
+<rect x="1491.3863999999999" y="82" width="28" height="28" rx="5" fill="#5865f2" stroke="#000000" stroke-width="3"/>
+<text x="1531.3863999999999" y="103" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#ffffff" text-anchor="start">application/</text>
+<rect x="1330" y="124" width="28" height="28" rx="5" fill="#fee75c" stroke="#000000" stroke-width="3"/>
+<text x="1370" y="145" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#ffffff" text-anchor="start">domain/</text>
+<rect x="1479.1752000000001" y="124" width="28" height="28" rx="5" fill="#35ed7e" stroke="#000000" stroke-width="3"/>
+<text x="1519.1752000000001" y="145" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#ffffff" text-anchor="start">infrastructure/</text>
+<rect x="711" y="357" width="488" height="42" rx="6" fill="#000000"/>
+<rect x="706" y="352" width="488" height="42" rx="6" fill="#ffffff" stroke="#000000" stroke-width="3" id="root"/>
+<text x="950" y="380" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="800" fill="#000000" text-anchor="middle" data-box="root">lib.rs builds every part and connects them</text>
+<rect x="106" y="232" width="460" height="108" rx="12" fill="#000000"/>
+<rect x="100" y="226" width="460" height="108" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b1"/>
+<path d="M100 274V238a12 12 0 0 1 12 -12H548a12 12 0 0 1 12 12V274Z" fill="#00b0f4" stroke="#000000" stroke-width="3"/>
+<text x="118" y="259" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#000000" text-anchor="start" data-box="b1">Window (React, src/)</text>
+<text x="118" y="302" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b1">Calls commands, listens to events.</text>
+<rect x="1346" y="232" width="460" height="108" rx="12" fill="#000000"/>
+<rect x="1340" y="226" width="460" height="108" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b2"/>
+<path d="M1340 274V238a12 12 0 0 1 12 -12H1788a12 12 0 0 1 12 12V274Z" fill="#ffffff" stroke="#000000" stroke-width="3"/>
+<text x="1358" y="259" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#000000" text-anchor="start" data-box="b2">Outside the app</text>
+<text x="1358" y="302" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b2">Windows, Linux, Discord, files, GitHub.</text>
+<rect x="108" y="438" width="460" height="236" rx="12" fill="#000000"/>
+<rect x="100" y="430" width="460" height="236" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="layer-interface"/>
+<path d="M100 506V442a12 12 0 0 1 12 -12H548a12 12 0 0 1 12 12V506Z" fill="#ec48bd" stroke="#000" stroke-width="3"/>
+<text x="118" y="465" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" font-weight="900" fill="#000000" text-anchor="start" data-box="layer-interface">interface/</text>
+<text x="118" y="492" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#000000" text-anchor="start" data-box="layer-interface">What the window and the tray can reach</text>
+<text x="118" y="538" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#ec48bd" text-anchor="start" data-box="layer-interface">commands/</text>
+<text x="288" y="538" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-interface">one function per click</text>
+<text x="118" y="572" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#ec48bd" text-anchor="start" data-box="layer-interface">tray.rs</text>
+<text x="288" y="572" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-interface">tray icon and menu</text>
+<text x="118" y="606" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#ec48bd" text-anchor="start" data-box="layer-interface">ui_notifier.rs</text>
+<text x="288" y="606" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-interface">tells the window</text>
+<text x="544" y="606" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#b9c0ff" text-anchor="end" data-box="layer-interface">UiNotifier</text>
+<text x="118" y="640" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#ec48bd" text-anchor="start" data-box="layer-interface">update.rs</text>
+<text x="288" y="640" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-interface">update button, status</text>
+<rect x="708" y="438" width="500" height="272" rx="12" fill="#000000"/>
+<rect x="700" y="430" width="500" height="272" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="layer-application"/>
+<path d="M700 506V442a12 12 0 0 1 12 -12H1188a12 12 0 0 1 12 12V506Z" fill="#5865f2" stroke="#000" stroke-width="3"/>
+<text x="718" y="465" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" font-weight="900" fill="#ffffff" text-anchor="start" data-box="layer-application">application/</text>
+<text x="718" y="492" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#ffffff" text-anchor="start" data-box="layer-application">What happens, and when</text>
+<text x="718" y="538" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#b9c0ff" text-anchor="start" data-box="layer-application">watcher.rs</text>
+<text x="888" y="538" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-application">reports changes</text>
+<text x="718" y="572" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#b9c0ff" text-anchor="start" data-box="layer-application">engine.rs</text>
+<text x="888" y="572" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-application">decides, waits, sends</text>
+<text x="718" y="606" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#b9c0ff" text-anchor="start" data-box="layer-application">state.rs</text>
+<text x="888" y="606" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-application">what the app knows right now</text>
+<text x="718" y="640" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#b9c0ff" text-anchor="start" data-box="layer-application">discord.rs</text>
+<text x="888" y="640" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-application">channel to the thread</text>
+<text x="718" y="674" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#b9c0ff" text-anchor="start" data-box="layer-application">ports.rs</text>
+<text x="888" y="674" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-application">what it needs from outside</text>
+<rect x="1348" y="438" width="460" height="440" rx="12" fill="#000000"/>
+<rect x="1340" y="430" width="460" height="440" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="layer-infrastructure"/>
+<path d="M1340 506V442a12 12 0 0 1 12 -12H1788a12 12 0 0 1 12 12V506Z" fill="#35ed7e" stroke="#000" stroke-width="3"/>
+<text x="1358" y="465" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" font-weight="900" fill="#000000" text-anchor="start" data-box="layer-infrastructure">infrastructure/</text>
+<text x="1358" y="492" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#000000" text-anchor="start" data-box="layer-infrastructure">Everything that touches the system</text>
+<text x="1358" y="538" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#35ed7e" text-anchor="start" data-box="layer-infrastructure">activity/</text>
+<text x="1528" y="538" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-infrastructure">window, idle</text>
+<text x="1784" y="538" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#b9c0ff" text-anchor="end" data-box="layer-infrastructure">ActivitySource</text>
+<text x="1358" y="572" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#35ed7e" text-anchor="start" data-box="layer-infrastructure">store.rs</text>
+<text x="1528" y="572" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-infrastructure">saved data</text>
+<text x="1784" y="572" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#b9c0ff" text-anchor="end" data-box="layer-infrastructure">ConfigStore</text>
+<text x="1358" y="606" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#35ed7e" text-anchor="start" data-box="layer-infrastructure">lookups.rs</text>
+<text x="1528" y="606" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-infrastructure">Discord names</text>
+<text x="1784" y="606" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#b9c0ff" text-anchor="end" data-box="layer-infrastructure">EngineLookups</text>
+<text x="1358" y="640" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#35ed7e" text-anchor="start" data-box="layer-infrastructure">discord.rs</text>
+<text x="1528" y="640" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-infrastructure">the connection</text>
+<text x="1784" y="640" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#b9c0ff" text-anchor="end" data-box="layer-infrastructure">channel</text>
+<text x="1358" y="674" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#35ed7e" text-anchor="start" data-box="layer-infrastructure">installed_apps/</text>
+<text x="1528" y="674" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-infrastructure">for the picker</text>
+<text x="1358" y="708" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#35ed7e" text-anchor="start" data-box="layer-infrastructure">processes.rs</text>
+<text x="1528" y="708" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-infrastructure">for the picker</text>
+<text x="1358" y="742" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#35ed7e" text-anchor="start" data-box="layer-infrastructure">claude_code_*</text>
+<text x="1528" y="742" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-infrastructure">hooks and listener</text>
+<text x="1358" y="776" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#35ed7e" text-anchor="start" data-box="layer-infrastructure">updater.rs</text>
+<text x="1528" y="776" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-infrastructure">new versions</text>
+<text x="1358" y="810" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#35ed7e" text-anchor="start" data-box="layer-infrastructure">autostart.rs</text>
+<text x="1528" y="810" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-infrastructure">start on login</text>
+<text x="1358" y="844" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#35ed7e" text-anchor="start" data-box="layer-infrastructure">logger.rs</text>
+<text x="1528" y="844" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-infrastructure">the log</text>
+<rect x="708" y="784" width="500" height="238" rx="12" fill="#000000"/>
+<rect x="700" y="776" width="500" height="238" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="layer-domain"/>
+<path d="M700 852V788a12 12 0 0 1 12 -12H1188a12 12 0 0 1 12 12V852Z" fill="#fee75c" stroke="#000" stroke-width="3"/>
+<text x="718" y="811" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" font-weight="900" fill="#000000" text-anchor="start" data-box="layer-domain">domain/</text>
+<text x="718" y="838" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#000000" text-anchor="start" data-box="layer-domain">Pure rules: no system, no network, no clock</text>
+<text x="718" y="884" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#fee75c" text-anchor="start" data-box="layer-domain">decision.rs</text>
+<text x="888" y="884" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-domain">what to show</text>
+<text x="718" y="918" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#fee75c" text-anchor="start" data-box="layer-domain">rule_match.rs</text>
+<text x="888" y="918" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-domain">which rule applies</text>
+<text x="718" y="952" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#fee75c" text-anchor="start" data-box="layer-domain">title_privacy.rs</text>
+<text x="888" y="952" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-domain">what stays private</text>
+<text x="718" y="986" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" fill="#fee75c" text-anchor="start" data-box="layer-domain">and more</text>
+<text x="888" y="986" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start" data-box="layer-domain">catalog, presence, browser, editor</text>
+<text x="1270" y="484" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#ffffff" text-anchor="middle">fills the</text>
+<text x="1270" y="504" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#ffffff" text-anchor="middle">ports</text>
+<text x="184" y="1020" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#ffffff" text-anchor="start">simple system questions go straight there</text>
+<g transform="rotate(-2 100 1126)">
+<rect x="105" y="1131" width="131" height="42" rx="6" fill="#000000"/>
+<rect x="100" y="1126" width="131" height="42" rx="6" fill="#35ed7e" stroke="#000000" stroke-width="3"/>
+<text x="165.5" y="1154" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" fill="#000000" text-anchor="middle">ADD APP</text>
+</g>
+<text x="300" y="1160" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="900" fill="#ffffff" text-anchor="start">How the picker finds your apps</text>
+<rect x="106" y="1212" width="330" height="330" rx="12" fill="#000000"/>
+<rect x="100" y="1206" width="330" height="330" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b3"/>
+<path d="M100 1278V1218a12 12 0 0 1 12 -12H418a12 12 0 0 1 12 12V1278Z" fill="#00b0f4" stroke="#000000" stroke-width="3"/>
+<rect x="114" y="1215" width="32" height="32" rx="6" fill="#000000"/>
+<text x="130" y="1239" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" fill="#ffffff" text-anchor="middle" data-box="b3">1</text>
+<text x="156" y="1239" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#000000" text-anchor="start" data-box="b3">App picker</text>
+<text x="118" y="1266" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#000000" text-anchor="start" data-box="b3">src/components/AppPicker.tsx</text>
+<text x="118" y="1306" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b3">Asks twice, so that running apps</text>
+<text x="118" y="1332" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b3">are there at once and installed</text>
+<text x="118" y="1358" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b3">ones follow.</text>
+<text x="118" y="1394" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b3">Groups: open, installed, in the list.</text>
+<text x="118" y="1420" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b3">And a search.</text>
+<rect x="526" y="1212" width="350" height="146" rx="12" fill="#000000"/>
+<rect x="520" y="1206" width="350" height="146" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b4"/>
+<path d="M520 1278V1218a12 12 0 0 1 12 -12H858a12 12 0 0 1 12 12V1278Z" fill="#ec48bd" stroke="#000000" stroke-width="3"/>
+<rect x="534" y="1215" width="32" height="32" rx="6" fill="#000000"/>
+<text x="550" y="1239" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" fill="#ffffff" text-anchor="middle" data-box="b4">2</text>
+<text x="576" y="1239" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#000000" text-anchor="start" data-box="b4">First list</text>
+<text x="538" y="1266" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#000000" text-anchor="start" data-box="b4">get_running_processes</text>
+<text x="538" y="1306" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b4">Fast: running apps only.</text>
+<rect x="526" y="1396" width="350" height="146" rx="12" fill="#000000"/>
+<rect x="520" y="1390" width="350" height="146" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b5"/>
+<path d="M520 1462V1402a12 12 0 0 1 12 -12H858a12 12 0 0 1 12 12V1462Z" fill="#ec48bd" stroke="#000000" stroke-width="3"/>
+<rect x="534" y="1399" width="32" height="32" rx="6" fill="#000000"/>
+<text x="550" y="1423" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" fill="#ffffff" text-anchor="middle" data-box="b5">3</text>
+<text x="576" y="1423" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#000000" text-anchor="start" data-box="b5">Full list</text>
+<text x="538" y="1450" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#000000" text-anchor="start" data-box="b5">discover_applications</text>
+<text x="538" y="1490" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b5">Running and installed apps.</text>
+<rect x="976" y="1212" width="370" height="146" rx="12" fill="#000000"/>
+<rect x="970" y="1206" width="370" height="146" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b6"/>
+<path d="M970 1278V1218a12 12 0 0 1 12 -12H1328a12 12 0 0 1 12 12V1278Z" fill="#35ed7e" stroke="#000000" stroke-width="3"/>
+<text x="988" y="1239" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#000000" text-anchor="start" data-box="b6">Running programs</text>
+<text x="988" y="1266" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#000000" text-anchor="start" data-box="b6">infrastructure/processes.rs</text>
+<text x="988" y="1306" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b6">Common system ones left out.</text>
+<rect x="976" y="1396" width="370" height="146" rx="12" fill="#000000"/>
+<rect x="970" y="1390" width="370" height="146" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b7"/>
+<path d="M970 1462V1402a12 12 0 0 1 12 -12H1328a12 12 0 0 1 12 12V1462Z" fill="#35ed7e" stroke="#000000" stroke-width="3"/>
+<text x="988" y="1423" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#000000" text-anchor="start" data-box="b7">Installed apps</text>
+<text x="988" y="1450" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#000000" text-anchor="start" data-box="b7">infrastructure/installed_apps/</text>
+<text x="988" y="1490" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b7">Start menu or .desktop files.</text>
+<text x="988" y="1516" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b7">Max. 10 s, on its own thread.</text>
+<rect x="1446" y="1212" width="360" height="330" rx="12" fill="#000000"/>
+<rect x="1440" y="1206" width="360" height="330" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b8"/>
+<path d="M1440 1278V1218a12 12 0 0 1 12 -12H1788a12 12 0 0 1 12 12V1278Z" fill="#fee75c" stroke="#000000" stroke-width="3"/>
+<rect x="1454" y="1215" width="32" height="32" rx="6" fill="#000000"/>
+<text x="1470" y="1239" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" fill="#ffffff" text-anchor="middle" data-box="b8">4</text>
+<text x="1496" y="1239" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#000000" text-anchor="start" data-box="b8">One list</text>
+<text x="1458" y="1266" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#000000" text-anchor="start" data-box="b8">domain/discovery.rs</text>
+<text x="1458" y="1306" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b8">Installed and running is one entry,</text>
+<text x="1458" y="1332" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b8">not two. The catalog gives it its</text>
+<text x="1458" y="1358" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b8">name.</text>
+<text x="1458" y="1394" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b8">Paths and launch arguments are</text>
+<text x="1458" y="1420" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b8">dropped before this step.</text>
+<text x="1590" y="1606" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#ffffff" text-anchor="end">names only</text>
+<rect x="106" y="1672" width="330" height="150" rx="12" fill="#000000"/>
+<rect x="100" y="1666" width="330" height="150" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b9"/>
+<path d="M100 1738V1678a12 12 0 0 1 12 -12H418a12 12 0 0 1 12 12V1738Z" fill="#ec48bd" stroke="#000000" stroke-width="3"/>
+<rect x="114" y="1675" width="32" height="32" rx="6" fill="#000000"/>
+<text x="130" y="1699" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" fill="#ffffff" text-anchor="middle" data-box="b9">5</text>
+<text x="156" y="1699" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#000000" text-anchor="start" data-box="b9">Add the app</text>
+<text x="118" y="1726" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#000000" text-anchor="start" data-box="b9">add_app_rule</text>
+<text x="118" y="1766" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b9">Changes the list, then tells the</text>
+<text x="118" y="1792" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b9">engine.</text>
+<rect x="526" y="1672" width="350" height="150" rx="12" fill="#000000"/>
+<rect x="520" y="1666" width="350" height="150" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b10"/>
+<path d="M520 1738V1678a12 12 0 0 1 12 -12H858a12 12 0 0 1 12 12V1738Z" fill="#5865f2" stroke="#000000" stroke-width="3"/>
+<rect x="534" y="1675" width="32" height="32" rx="6" fill="#000000"/>
+<text x="550" y="1699" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" fill="#ffffff" text-anchor="middle" data-box="b10">6</text>
+<text x="576" y="1699" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#ffffff" text-anchor="start" data-box="b10">App state</text>
+<text x="538" y="1726" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start" data-box="b10">application/state.rs, rules.rs</text>
+<text x="538" y="1766" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b10">Adds a rule, unless there is one</text>
+<text x="538" y="1792" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b10">with that name.</text>
+<rect x="976" y="1672" width="370" height="150" rx="12" fill="#000000"/>
+<rect x="970" y="1666" width="370" height="150" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b11"/>
+<path d="M970 1738V1678a12 12 0 0 1 12 -12H1328a12 12 0 0 1 12 12V1738Z" fill="#35ed7e" stroke="#000000" stroke-width="3"/>
+<rect x="984" y="1675" width="32" height="32" rx="6" fill="#000000"/>
+<text x="1000" y="1699" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" fill="#ffffff" text-anchor="middle" data-box="b11">7</text>
+<text x="1026" y="1699" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#000000" text-anchor="start" data-box="b11">Saved data</text>
+<text x="988" y="1726" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#000000" text-anchor="start" data-box="b11">infrastructure/store.rs</text>
+<text x="988" y="1766" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b11">Writes rules.json.</text>
+<rect x="1446" y="1672" width="360" height="150" rx="12" fill="#000000"/>
+<rect x="1440" y="1666" width="360" height="150" rx="12" fill="#1e2353" stroke="#000000" stroke-width="3" id="b12"/>
+<path d="M1440 1738V1678a12 12 0 0 1 12 -12H1788a12 12 0 0 1 12 12V1738Z" fill="#5865f2" stroke="#000000" stroke-width="3"/>
+<rect x="1454" y="1675" width="32" height="32" rx="6" fill="#000000"/>
+<text x="1470" y="1699" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="800" fill="#ffffff" text-anchor="middle" data-box="b12">8</text>
+<text x="1496" y="1699" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="800" fill="#ffffff" text-anchor="start" data-box="b12">Engine</text>
+<text x="1458" y="1726" font-family="Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start" data-box="b12">application/engine.rs</text>
+<text x="1458" y="1766" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b12">Decides again. The watcher uses</text>
+<text x="1458" y="1792" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="19" font-weight="400" fill="#ffffff" text-anchor="start" data-box="b12">the new list at its next poll.</text>
+<text x="200" y="1642" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#ffffff" text-anchor="start">you pick one</text>
+<text x="286" y="1848" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#ffffff" text-anchor="start">rules changed</text>
+</svg>

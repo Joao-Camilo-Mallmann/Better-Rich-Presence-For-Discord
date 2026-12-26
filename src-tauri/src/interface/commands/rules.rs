@@ -5,7 +5,10 @@ use crate::application::error::AppError;
 use crate::application::events::EngineEvent;
 use crate::application::rules;
 use crate::application::state::AppState;
+use crate::domain::application_id::is_built_in;
 use crate::domain::rule::{default_app_rules, AppRule};
+use crate::domain::rule_preview::{preview_rule, RulePreview};
+use crate::infrastructure::installed_apps::InstalledApps;
 
 type Engine<'a> = State<'a, Sender<EngineEvent>>;
 
@@ -24,6 +27,22 @@ async fn edit(
 #[tauri::command]
 pub async fn get_app_rules(state: State<'_, AppState>) -> Result<Vec<AppRule>, AppError> {
     Ok(state.rules())
+}
+
+/// How a rule that is being edited would look on Discord. Saves nothing.
+#[tauri::command]
+pub async fn preview_app_rule(
+    state: State<'_, AppState>,
+    installed: State<'_, InstalledApps>,
+    rule: AppRule,
+) -> Result<Option<RulePreview>, AppError> {
+    let settings = state.settings();
+    Ok(preview_rule(
+        rule,
+        installed.catalog(),
+        &settings,
+        |own_id| is_built_in(own_id.or(settings.shared_client_id())),
+    ))
 }
 
 #[tauri::command]

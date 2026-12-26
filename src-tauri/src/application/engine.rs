@@ -15,7 +15,7 @@ use crate::application::discord::EngineCommand;
 use crate::application::events::EngineEvent;
 use crate::application::ports::{DiscordApp, EngineLookups, UiEvent};
 use crate::application::state::{AppState, ClaudeSessions};
-use crate::domain::application_id::BUILT_IN_CLIENT_ID;
+use crate::domain::application_id::is_built_in;
 use crate::domain::catalog::AppCatalog;
 use crate::domain::claude_code::{ClaudeHookPayload, ClaudeSessionTracker};
 use crate::domain::decision::{decide, Source, WindowState};
@@ -37,6 +37,7 @@ pub struct PresenceEngine<L> {
     window: Option<WindowSnapshot>,
     sessions: ClaudeSessionTracker,
     is_idle: bool,
+    is_playing: bool,
     source: Source,
 
     /// The presence that is shown, and the application it is shown with. No
@@ -76,6 +77,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
             window: None,
             sessions: ClaudeSessionTracker::new(),
             is_idle: false,
+            is_playing: false,
             source: Source::Default,
             shown: PresenceData::default_at(clock()),
             shown_with: None,
@@ -116,6 +118,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
             EngineEvent::IdleChanged { idle, idle_minutes } => {
                 self.on_idle(idle, idle_minutes).await;
             }
+            EngineEvent::GameChanged { playing } => self.on_game(playing).await,
             EngineEvent::ClaudeCodeEvent(payload) => self.on_hook(&payload).await,
             EngineEvent::SelectClaudeCodeSession(session_id) => {
                 debug!(
@@ -168,14 +171,35 @@ impl<L: EngineLookups> PresenceEngine<L> {
             self.waiting = None;
         }
         match self.choose() {
-            Source::Idle => {}
+            Source::Idle | Source::Game => {}
             Source::Nothing => self.clear(),
-            _ => {
-                let delay = self.state.settings().settle_delay_seconds;
-                debug!("Settling {} ({delay}s)", self.window_label());
-                self.settled_at = Some(Instant::now() + Duration::from_secs(delay));
-            }
+            _ => self.settle().await,
         }
+    }
+
+    /// Shows the current window once it has stayed for the delay.
+    async fn settle(&mut self) {
+        // Looks up the app's Discord name now: after the delay a slow answer would
+        // publish an app the user may have left.
+        let _ = self.window_presence().await;
+        let delay = self.state.settings().settle_delay_seconds;
+        debug!("Settling {} ({delay}s)", self.window_label());
+        self.settled_at = Some(Instant::now() + Duration::from_secs(delay));
+    }
+
+    async fn on_game(&mut self, playing: bool) {
+        if playing {
+            info!("A game is running → Discord shows it, nothing is sent until it closes");
+        } else {
+            info!("The game closed → restoring presence");
+        }
+        self.is_playing = playing;
+        self.editor_timer = None;
+        match self.choose() {
+            Source::Window => self.settle().await,
+            _ => self.refresh().await,
+        }
+        self.sync_state();
     }
 
     async fn on_idle(&mut self, idle: bool, idle_minutes: u32) {
@@ -239,7 +263,9 @@ impl<L: EngineLookups> PresenceEngine<L> {
     async fn follow_sessions(&mut self) {
         let was_shown = self.source == Source::ClaudeCode;
         let source = self.choose();
-        if source == Source::Idle || !(was_shown || source == Source::ClaudeCode) {
+        if matches!(source, Source::Idle | Source::Game)
+            || !(was_shown || source == Source::ClaudeCode)
+        {
             return;
         }
         match (was_shown, source == Source::ClaudeCode) {
@@ -305,7 +331,12 @@ impl<L: EngineLookups> PresenceEngine<L> {
                 None => WindowState::Hidden,
             },
         };
-        self.source = decide(self.is_idle, self.claude_code_outranks(), window);
+        self.source = decide(
+            self.is_playing,
+            self.is_idle,
+            self.claude_code_outranks(),
+            window,
+        );
 
         let note = match (self.source, &self.window) {
             (Source::Window | Source::Nothing, Some(window)) => PriorityInfo {
@@ -315,7 +346,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
                     .then(|| resolve_window_effective_name(window, &rules, &self.catalog)),
                 foreground_app: window.foreground_app.clone(),
             },
-            (Source::ClaudeCode, _) => PriorityInfo::default(),
+            (Source::ClaudeCode | Source::Game, _) => PriorityInfo::default(),
             _ => return self.source,
         };
         // Sent every time: the Now view may have started listening only now.
@@ -355,8 +386,12 @@ impl<L: EngineLookups> PresenceEngine<L> {
         let shared = settings.shared_client_id();
         let now = (self.clock)();
         let (client_id, presence) = match self.choose() {
-            Source::Nothing => return self.clear(),
+            Source::Game if !self.has_output() => return,
+            Source::Game | Source::Nothing => return self.clear(),
             Source::Idle => (shared, idle_presence(&settings.idle_message, now)),
+            // Before an app is seen there is nothing to say; it only replaces what
+            // is shown.
+            Source::Default if self.shown_with.is_none() => return,
             Source::Default => (shared, PresenceData::default_at(now)),
             Source::ClaudeCode => {
                 let Some(session) = self.sessions.active_session() else {
@@ -476,14 +511,17 @@ impl<L: EngineLookups> PresenceEngine<L> {
                     self.last_sent = Some(Instant::now());
                 }
             }
-            None if self.shown_with.is_some() => {
-                self.state.discord.send(EngineCommand::StopClient);
-            }
-            None => {}
+            // Also after a clear, which leaves the client connected.
+            None => self.state.discord.send(EngineCommand::StopClient),
         }
         self.shown_with = client_id;
         self.log_change(&previous);
         self.sync_state();
+    }
+
+    /// Whether something is shown or about to be.
+    fn has_output(&self) -> bool {
+        self.shown_with.is_some() || self.settled_at.is_some() || self.waiting.is_some()
     }
 
     /// Clears the activity at once, whatever is settling or waiting.
@@ -519,8 +557,9 @@ impl<L: EngineLookups> PresenceEngine<L> {
     /// Brings the shared state, the window and the tray up to date.
     fn sync_state(&mut self) {
         let connected = self.state.discord.is_connected();
-        if self.state.set_connected(connected) {
-            if let Some(client_id) = self.shown_with.filter(|_| connected) {
+        let has_reconnected = connected && !self.state.connection().connected;
+        if self.state.set_connection(connected, self.is_playing) {
+            if let Some(client_id) = self.shown_with.filter(|_| has_reconnected) {
                 if self.state.send_presence(client_id, &self.shown) {
                     info!(
                         "Discord reconnected → resending {}",
@@ -536,12 +575,6 @@ impl<L: EngineLookups> PresenceEngine<L> {
         self.state.set_presence(&self.shown);
         self.state.refresh_tray();
     }
-}
-
-/// Whether a presence goes to the application this build ships with, which has
-/// no images of its own.
-fn is_built_in(client_id: Option<u64>) -> bool {
-    client_id.is_some() && client_id == BUILT_IN_CLIENT_ID
 }
 
 #[cfg(test)]

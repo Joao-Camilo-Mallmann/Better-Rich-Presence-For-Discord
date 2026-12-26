@@ -16,8 +16,14 @@ const TITLE_CAPABLE_CATEGORIES: [&str; 5] =
 /// Catalog categories whose titles are mostly personal data (accounts, hosts,
 /// paths, other people's names). They never publish title text, not even
 /// through a rule placeholder.
-const NEVER_TITLE_CATEGORIES: [&str; 5] =
-    ["terminal", "remote", "mail", "communication", "security"];
+const NEVER_TITLE_CATEGORIES: [&str; 6] = [
+    "terminal",
+    "remote",
+    "mail",
+    "communication",
+    "gaming",
+    "security",
+];
 
 /// Whether a generated presence for this category may carry title text after
 /// the user has opted in.
@@ -259,11 +265,18 @@ mod tests {
             assert!(category_may_share_title(category), "{category}");
             assert!(!category_never_shares_title(category), "{category}");
         }
-        for category in ["terminal", "remote", "mail", "communication", "security"] {
+        for category in [
+            "terminal",
+            "remote",
+            "mail",
+            "communication",
+            "gaming",
+            "security",
+        ] {
             assert!(category_never_shares_title(category), "{category}");
             assert!(!category_may_share_title(category), "{category}");
         }
-        for category in ["database", "data", "gaming", "generic", "editor"] {
+        for category in ["database", "data", "generic", "editor"] {
             assert!(!category_may_share_title(category), "{category}");
             assert!(!category_never_shares_title(category), "{category}");
         }
@@ -304,7 +317,14 @@ mod tests {
 
     #[test]
     fn never_title_categories_withhold_on_every_path() {
-        for category in ["terminal", "remote", "mail", "communication", "security"] {
+        for category in [
+            "terminal",
+            "remote",
+            "mail",
+            "communication",
+            "gaming",
+            "security",
+        ] {
             for source in [SHARING_ON, TitleSource::RulePlaceholder] {
                 assert_eq!(
                     publishable_title("Plain title", category, None, source),

@@ -12,6 +12,7 @@ mod catalog_executables;
 mod catalog_icons;
 mod discord_images;
 mod frontend_contract;
+mod game_list;
 mod language_icons;
 mod layers;
 mod release_version;

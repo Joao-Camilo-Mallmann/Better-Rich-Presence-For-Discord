@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { DiscordProfile, PresenceData } from "../types";
-import { AppIcon } from "./AppIcon";
+import { PresenceActivity } from "./PresenceActivity";
 
 const defaultProfile: DiscordProfile = {
   displayName: "Better RPC User",
@@ -104,12 +104,6 @@ export function PresenceCard({
     }
   };
 
-  // Mirror Discord: the bold title is the Discord application's name, the app
-  // name is the details line, and member lists show "Playing <details>".
-  const activityName = presence?.activity_name || "Better Rich Presence";
-  const details = presence?.details || "No application running";
-  const state = presence?.state || "Waiting for detection...";
-
   return (
     <div
       className="w-full max-w-[340px] overflow-hidden text-white font-body select-none flex flex-col shrink-0 neo-card p-3"
@@ -197,55 +191,14 @@ export function PresenceCard({
               PLAYING
             </span>
           </div>
-          {/* Activity Layout */}
-          <div className="flex items-start gap-3 mt-1 text-left">
-            <div
-              className="relative w-[60px] h-[60px] flex-shrink-0 flex items-center justify-center overflow-visible neo-border-2 neo-shadow-sm"
-              style={{
-                backgroundColor: "rgba(255,255,255,0.05)",
-                borderRadius: "8px",
-              }}
-            >
-              {presence ? (
-                <span className="contents" title={presence.large_text}>
-                  <AppIcon
-                    name={presence.large_image}
-                    className="w-full h-full object-contain p-1"
-                    size={52}
-                  />
-                </span>
-              ) : (
-                <div className="text-xl font-bold text-zinc-400">?</div>
-              )}
-              {presence?.small_image && (
-                <div
-                  className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full flex items-center justify-center overflow-hidden bg-surface-black neo-border-2"
-                  title={presence.small_text || ""}
-                >
-                  <AppIcon
-                    name={presence.small_image}
-                    className="w-4 h-4 object-contain"
-                    size={16}
-                  />
-                </div>
-              )}
-            </div>
-            <div className="flex flex-col min-w-0 flex-1 justify-center py-0.5 select-text">
-              <div className="font-bold text-[13px] text-white leading-tight truncate font-display">
-                {activityName}
-              </div>
-              <div className="text-[12px] text-zinc-300 leading-tight truncate mt-1">
-                {details}
-              </div>
-              <div className="text-[12px] leading-tight truncate mt-1 text-zinc-300/80">
-                {state}
-              </div>
+          <div className="mt-1">
+            <PresenceActivity presence={presence}>
               {elapsed && (
                 <div className="text-[11.5px] text-zinc-400 leading-tight truncate mt-1 font-bold font-display">
                   {elapsed}
                 </div>
               )}
-            </div>
+            </PresenceActivity>
           </div>
         </div>
       </div>

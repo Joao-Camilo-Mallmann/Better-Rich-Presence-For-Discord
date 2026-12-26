@@ -4,6 +4,7 @@
 
 mod application_id;
 mod claude;
+mod games;
 mod idle;
 mod publishing;
 mod support;

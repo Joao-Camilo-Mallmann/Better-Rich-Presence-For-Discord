@@ -22,10 +22,15 @@ impl UiNotifier for RecordingUi {
 pub(crate) struct MemoryStore {
     pub rules: Mutex<Option<Vec<String>>>,
     pub settings: Mutex<Option<Settings>>,
+    /// Makes saving fail, like a full disk.
+    pub fails: std::sync::atomic::AtomicBool,
 }
 
 impl ConfigStore for MemoryStore {
     fn save_rules(&self, rules: &[AppRule]) -> Result<(), AppError> {
+        if self.fails.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(AppError::System("disk full".into()));
+        }
         let names = rules.iter().map(|r| r.process_name.clone()).collect();
         *self.rules.lock().unwrap() = Some(names);
         Ok(())
@@ -97,6 +102,27 @@ fn rule_edits_are_saved_only_when_something_changed() {
 }
 
 #[test]
+fn an_edit_that_cannot_be_saved_changes_nothing() {
+    let f = fixture(vec![rule("code.exe")], Settings::default());
+    let add = || {
+        f.state
+            .edit_rules(|list| rules::add(list, rule("firefox.exe")))
+    };
+    f.store
+        .fails
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    assert!(add().is_err());
+    assert_eq!(f.state.rules().len(), 1);
+    // So trying again adds and saves it, instead of finding it there.
+    f.store
+        .fails
+        .store(false, std::sync::atomic::Ordering::Relaxed);
+    add().unwrap();
+    let saved = f.store.rules.lock().unwrap().clone().unwrap();
+    assert_eq!(saved, ["code.exe", "firefox.exe"]);
+}
+
+#[test]
 fn settings_are_saved_and_announced() {
     let f = fixture(Vec::new(), Settings::default());
     let next = Settings {
@@ -159,10 +185,14 @@ fn a_connection_change_is_reported_once() {
     use std::sync::atomic::Ordering;
 
     let f = fixture(Vec::new(), Settings::default());
-    assert!(!f.state.set_connected(f.state.discord.is_connected()));
+    assert!(!f
+        .state
+        .set_connection(f.state.discord.is_connected(), false));
     f.connected.store(true, Ordering::Release);
-    assert!(f.state.set_connected(f.state.discord.is_connected()));
-    assert!(!f.state.set_connected(true));
+    assert!(f
+        .state
+        .set_connection(f.state.discord.is_connected(), false));
+    assert!(!f.state.set_connection(true, false));
     assert_eq!(f.state.connection().state, PresenceState::Connected);
 }
 

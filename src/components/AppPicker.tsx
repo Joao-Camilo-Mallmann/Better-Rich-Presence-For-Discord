@@ -1,246 +1,344 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Search } from "lucide-react";
-import { useEffect, useState } from "react";
-import { findCoveringRule } from "../apps/catalog";
+import { ChevronRight, Plus, Search, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { findByExecutable, findCoveringRule } from "../apps/catalog";
 import {
-  APP_FILTERS,
-  type AppFilter,
   type DiscoveredApp,
   type Discovery,
-  filterApps,
+  groupApps,
+  sharedNames,
 } from "../apps/discovery";
 import { AppRule } from "../types";
 import { AppIcon } from "./AppIcon";
-import { SegmentedControl } from "./SegmentedControl";
 
 interface AppPickerProps {
   onClose: () => void;
-  onSelect: (app: DiscoveredApp) => void;
+  /** Adds an app that is not in the list yet. */
+  onAdd: (app: DiscoveredApp) => void;
+  /** Opens the card of an app that is. */
+  onOpen: (rule: AppRule) => void;
   existingRules: AppRule[];
 }
 
-const INSTALLED_ERROR = "Installed apps could not be listed. Only running apps are shown.";
-
-/** The apps that can be added: running ones at once, installed ones when found. */
+/** The apps that can be added: open ones at once, the rest when found. They are
+ *  looked up again when the window gets focus, because the user may have opened
+ *  the missing app meanwhile. */
 function useDiscoveredApps() {
   const [apps, setApps] = useState<DiscoveredApp[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
   const [searching, setSearching] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     let complete = false;
 
     // The full list may already be there.
-    const showRunning = (running: DiscoveredApp[]) => {
-      if (mounted && !complete) setApps(running);
+    const showOpen = (open: DiscoveredApp[]) => {
+      if (mounted && !complete) setApps(open);
     };
 
-    const loadRunning = async () => {
+    const loadOpen = async () => {
       try {
-        showRunning(await invoke<DiscoveredApp[]>("get_running_processes"));
+        showOpen(await invoke<DiscoveredApp[]>("get_running_processes"));
       } catch (error) {
-        console.error("Failed to load running apps:", error);
+        console.error("Failed to load open apps:", error);
       }
     };
 
     const loadAll = async () => {
+      setSearching(true);
       try {
         const found = await invoke<Discovery>("discover_applications");
         complete = true;
         if (!mounted) return;
         setApps(found.apps);
-        setNotice(found.installed_error);
+        setFailed(found.installed_error !== null);
       } catch (error) {
         console.error("Failed to look for installed apps:", error);
-        if (mounted) setNotice(INSTALLED_ERROR);
+        if (mounted) setFailed(true);
       }
       // No `finally`: the React Compiler cannot compile try/finally yet.
       if (mounted) setSearching(false);
     };
 
-    loadRunning();
+    loadOpen();
     loadAll();
+    window.addEventListener("focus", loadAll);
     return () => {
       mounted = false;
+      window.removeEventListener("focus", loadAll);
     };
   }, []);
 
-  return { apps, notice, searching };
+  return { apps, searching, failed };
 }
 
-function Spinner({ label }: { label: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-10 gap-3">
-      {/* Chunky spinning square */}
-      <div
-        className="w-6 h-6 neo-border-2 bg-primary"
-        style={{ animation: "neo-spin 0.8s linear infinite" }}
-      />
-      <span className="text-[12px] text-muted-ink font-display font-bold uppercase">
-        {label}
-      </span>
-    </div>
-  );
-}
+const noteCls = "px-1 text-[12px] leading-snug text-muted-ink";
 
-function AppRow({
-  app,
-  isAdded,
-  onSelect,
+/** One headed group of the list. */
+function Group({
+  title,
+  note,
+  children,
 }: {
-  app: DiscoveredApp;
-  isAdded: boolean;
-  onSelect: (app: DiscoveredApp) => void;
+  title: string;
+  note?: string;
+  children?: React.ReactNode;
 }) {
   return (
-    <button
-      onClick={() => onSelect(app)}
-      disabled={isAdded}
-      className={`flex items-center gap-3 px-3 py-2.5 text-left transition-all group neo-border-2 ${
-        isAdded
-          ? "opacity-40 cursor-not-allowed bg-transparent"
-          : "hover:bg-primary/15 cursor-pointer neo-press bg-surface-onyx/30"
-      }`}
-      style={{
-        borderRadius: "6px",
-        boxShadow: isAdded ? "none" : "3px 3px 0 var(--neo-shadow-color)",
-      }}
-    >
-      <AppIcon
-        name={app.process_name}
-        className="w-8 h-8 object-contain neo-border-2"
-        size={32}
-      />
-      <div className="flex-1 min-w-0">
-        <div className="font-bold text-ink text-sm truncate font-display">
-          {app.display_name}
-        </div>
-        <div className="text-[10px] text-muted-ink font-mono truncate">
-          {app.process_name}
-        </div>
-      </div>
-      {app.running && !isAdded && (
-        <span className="text-[10px] font-bold text-green-accent font-display uppercase">
-          Running
-        </span>
-      )}
-      {isAdded ? (
-        <span className="text-[11px] font-extrabold text-green-accent flex items-center gap-1 font-display uppercase">
-          <span aria-hidden>✓</span> Added
-        </span>
-      ) : (
-        <span
-          className="text-[11px] font-extrabold text-ink opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity px-2 py-1 neo-border-2 bg-primary font-display uppercase"
-          style={{ borderRadius: "4px" }}
-        >
-          Add
-        </span>
-      )}
-    </button>
+    <section className="flex flex-col gap-1.5">
+      <h3 className="px-1 text-[12px] font-extrabold font-display uppercase tracking-wider text-ink">
+        {title}
+      </h3>
+      {note && <p className={noteCls}>{note}</p>}
+      {children && <ul className="flex flex-col gap-2 pr-1">{children}</ul>}
+    </section>
   );
 }
 
-export function AppPicker({ onClose, onSelect, existingRules }: AppPickerProps) {
-  const { apps, notice, searching } = useDiscoveredApps();
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<AppFilter>("all");
-  const shown = filterApps(apps, filter, search);
+interface AppNameProps {
+  app: DiscoveredApp;
+  /** Another app has the same name, so the file name is shown too. */
+  isShared: boolean;
+}
 
-  let status = `${shown.length} found`;
-  if (searching) status = "Looking for installed apps…";
+function AppName({ app, isShared }: AppNameProps) {
+  return (
+    <>
+      <span
+        className="w-8 h-8 shrink-0 flex items-center justify-center overflow-hidden bg-surface-black"
+        style={{ borderRadius: "5px" }}
+      >
+        <AppIcon
+          name={app.process_name}
+          label={app.display_name}
+          className="object-contain"
+          size={22}
+        />
+      </span>
+      <span className="flex-1 min-w-0 flex flex-col">
+        <span className="text-[14px] font-bold font-display text-ink truncate">
+          {app.display_name}
+        </span>
+        {isShared && (
+          <span className="text-[11px] text-muted-ink group-hover:text-white truncate">{app.process_name}</span>
+        )}
+      </span>
+    </>
+  );
+}
+
+/** An app that can be pressed: to add it, or to open its card. */
+function AppButton({
+  app,
+  isShared,
+  isAdded,
+  onPress,
+}: AppNameProps & { isAdded: boolean; onPress: () => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onPress}
+        aria-label={`${isAdded ? "Edit" : "Add"} ${app.display_name}${isShared ? ` (${app.process_name})` : ""}`}
+        className="w-full flex items-center gap-3 px-2.5 py-2 text-left bg-surface-onyx neo-border-2 neo-press hover:bg-primary group"
+        style={{ borderRadius: "6px", boxShadow: "3px 3px 0 var(--neo-shadow-color)" }}
+      >
+        <AppName app={app} isShared={isShared} />
+        {isAdded ? (
+          <ChevronRight size={16} strokeWidth={3} aria-hidden className="shrink-0 text-ink" />
+        ) : (
+          <Plus size={16} strokeWidth={3.5} aria-hidden className="shrink-0 text-ink" />
+        )}
+      </button>
+    </li>
+  );
+}
+
+/** The dialog that adds an app to the list. */
+export function AppPicker({ onClose, onAdd, onOpen, existingRules }: AppPickerProps) {
+  const { apps, searching, failed } = useDiscoveredApps();
+  const [search, setSearch] = useState("");
+  const [showOthers, setShowOthers] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // A modal dialog keeps the keyboard inside, closes with Escape, and gives focus
+  // back when it closes. That needs it to close before React removes it.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    searchRef.current?.focus();
+    return () => dialog?.close();
+  }, []);
+
+  const ruleFor = (app: DiscoveredApp) => findCoveringRule(existingRules, app.process_name);
+  const groups = groupApps(
+    apps,
+    search,
+    (app) => ruleFor(app) !== undefined,
+    (app) => findByExecutable(app.process_name) !== undefined,
+  );
+  const shared = sharedNames(apps);
+  const found =
+    groups.open.length +
+    groups.installed.length +
+    groups.added.length +
+    groups.games.length +
+    groups.others.length;
+  const text = search.trim();
+  // A search looks everywhere, so its results are never folded away.
+  const othersOpen = showOthers || text !== "";
+  // A game never becomes an app to add, however often it is opened.
+  const onlyGames = found > 0 && found === groups.games.length;
+
+  const openCard = (app: DiscoveredApp) => {
+    const rule = ruleFor(app);
+    if (rule) onOpen(rule);
+  };
+
+  const renderButtons = (list: DiscoveredApp[], isAdded: boolean) =>
+    list.map((app) => (
+      <AppButton
+        key={app.process_name}
+        app={app}
+        isShared={shared.has(app.display_name)}
+        isAdded={isAdded}
+        onPress={() => (isAdded ? openCard(app) : onAdd(app))}
+      />
+    ));
+
+  let status = `${found} apps`;
+  if (searching) status = "Looking for more apps";
+  else if (found === 0) status = "No app found";
 
   return (
-    <div
-      className="fixed inset-0 bg-black/70 flex items-start justify-center pt-[10vh] px-4 z-50"
-      style={{ animation: "neo-bounce-in 0.15s ease-out" }}
-      onMouseDown={(e) => {
-        // Close only on a click on the backdrop itself, not inside the dialog.
-        if (e.target === e.currentTarget) onClose();
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="app-picker-title"
+      className="m-auto w-[calc(100%-32px)] max-w-[460px] h-[min(560px,calc(100%-32px))] max-h-none flex flex-col overflow-hidden bg-surface-indigo text-ink neo-card neo-shadow-heavy backdrop:bg-black/70"
+      style={{ borderRadius: "12px", animation: "neo-bounce-in 0.15s ease-out" }}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
       }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
+      onMouseDown={(event) => {
+        // The backdrop belongs to the dialog element itself.
+        if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Add an app"
-        className="bg-surface-indigo w-full max-w-[500px] flex flex-col overflow-hidden neo-card neo-shadow-heavy"
-        style={{ borderRadius: "12px" }}
-      >
         <div
-          className="relative bg-primary"
+          className="shrink-0 flex flex-col gap-3 p-4 bg-primary"
           style={{ borderBottom: "3px solid var(--neo-border-color)" }}
         >
-          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/70 flex items-center pointer-events-none">
-            <Search size={20} />
-          </span>
-          <input
-            type="text"
-            aria-label="Search apps to add"
-            placeholder="Search apps"
-            autoFocus
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-transparent text-white text-base pl-12 pr-14 py-4 focus:outline-none placeholder:text-white/60 font-display font-bold"
-          />
-          <button
-            onClick={onClose}
-            className="absolute right-3 top-1/2 -translate-y-1/2 neo-btn bg-surface-black text-white px-2 py-1 text-[11px]"
-            style={{ borderRadius: "4px" }}
-            title="Close (Esc)"
-            aria-label="Close"
+          <div className="flex items-center justify-between gap-3">
+            <h2
+              id="app-picker-title"
+              className="text-[15px] font-extrabold font-display uppercase text-ink"
+            >
+              Add an app
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 flex items-center justify-center bg-surface-onyx text-ink neo-border-2 hover:bg-danger transition-colors"
+              style={{ borderRadius: "4px" }}
+              aria-label="Close"
+              title="Close (Esc)"
+            >
+              <X size={16} strokeWidth={3} />
+            </button>
+          </div>
+          <label
+            className="relative neo-border-2 bg-surface-onyx focus-within:outline-[3px] focus-within:outline-offset-0 focus-within:outline-white"
+            style={{ borderRadius: "8px" }}
           >
-            Esc
-          </button>
+            <span className="sr-only">Search by app name</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-ink pointer-events-none">
+              <Search size={16} />
+            </span>
+            <input
+              ref={searchRef}
+              type="text"
+              placeholder="Search by name"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-transparent text-ink text-[14px] pl-10 pr-3 py-2.5 focus:outline-none placeholder:text-muted-ink"
+            />
+          </label>
         </div>
 
-        <div className="px-3 pt-3">
-          <SegmentedControl
-            label="Which apps to list"
-            options={APP_FILTERS}
-            value={filter}
-            onChange={setFilter}
-            fullWidth
-            compact
-          />
-        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-5 p-4">
+          {groups.open.length > 0 && (
+            <Group title="Open now">{renderButtons(groups.open, false)}</Group>
+          )}
 
-        <div className="max-h-[350px] overflow-y-auto flex flex-col">
-          {shown.length > 0 && (
-            <div className="p-2 flex flex-col gap-1">
-              {shown.map((app) => (
-                <AppRow
-                  key={app.process_name}
-                  app={app}
-                  isAdded={findCoveringRule(existingRules, app.process_name) !== undefined}
-                  onSelect={onSelect}
-                />
+          {(groups.installed.length > 0 || searching) && (
+            <Group
+              title="On this computer"
+              note={searching ? "Looking for the rest of your apps…" : undefined}
+            >
+              {renderButtons(groups.installed, false)}
+            </Group>
+          )}
+
+          {groups.added.length > 0 && (
+            <Group title="Already in your list">{renderButtons(groups.added, true)}</Group>
+          )}
+
+          {groups.games.length > 0 && (
+            <Group
+              title="Games"
+              note="Nothing to add here: Discord shows these by itself while you play."
+            >
+              {groups.games.map((app) => (
+                <li key={app.process_name} className="flex items-center gap-3 px-2.5 py-1.5">
+                  <AppName app={app} isShared={shared.has(app.display_name)} />
+                </li>
               ))}
-            </div>
+            </Group>
           )}
-          {shown.length === 0 && searching && <Spinner label="Looking for apps…" />}
-          {shown.length === 0 && !searching && (
-            <div className="text-center py-10 px-4 flex flex-col items-center">
-              <Search size={32} className="mb-2 text-muted-ink" />
-              <p className="text-[13px] text-muted-ink">
-                No app matches. An app that is missing here appears once it is running.
-              </p>
-            </div>
+
+          {groups.others.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => setShowOthers(!showOthers)}
+                disabled={text !== ""}
+                aria-expanded={othersOpen}
+                className="self-start flex items-center gap-1 px-1 text-[12px] font-extrabold font-display uppercase tracking-wider text-ink"
+              >
+                <ChevronRight
+                  size={14}
+                  strokeWidth={3}
+                  aria-hidden
+                  className={`transition-transform ${othersOpen ? "rotate-90" : ""}`}
+                />
+                Other programs ({groups.others.length})
+              </button>
+              {othersOpen && (
+                <ul className="flex flex-col gap-2 pr-1">{renderButtons(groups.others, false)}</ul>
+              )}
+            </section>
+          )}
+
+          {!searching && found === 0 && text !== "" && (
+            <p className="px-1 text-[13px] leading-snug text-ink">
+              <strong className="block pb-1 text-[14px]">No app found for “{text}”.</strong>
+              Try another word, or open the app and come back.
+            </p>
+          )}
+          {!searching && !onlyGames && (found > 0 || text === "") && (
+            <p className={noteCls}>
+              {failed ? "Only open apps could be listed." : "Is an app missing?"} Open it and
+              come back, and it will appear here.
+            </p>
           )}
         </div>
 
-        <div
-          className="px-4 py-2 flex justify-between items-center gap-3 text-[11px] text-muted-ink font-display font-bold bg-surface-black"
-          style={{ borderTop: "3px solid var(--neo-border-color)" }}
-        >
-          <span>{notice}</span>
-          <span role="status" className="shrink-0 uppercase">
-            {status}
-          </span>
-        </div>
-      </div>
-    </div>
+        <p role="status" className="sr-only">
+          {status}
+        </p>
+    </dialog>
   );
 }

@@ -41,7 +41,7 @@ Production builds are described in the [README](README.md#build-from-source). Di
 | `id` | Unique lowercase identifier, for example `epicgames`. |
 | `name` | Display name shown in the app and in Discord, for example `Epic Games Launcher`. |
 | `executables` | Process names to match, lowercase. Include the Windows name (`code.exe`) and the Linux name (`code`). Matching ignores case and a trailing `.exe`. Each name belongs to **one** entry: `cargo test` fails when two entries list the same one. Leave the list empty (`[]`) for an app that cannot be told apart from the program that runs it, such as a web app in a browser; it can still be picked as a rule's image. One rule covers all executables of an entry. |
-| `category` | One of the categories already in the file: `editor`, `developer`, `browser`, `media`, `communication`, `design`, `productivity`, `database`, `security`, `data`, `terminal`, `remote`, `mail`. It decides the presence text and whether the window title may be shown. Use `terminal` for terminal emulators and shells, `remote` for SSH, file-transfer and remote-desktop clients, and `mail` for mail clients: these three, `communication` and `security` never show the window title. |
+| `category` | One of the categories already in the file: `editor`, `developer`, `browser`, `media`, `communication`, `design`, `productivity`, `database`, `security`, `data`, `terminal`, `remote`, `mail`, `gaming`, `generic`. It decides the presence text and whether the window title may be shown. Use `terminal` for terminal emulators and shells, `remote` for SSH, file-transfer and remote-desktop clients, `gaming` for game stores and launchers (never for games: Discord shows those itself), and `mail` for mail clients: `terminal`, `remote`, `mail`, `communication` and `security` never show the window title. |
 | `icon_url` | URL of the PNG in `public/assets/icons/` (optional, but strongly recommended). |
 
 Do not add a `client_id`: every entry uses the Application ID the app is built with.
@@ -52,6 +52,8 @@ Steps:
 2. Add the icon (next section) and point `icon_url` at it. Use the same raw GitHub URL form as the other entries, with the PNG name from step 1 of the icon section.
 3. Run the app, open the target application, and check that the Apps tab and the Status Preview show it.
 4. Open a pull request.
+
+Games do not belong in `apps.json`: Discord shows them by itself, and an entry here would stop that. See [docs/Games.md](docs/Games.md).
 
 ## Add an icon
 
@@ -77,6 +79,7 @@ Logos are trademarks of their owners and are used only to identify the running a
 
 The full rules live in [.agents/AGENTS.md](.agents/AGENTS.md). The essentials:
 
+- **Start with the diagrams** in [docs/HowItWorks.md](docs/HowItWorks.md): how a window becomes a Discord status, and which file does what.
 - **Rust backend (`src-tauri/src/`)** follows Clean Architecture: `interface` depends on `application`, `application` on `domain`, and `infrastructure` on `application` and `domain`. `domain/` and `application/` never import `tauri`, `windows`, `reqwest`, or other adapters. OS-specific code lives only in `infrastructure/`, behind a port. Domain rules are pure and unit-tested.
 - **Frontend (`src/`)** is built with the React Compiler. Follow the Rules of React and do not add `memo`, `useMemo`, or `useCallback` for performance.
 - **UI** follows the design tokens in [docs/DESIGN.md](docs/DESIGN.md).

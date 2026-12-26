@@ -34,11 +34,15 @@ fn clock() -> i64 {
     1 + start.elapsed().as_secs() as i64
 }
 
-/// Knows one Discord application, `7`, and no session files.
+/// Knows one Discord application, `7`, takes three seconds to look up `8`, and
+/// has no session files.
 struct FakeLookups;
 
 impl EngineLookups for FakeLookups {
     async fn discord_app(&self, client_id: u64) -> Option<DiscordApp> {
+        if client_id == 8 {
+            sleep(Duration::from_secs(3)).await;
+        }
         (client_id == 7).then(|| ("My Own App".to_string(), String::new()))
     }
 
@@ -61,7 +65,7 @@ pub(super) fn settings() -> Settings {
 
 /// A rule like the picker saves it.
 pub(super) fn rule(process_name: &str, name: &str) -> AppRule {
-    AppRule::new(process_name, name, name, "Working", "auto")
+    AppRule::new(process_name, name, "", "", "auto")
 }
 
 pub(super) fn disabled(mut rule: AppRule) -> AppRule {
@@ -158,6 +162,15 @@ impl Harness {
             idle_minutes,
         })
         .await;
+    }
+
+    pub async fn game(&self, playing: bool) {
+        self.send(EngineEvent::GameChanged { playing }).await;
+    }
+
+    /// What the status band says: `PausedByGame`, `Connected`, …
+    pub fn band(&self) -> String {
+        format!("{:?}", self.f.state.connection().state)
     }
 
     /// Saves settings like the Settings page does.

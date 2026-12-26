@@ -9,12 +9,30 @@ const GUIDANCE: Partial<Record<BandState, string>> = {
   off: "Sharing is off, so Discord shows nothing. Turn on Share above to show this card.",
   disconnected:
     "Open the Discord desktop app. Better RPC connects to it on its own.",
-  paused:
-    "A game is showing its own status on Discord. Better RPC steps aside until it closes.",
 };
 
 interface DashboardProps {
   bandState: BandState;
+}
+
+/** Replaces the preview while a game is played: Better RPC sends nothing then. */
+function GamePause() {
+  return (
+    <section
+      className="w-full max-w-[340px] flex flex-col gap-2 p-4 bg-surface-indigo neo-card neo-shadow-sm"
+      style={{ borderRadius: "8px" }}
+    >
+      <h2 className="text-[15px] font-extrabold font-display uppercase text-ink">
+        Discord shows your game
+      </h2>
+      <p className="text-[13px] leading-snug text-ink">
+        Better RPC shows nothing until you close it. Then your apps come back.
+      </p>
+      <p className="text-[12px] leading-snug text-muted-ink">
+        You can change this in Settings, under Let Discord show my games.
+      </p>
+    </section>
+  );
 }
 
 /** The "Now" view: a preview of the Discord profile card with the current activity. */
@@ -22,6 +40,15 @@ export function Dashboard({ bandState }: DashboardProps) {
   const { presence, priorityInfo, discordUser } = usePresence();
   const guidance = GUIDANCE[bandState];
   const dimmed = bandState === "off";
+
+  if (bandState === "paused") {
+    return (
+      <div className="flex flex-col items-center gap-4">
+        <GamePause />
+        <ClaudeCodeChats />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -86,7 +113,7 @@ export function Dashboard({ bandState }: DashboardProps) {
             </strong>
             , the app in focus.{" "}
             <span className="text-muted-ink">
-              Priority list mode shows the highest app in your list.
+              With My list first, the top open app in your list shows.
             </span>
           </p>
         </div>

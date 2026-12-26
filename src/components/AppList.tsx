@@ -1,5 +1,4 @@
-import { Gamepad2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isNoDragTarget, useDragReorder, type DragState } from "../hooks/useDragReorder";
 import { AppRule, PresenceData } from "../types";
 import { AppRuleCard } from "./AppRuleCard";
@@ -8,10 +7,15 @@ interface AppListProps {
   rules: AppRule[];
   filteredRules: AppRule[];
   canReorder: boolean;
-  onUpdateRule: (rule: AppRule) => Promise<void>;
-  onDeleteRule: (processName: string) => Promise<void>;
-  onReorderRules: (newOrder: string[]) => Promise<void>;
-  ruleSearch: string;
+  // Each says whether the change was saved.
+  onUpdateRule: (rule: AppRule) => Promise<boolean>;
+  onDeleteRule: (processName: string) => Promise<boolean>;
+  onReorderRules: (newOrder: string[]) => Promise<boolean>;
+  /** The app picked in the picker: its card is brought into view and opened. */
+  picked: { processName: string } | null;
+  /** Said in that card when the app is new. */
+  addedNote?: string;
+  onPickedClose: () => void;
   /** Live preview line for the Claude Code entry. */
   claudeCodeLine: string;
   /** The presence shown right now, when it carries a language badge. */
@@ -42,6 +46,12 @@ function dragStyle(drag: DragState | null, index: number): React.CSSProperties |
   return offset === 0 ? undefined : { transform: `translateY(${offset}px)` };
 }
 
+function rowIn(list: HTMLElement | null, processName: string) {
+  return [...(list?.children ?? [])].find(
+    (item) => (item as HTMLElement).dataset.app === processName,
+  );
+}
+
 /** Puts focus back after a move: React moves the row's DOM node, which drops focus. */
 function restoreFocus(origin: HTMLElement | null) {
   if (!origin) return;
@@ -67,12 +77,30 @@ export function AppList({
   onUpdateRule,
   onDeleteRule,
   onReorderRules,
-  ruleSearch,
+  picked,
+  addedNote,
+  onPickedClose,
   claudeCodeLine,
   livePresence,
 }: AppListProps) {
   const [pending, setPending] = useState<PendingOrder | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const listRef = useRef<HTMLOListElement>(null);
+
+  /** The editor's buttons are gone once it closes, so its row takes the focus. */
+  const focusRow = (processName: string) => {
+    requestAnimationFrame(() => {
+      rowIn(listRef.current, processName)?.querySelector<HTMLElement>("[data-row-focus]")?.focus();
+    });
+  };
+
+  // Brings a card picked in the picker into view and puts the keyboard there.
+  useEffect(() => {
+    if (!picked) return;
+    const row = rowIn(listRef.current, picked.processName);
+    row?.scrollIntoView({ block: "start" });
+    row?.querySelector<HTMLElement>("[data-row-focus]")?.focus({ preventScroll: true });
+  }, [picked]);
 
   // Until the saved order arrives, show the one the user just made.
   const pendingOrder = pending !== null && pending.base === rules ? pending.order : null;
@@ -109,12 +137,7 @@ export function AppList({
     setAnnouncement(
       `${moved.display_name} moved to position ${targetIndex + 1} of ${shownRules.length}.`,
     );
-    try {
-      await onReorderRules(newOrder);
-    } catch (err) {
-      console.error("Failed to reorder rules:", err);
-      setPending(null);
-    }
+    if (!(await onReorderRules(newOrder))) setPending(null);
   };
 
   /** A move started from the keyboard or a button: keeps focus where the user was. */
@@ -141,8 +164,9 @@ export function AppList({
   if (shownRules.length > 0) {
     return (
       <>
-        <ol className="flex flex-col gap-3 pr-1">
+        <ol ref={listRef} className="flex flex-col gap-3 pr-1">
           {shownRules.map((rule, idx) => {
+            const isPicked = picked?.processName === rule.process_name;
             let itemClass = "list-none";
             // Neighbors slide aside while a drag runs; the drop itself does not animate.
             if (drag && idx !== drag.from) {
@@ -151,7 +175,8 @@ export function AppList({
             return (
               <li
                 key={rule.process_name}
-                className={itemClass}
+                data-app={rule.process_name}
+                className={`${itemClass} scroll-my-3`}
                 style={dragStyle(drag, idx)}
                 onPointerDown={(event) => onPointerDown(event, idx)}
                 onDragStart={(event) => event.preventDefault()}
@@ -162,6 +187,12 @@ export function AppList({
                   index={idx}
                   totalRules={shownRules.length}
                   canReorder={canReorder}
+                  pick={isPicked ? picked : null}
+                  addedNote={isPicked ? addedNote : undefined}
+                  onEditorClose={() => {
+                    if (isPicked) onPickedClose();
+                    focusRow(rule.process_name);
+                  }}
                   lifted={drag !== null && drag.from === idx}
                   onUpdate={onUpdateRule}
                   onDelete={onDeleteRule}
@@ -182,22 +213,9 @@ export function AppList({
     );
   }
 
-  const searching = ruleSearch.trim() !== "";
-
   return (
-    <div
-      className="flex flex-col items-center justify-center py-12 px-6 bg-surface-indigo text-center neo-border"
-      style={{ borderStyle: "dashed", borderRadius: "12px" }}
-    >
-      <Gamepad2 size={36} className="mb-3 text-muted-ink" />
-      <h3 className="text-[14px] text-ink font-extrabold mb-1 font-display uppercase">
-        {searching ? "No matching apps" : "No apps yet"}
-      </h3>
-      <p className="text-[13px] leading-snug text-muted-ink max-w-[260px]">
-        {searching
-          ? "No app name or process name contains your search."
-          : "Select Add app to pick an app that's running now. Discord shows it while it's open."}
-      </p>
-    </div>
+    <p className="py-6 text-[13px] leading-snug text-muted-ink">
+      No app in your list has that name.
+    </p>
   );
 }

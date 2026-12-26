@@ -56,6 +56,7 @@ pub fn run() {
             commands::presence::get_discord_user,
             commands::presence::get_connection_status,
             commands::rules::get_app_rules,
+            commands::rules::preview_app_rule,
             commands::rules::update_app_rule,
             commands::rules::add_app_rule,
             commands::rules::delete_app_rule,

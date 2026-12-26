@@ -8,7 +8,7 @@
   <!-- SEO Meta Tags -->
   <title>Custom Discord Rich Presence (Custom RPC) — Better RPC</title>
   <meta name="description"
-    content="Free, open-source custom Discord Rich Presence (custom RPC). Auto-detects 230+ apps, VS Code language icons and Claude Code in under 20 MB RAM." />
+    content="Free, open-source custom Discord Rich Presence (custom RPC). Auto-detects 300+ apps, VS Code language icons and Claude Code in under 20 MB RAM." />
   <meta name="author" content="Better Rich Presence contributors" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="theme-color" content="#5865f2" />
@@ -22,7 +22,7 @@
   <meta property="og:url" content="https://better-discord-rich-presence.netlify.app/" />
   <meta property="og:title" content="Better RPC — Custom Discord Rich Presence, Built for Coders" />
   <meta property="og:description"
-    content="Open-source (MIT) Rust + Tauri 2 desktop app that auto-detects 230+ apps, VS Code language icons, and live Claude Code sessions in under 20 MB RAM. Windows &amp; Linux." />
+    content="Open-source (MIT) Rust + Tauri 2 desktop app that auto-detects 300+ apps, VS Code language icons, and live Claude Code sessions in under 20 MB RAM. Windows &amp; Linux." />
   <meta property="og:image" content="https://better-discord-rich-presence.netlify.app/img/og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -33,7 +33,7 @@
   <meta name="twitter:url" content="https://better-discord-rich-presence.netlify.app/" />
   <meta name="twitter:title" content="Better RPC — Custom Discord Rich Presence, Built for Coders" />
   <meta name="twitter:description"
-    content="Open-source (MIT) Rust + Tauri 2 app for Windows &amp; Linux. Auto-detects 230+ apps, VS Code language icons, and live Claude Code hooks in under 20 MB RAM." />
+    content="Open-source (MIT) Rust + Tauri 2 app for Windows &amp; Linux. Auto-detects 300+ apps, VS Code language icons, and live Claude Code hooks in under 20 MB RAM." />
   <meta name="twitter:image" content="https://better-discord-rich-presence.netlify.app/img/og.jpg" />
   <meta name="twitter:image:alt" content="Better Rich Presence preview showing Discord Rich Presence before and after automatic app detection" />
 
@@ -88,12 +88,12 @@
         "price": "0",
         "priceCurrency": "USD"
       },
-      "description": "Free, MIT open-source Discord Rich Presence desktop app built with Rust and Tauri 2 for Windows and Linux. Automatically detects 230+ apps, displays VS Code and editor programming language icons, and streams live Claude Code status via local HTTP hooks in under 20 MB of RAM.",
+      "description": "Free, MIT open-source Discord Rich Presence desktop app built with Rust and Tauri 2 for Windows and Linux. Automatically detects 300+ apps, displays VS Code and editor programming language icons, and streams live Claude Code status via local HTTP hooks in under 20 MB of RAM.",
       "featureList": [
-        "Automatic detection for 230+ pre-configured apps and 390+ full-color icons",
+        "Automatic detection for 300+ pre-configured apps and 420+ full-color icons",
         "Programming language icons for VS Code, JetBrains IDEs, Neovim, Cursor, and Zed",
         "Live Claude Code status via local HTTP hooks on 127.0.0.1:47892",
-        "Dynamic focus tracking and Priority List modes",
+        "Shows the app you are using, or the top open app of your list",
         "Ultra-lightweight Rust and Tauri 2 core using under 20 MB of RAM",
         "Native Windows (Win32) and Linux (X11, GNOME Wayland, Hyprland, Sway) support",
         "100% free and open source under the MIT License"
@@ -121,7 +121,7 @@
           "name": "How does Better Rich Presence detect my apps and programming languages?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Better Rich Presence monitors the active window using native OS APIs (Win32 on Windows; X11, GNOME Wayland, Hyprland, and Sway on Linux) and matches it against 230+ pre-configured apps. For code editors like VS Code, it parses the open filename from the window title and displays the matching programming language icon on Discord automatically."
+            "text": "Better Rich Presence monitors the active window using native OS APIs (Win32 on Windows; X11, GNOME Wayland, Hyprland, and Sway on Linux) and matches it against 300+ pre-configured apps. For code editors like VS Code, it parses the open filename from the window title and displays the matching programming language icon on Discord automatically."
           }
         },
         {
@@ -1941,7 +1941,7 @@
           <h1 class="hero__title">Custom Discord Rich Presence, Built for Coders.</h1>
 
           <p class="hero__sub">
-            Automatic app detection across 230+ tools, live VS Code programming language icons, and real-time Claude Code status on your Discord profile—powered by an under-20 MB RAM Rust core. 100% free, open source, zero tokens.
+            Automatic app detection across 300+ tools, live VS Code programming language icons, and real-time Claude Code status on your Discord profile—powered by an under-20 MB RAM Rust core. 100% free, open source, zero tokens.
           </p>
 
           <div class="hero__actions">
@@ -2034,7 +2034,7 @@
       <div class="marquee__track">
         <div class="marquee__group">
           BY CODERS, FOR CODERS<span class="marquee__sep"></span>
-          230+ APPS AUTO-DETECTED<span class="marquee__sep"></span>
+          300+ APPS AUTO-DETECTED<span class="marquee__sep"></span>
           VS CODE LANGUAGE ICONS<span class="marquee__sep"></span>
           CLAUDE CODE HOOKS<span class="marquee__sep"></span>
           UNDER 20 MB RAM<span class="marquee__sep"></span>
@@ -2043,7 +2043,7 @@
         </div>
         <div class="marquee__group">
           BY CODERS, FOR CODERS<span class="marquee__sep"></span>
-          230+ APPS AUTO-DETECTED<span class="marquee__sep"></span>
+          300+ APPS AUTO-DETECTED<span class="marquee__sep"></span>
           VS CODE LANGUAGE ICONS<span class="marquee__sep"></span>
           CLAUDE CODE HOOKS<span class="marquee__sep"></span>
           UNDER 20 MB RAM<span class="marquee__sep"></span>
@@ -2153,7 +2153,7 @@
             <div class="shot-card__media">
               <img
                 src="/img/app/apps.webp"
-                alt="Better Rich Presence Apps tab showing the Dynamic and Priority List mode selector, Add App button, and ranked rules for Claude Code, VS Code, Cursor, and Visual Studio"
+                alt="Better Rich Presence Apps tab with the choice between App I'm using and My list first, the Add app button, and a list with Claude Code, VS Code, Cursor, Figma, and Spotify"
                 width="528"
                 height="979"
                 loading="lazy"
@@ -2161,13 +2161,13 @@
               />
             </div>
             <div>
-              <span class="shot-card__tag shot-card__tag--yellow">Dynamic or Priority</span>
+              <span class="shot-card__tag shot-card__tag--yellow">Your choice</span>
               <h3 class="shot-card__title">Control which app wins</h3>
               <p class="shot-card__desc">
-                Switch between Dynamic mode (follows your focused window) and Priority List mode (keeps your top-ranked running app shown).
+                Choose <strong>App I'm using</strong> to follow the window you use, or <strong>My list first</strong> to keep the top open app of your list shown.
               </p>
               <ul class="shot-card__list">
-                <li>Reorder priority with one click or toggle any app off</li>
+                <li>Move an app up or switch it off with one click</li>
                 <li>Add any installed or running app in seconds</li>
                 <li>Automatically yields when Discord detects a game</li>
               </ul>
@@ -2178,7 +2178,7 @@
             <div class="shot-card__media">
               <img
                 src="/img/app/apps-list.webp"
-                alt="Better Rich Presence Apps tab scrolled list showing WebStorm, CLion, Sublime Text, Neovim, Terminal, Docker Desktop, and GitHub Desktop rules"
+                alt="Better Rich Presence Add an app window listing open apps first, then apps on this computer such as CLion, Neovim, Sublime Text, and WebStorm"
                 width="528"
                 height="979"
                 loading="lazy"
@@ -2186,13 +2186,13 @@
               />
             </div>
             <div>
-              <span class="shot-card__tag shot-card__tag--blurple">230+ apps</span>
-              <h3 class="shot-card__title">Built-in catalog &amp; 390+ icons</h3>
+              <span class="shot-card__tag shot-card__tag--blurple">300+ apps</span>
+              <h3 class="shot-card__title">Built-in catalog &amp; 420+ icons</h3>
               <p class="shot-card__desc">
                 Out-of-the-box detection for code editors, terminals, Docker, databases, browsers, Figma, Blender, Obsidian, and media tools.
               </p>
               <ul class="shot-card__list">
-                <li>390+ crisp 512×512 full-color icons generated from theSVG</li>
+                <li>420+ crisp 512×512 full-color icons generated from theSVG</li>
                 <li>Instant search across your enabled and available rules</li>
                 <li>Customize details and state text per application</li>
               </ul>
@@ -2519,7 +2519,7 @@
         <div class="faq__grid">
           <article class="faq-item">
             <h3 class="faq-item__q">How does Better Rich Presence detect my apps and programming languages?</h3>
-            <p class="faq-item__a">Better Rich Presence monitors the active window using native OS APIs (Win32 on Windows; X11, GNOME Wayland, Hyprland, and Sway on Linux) and matches it against 230+ pre-configured apps. For code editors like VS Code, it parses the open filename from the window title and displays the matching programming language icon on Discord automatically.</p>
+            <p class="faq-item__a">Better Rich Presence monitors the active window using native OS APIs (Win32 on Windows; X11, GNOME Wayland, Hyprland, and Sway on Linux) and matches it against 300+ pre-configured apps. For code editors like VS Code, it parses the open filename from the window title and displays the matching programming language icon on Discord automatically.</p>
           </article>
 
           <article class="faq-item">
@@ -2650,7 +2650,7 @@
         "@context": "https://schema.org",
         "@type": "VideoObject",
         "name": "Better Rich Presence for Discord | Official Trailer (v1.1.0, Free & Open Source)",
-        "description": "See Better Rich Presence automatically show VS Code with language icons, live Claude Code sessions, and 230+ desktop apps on Discord using under 20 MB of RAM.",
+        "description": "See Better Rich Presence automatically show VS Code with language icons, live Claude Code sessions, and 300+ desktop apps on Discord using under 20 MB of RAM.",
         "thumbnailUrl": ["https://better-discord-rich-presence.netlify.app/img/trailer.jpg"],
         "uploadDate": "2026-12-01",
         "embedUrl": embedUrl,

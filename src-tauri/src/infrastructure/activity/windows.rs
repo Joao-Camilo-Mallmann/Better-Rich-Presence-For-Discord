@@ -5,8 +5,10 @@ use std::sync::Arc;
 use crate::application::watcher::{Activity, ActivitySource};
 use crate::domain::app_name::is_own_process;
 use crate::domain::catalog::AppCatalog;
+use crate::domain::games::GameProcess;
 use crate::domain::priority::{select_priority_program, RunningProcess};
 use crate::domain::rule::AppRule;
+use crate::domain::settings::Settings;
 use crate::domain::window_presence::WindowSnapshot;
 use crate::infrastructure::detection_status::{self, DetectionStatus};
 use ::windows::Win32::Foundation::{BOOL, HWND, LPARAM};
@@ -48,6 +50,7 @@ fn own_window_focused() -> bool {
 /// The focused window of another app.
 struct ForegroundWindow {
     pid: u32,
+    started_at: u64,
     process_name: String,
     exe_path: Option<String>,
     title: String,
@@ -76,13 +79,12 @@ fn get_foreground_window_info(sys: &mut System) -> Option<ForegroundWindow> {
         sys.refresh_processes_specifics(
             sysinfo::ProcessesToUpdate::Some(&[pid_val]),
             true,
-            sysinfo::ProcessRefreshKind::everything()
-                .without_cpu()
-                .without_memory()
-                .without_disk_usage(),
+            // Not the launch arguments: they can hold personal data.
+            sysinfo::ProcessRefreshKind::nothing().with_exe(sysinfo::UpdateKind::OnlyIfNotSet),
         );
 
         let proc_ref = sys.process(sysinfo::Pid::from_u32(pid));
+        let started_at = proc_ref.map_or(0, |p| p.start_time());
         let exe_path = proc_ref
             .and_then(|p| p.exe())
             .map(|path| path.to_string_lossy().into_owned());
@@ -99,6 +101,7 @@ fn get_foreground_window_info(sys: &mut System) -> Option<ForegroundWindow> {
 
         Some(ForegroundWindow {
             pid,
+            started_at,
             process_name,
             exe_path,
             title: window_title,
@@ -131,6 +134,21 @@ unsafe extern "system" fn enum_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
         }
     }
     BOOL(1) // Continue
+}
+
+/// What a process was started with. Never logged: it can hold personal data.
+fn arguments(sys: &mut System, pid: u32) -> Vec<String> {
+    let pid = sysinfo::Pid::from_u32(pid);
+    sys.refresh_processes_specifics(
+        sysinfo::ProcessesToUpdate::Some(&[pid]),
+        true,
+        sysinfo::ProcessRefreshKind::nothing().with_cmd(sysinfo::UpdateKind::OnlyIfNotSet),
+    );
+    let Some(process) = sys.process(pid) else {
+        return Vec::new();
+    };
+    let words = process.cmd().iter().map(|word| word.to_string_lossy());
+    words.map(|word| word.into_owned()).collect()
 }
 
 /// Every process that may be shown, named like a rule names it.
@@ -194,20 +212,55 @@ impl WindowsActivity {
             hint: None,
         });
         Self {
-            system: System::new_all(),
+            system: System::new(),
             catalog,
         }
     }
 
+    /// The focused window, and whether it is a game. A game that is left to Discord
+    /// is not a window.
+    fn foreground(
+        &mut self,
+        settings: &Settings,
+    ) -> (Option<ForegroundWindow>, Option<GameProcess>) {
+        let window = get_foreground_window_info(&mut self.system);
+        let game = window
+            .as_ref()
+            .filter(|window| {
+                let arguments = || arguments(&mut self.system, window.pid);
+                let path = window.exe_path.as_deref();
+                self.catalog.is_game(&window.process_name, path, arguments)
+            })
+            .map(|window| GameProcess {
+                pid: window.pid,
+                started_at: window.started_at,
+            });
+        let is_left_out = settings.let_discord_show_games && game.is_some();
+        (window.filter(|_| !is_left_out), game)
+    }
+
     /// The running app highest in the list, wherever the focus is.
-    fn priority_window(&mut self, rules: &[AppRule]) -> Option<WindowSnapshot> {
-        let foreground = get_foreground_window_info(&mut self.system);
+    fn priority_window(
+        &mut self,
+        rules: &[AppRule],
+        settings: &Settings,
+        foreground: Option<ForegroundWindow>,
+    ) -> Option<WindowSnapshot> {
         self.system
             .refresh_processes(sysinfo::ProcessesToUpdate::All, true);
         let running = running_processes(&self.system);
 
         let focused_pid = foreground.as_ref().map(|window| window.pid);
-        let Some(selected) = select_priority_program(&running, focused_pid, rules, &self.catalog)
+        let system = &mut self.system;
+        let catalog = &self.catalog;
+        let is_game = |process: &RunningProcess| {
+            let arguments = || arguments(system, process.pid);
+            let path = process.exe_path.as_deref();
+            settings.let_discord_show_games
+                && catalog.is_game(&process.process_name, path, arguments)
+        };
+        let Some(selected) =
+            select_priority_program(&running, focused_pid, rules, catalog, is_game)
         else {
             // No running app has a rule: show the focused one.
             return foreground.map(WindowSnapshot::from);
@@ -241,17 +294,31 @@ impl WindowsActivity {
 }
 
 impl ActivitySource for WindowsActivity {
-    fn poll(&mut self, rules: &[AppRule], priority_mode: bool) -> Activity {
+    fn poll(&mut self, rules: &[AppRule], settings: &Settings) -> Activity {
         let idle_ms = u64::from(get_idle_time_ms());
-        let window = if priority_mode {
-            self.priority_window(rules)
+        let (foreground, game) = self.foreground(settings);
+        let window = if settings.priority_mode_enabled {
+            self.priority_window(rules, settings, foreground)
         } else {
-            get_foreground_window_info(&mut self.system).map(WindowSnapshot::from)
+            foreground.map(WindowSnapshot::from)
         };
         Activity {
             window,
+            game,
             idle_ms,
             own_window_focused: own_window_focused(),
         }
+    }
+
+    fn is_running(&mut self, game: GameProcess) -> bool {
+        let pid = sysinfo::Pid::from_u32(game.pid);
+        self.system.refresh_processes_specifics(
+            sysinfo::ProcessesToUpdate::Some(&[pid]),
+            true,
+            sysinfo::ProcessRefreshKind::nothing(),
+        );
+        self.system
+            .process(pid)
+            .is_some_and(|process| process.start_time() == game.started_at)
     }
 }
