@@ -20,5 +20,5 @@ pub enum EngineEvent {
     /// The shared Discord Application ID selection changed; rebuild the active presence.
     SharedApplicationIdChanged,
     /// Rules or settings that affect what is shown changed.
-    ClaudeCodeConfigChanged,
+    ConfigChanged,
 }

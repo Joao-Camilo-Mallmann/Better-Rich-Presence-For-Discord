@@ -1,1089 +1,538 @@
-//! # Presence Engine Module
+//! The presence engine: decides what Discord shows and when it is sent.
 //!
-//! The core brain of the application. Processes incoming events, applies priority rules,
-//! handles debounce and anti-flicker, and sends updates to the Discord RPC thread.
+//! Every event updates the state, [`decide`] picks the source, and one publish
+//! step applies Discord's rate limit. Two deadlines replace timers: a new window
+//! has to settle, and an update may have to wait.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use log::{debug, info};
+use tokio::sync::mpsc::Receiver;
+use tokio::time::{interval, sleep_until, Duration, Instant};
 
 use crate::application::discord::EngineCommand;
 use crate::application::events::EngineEvent;
 use crate::application::ports::{DiscordApp, EngineLookups, UiEvent};
 use crate::application::state::{AppState, ClaudeSessions};
-use crate::domain::application_id::{BUILT_IN_CLIENT_ID, DEFAULT_CLIENT_ID};
+use crate::domain::application_id::BUILT_IN_CLIENT_ID;
 use crate::domain::catalog::AppCatalog;
-use crate::domain::claude_code::{
-    claude_code_takes_precedence, ClaudeSession, ClaudeSessionSummary, ClaudeSessionTracker,
-};
-use crate::domain::ide::activity_builder::ActivityBuilder;
-use crate::domain::presence::{rule_has_default_text, PresenceData, PriorityInfo};
-use crate::domain::rule::AppRule;
-use crate::domain::settings::Settings;
+use crate::domain::claude_code::{ClaudeHookPayload, ClaudeSessionTracker};
+use crate::domain::decision::{decide, Source, WindowState};
+use crate::domain::presence::{PresenceData, PriorityInfo};
 use crate::domain::window_presence::*;
-use log::{debug, info};
-use std::collections::HashMap;
-use std::sync::Arc;
-use tokio::sync::mpsc;
-use tokio::task::JoinHandle;
-use tokio::time::{sleep, Duration, Instant};
+
+/// Discord accepts one update per 15 seconds.
+const MIN_UPDATE_INTERVAL: Duration = Duration::from_secs(15);
+const TICK: Duration = Duration::from_secs(1);
+const MAX_CACHED_APPS: usize = 64;
 
 pub struct PresenceEngine<L> {
     state: AppState,
+    catalog: Arc<AppCatalog>,
     lookups: L,
     /// The wall clock, in seconds since the Unix epoch.
     clock: fn() -> i64,
 
-    current_data: PresenceData,
+    window: Option<WindowSnapshot>,
+    sessions: ClaudeSessionTracker,
     is_idle: bool,
-    current_client_id: u64,
-    last_update_time: Option<Instant>,
+    source: Source,
+    note: PriorityInfo,
 
-    // For storing the last non-idle presence
-    pre_idle_data: Option<(u64, PresenceData)>,
+    /// The presence that is shown, and the application it is shown with. No
+    /// application means that nothing is shown.
+    shown: PresenceData,
+    shown_with: Option<u64>,
+    has_shown: bool,
 
-    // Cache for Discord application details (client_id -> (name, icon_hash))
-    client_cache: HashMap<u64, DiscordApp>,
+    /// When the current window has been current long enough.
+    settled_at: Option<Instant>,
+    /// The next update, and when Discord accepts it.
+    waiting: Option<(Instant, Option<u64>, PresenceData)>,
+    last_sent: Option<Instant>,
 
-    catalog: Arc<AppCatalog>,
+    /// The editor workspace that is timed, and since when.
+    editor_timer: Option<(String, i64)>,
+    /// Set after idle: the elapsed time starts again.
+    restart_timer: bool,
+    discord_apps: HashMap<u64, DiscordApp>,
+}
 
-    // Session tracking for IDEs
-    current_ide_workspace: Option<String>,
-    ide_workspace_start_time: Option<i64>,
-
-    // Live Claude Code session tracking & precedence
-    claude_tracker: ClaudeSessionTracker,
-    claude_override_active: bool,
-    last_window_snapshot: Option<WindowSnapshot>,
-    pending_presence: Option<(u64, PresenceData)>,
-    has_committed_presence: bool,
-    settle_generation: u64,
+/// Resolves at the deadline, or never without one.
+async fn reached(deadline: Option<Instant>) {
+    match deadline {
+        Some(deadline) => sleep_until(deadline).await,
+        None => std::future::pending().await,
+    }
 }
 
 impl<L: EngineLookups> PresenceEngine<L> {
     pub fn new(state: AppState, catalog: Arc<AppCatalog>, lookups: L, clock: fn() -> i64) -> Self {
         Self {
             state,
+            catalog,
             lookups,
             clock,
-            current_data: PresenceData::default_at(clock()),
+            window: None,
+            sessions: ClaudeSessionTracker::new(),
             is_idle: false,
-            current_client_id: DEFAULT_CLIENT_ID,
-            last_update_time: None,
-            pre_idle_data: None,
-            client_cache: HashMap::new(),
-            catalog,
-            current_ide_workspace: None,
-            ide_workspace_start_time: None,
-            claude_tracker: ClaudeSessionTracker::new(),
-            claude_override_active: false,
-            last_window_snapshot: None,
-            pending_presence: None,
-            has_committed_presence: false,
-            settle_generation: 0,
+            source: Source::Default,
+            note: PriorityInfo::default(),
+            shown: PresenceData::default_at(clock()),
+            shown_with: None,
+            has_shown: false,
+            settled_at: None,
+            waiting: None,
+            last_sent: None,
+            editor_timer: None,
+            restart_timer: false,
+            discord_apps: HashMap::new(),
         }
     }
 
-    pub async fn run(mut self, mut rx: mpsc::Receiver<EngineEvent>) {
+    pub async fn run(mut self, mut events: Receiver<EngineEvent>) {
         info!("Presence Engine started");
-
-        let mut settle_task: Option<JoinHandle<()>> = None;
-        let (settle_tx, mut settle_rx) = mpsc::channel::<(u64, u64, PresenceData)>(10);
-        let mut rate_limit_task: Option<JoinHandle<()>> = None;
-        let (flush_tx, mut flush_rx) = mpsc::channel::<()>(4);
-        let mut connection_check_interval = tokio::time::interval(Duration::from_secs(1));
-
-        // Initial sync of state to frontend
+        let mut tick = interval(TICK);
         self.sync_state();
-
         loop {
             tokio::select! {
-                _ = connection_check_interval.tick() => {
-                    let settings = self.state.settings();
-                    let waiting_timeout_secs =
-                        i64::from(settings.claude_code_timeout_minutes).saturating_mul(60);
-                    if self
-                        .claude_tracker
-                        .prune_expired((self.clock)(), waiting_timeout_secs)
-                    {
-                        self.sync_claude_status();
-                        if settings.claude_code_enabled && self.claude_override_active {
-                            if let Some(session) = self.claude_tracker.active_session().cloned() {
-                                let data = build_claude_code_presence(
-                                    &session,
-                                    self.claude_tracker.active_count(),
-                                    settings.claude_code_show_chat_title,
-                                );
-                                if !self.is_idle {
-                                    self.schedule_or_apply_presence(
-                                        DEFAULT_CLIENT_ID,
-                                        data,
-                                        &mut rate_limit_task,
-                                        &flush_tx,
-                                    )
-                                    .await;
-                                } else {
-                                    self.pre_idle_data = Some((DEFAULT_CLIENT_ID, data));
-                                }
-                            } else if !self.is_idle {
-                                // While idle the flag stays set so that resuming restores
-                                // the window instead of the ended session.
-                                self.claude_override_active = false;
-                                info!("Claude Code ended → restoring window presence");
-                                self.restore_window_presence(
-                                    &mut settle_task,
-                                    &mut rate_limit_task,
-                                    &flush_tx,
-                                )
-                                .await;
-                            }
-                        }
-                    }
-
-                    self.sync_state();
+                _ = tick.tick() => self.on_tick().await,
+                Some(event) = events.recv() => self.on_event(event).await,
+                () = reached(self.settled_at) => {
+                    self.settled_at = None;
+                    self.refresh().await;
                 }
-                Some(event) = rx.recv() => {
-                    match event {
-                        EngineEvent::WindowChanged(window) => {
-                            let snapshot = window.without_placeholder_title();
-                            self.last_window_snapshot = Some(snapshot.clone());
-
-                            let settings = self.state.settings();
-                            let rules = self.state.rules();
-                            let window_label =
-                                resolve_window_label(&snapshot, &rules, &self.catalog);
-
-                            if let Some(session) = self.shown_claude_session(&settings) {
-                                // Claude Code outranks this app in the Apps list.
-                                if !self.claude_override_active {
-                                    let project_or_session = session
-                                        .project_name
-                                        .as_deref()
-                                        .unwrap_or(session.session_id.as_str());
-                                    info!(
-                                        "Claude Code took precedence over {} (project: {})",
-                                        window_label, project_or_session
-                                    );
-                                    self.claude_override_active = true;
-                                    self.invalidate_settle_task(&mut settle_task);
-                                    let claude_data = build_claude_code_presence(
-                                        &session,
-                                        self.claude_tracker.active_count(),
-                                        settings.claude_code_show_chat_title,
-                                    );
-                                    if !self.is_idle {
-                                        self.schedule_or_apply_presence(
-                                            DEFAULT_CLIENT_ID,
-                                            claude_data,
-                                            &mut rate_limit_task,
-                                            &flush_tx,
-                                        )
-                                        .await;
-                                    } else {
-                                        self.pre_idle_data = Some((DEFAULT_CLIENT_ID, claude_data));
-                                    }
-                                } else {
-                                    debug!(
-                                        "Window {} ignored (Claude Code takes precedence)",
-                                        window_label
-                                    );
-                                }
-                                continue;
-                            }
-                            // No session, or this app is shown instead of it. A Claude Code
-                            // update still queued would delay this app by another rate-limit window.
-                            if self.claude_override_active && !self.is_idle {
-                                self.clear_pending(&mut rate_limit_task);
-                            }
-                            self.claude_override_active = false;
-
-                            match self.resolve_window_presence(&snapshot, &rules).await {
-                                None => {
-                                    info!("Clearing presence (no active app)");
-                                    self.invalidate_settle_task(&mut settle_task);
-                                    self.clear_pending(&mut rate_limit_task);
-                                    self.state.discord.send(EngineCommand::ClearActivity);
-                                    self.current_data = PresenceData::default_at((self.clock)());
-                                    self.current_client_id = DEFAULT_CLIENT_ID;
-                                    self.sync_state();
-                                }
-                                Some((client_id, new_data)) => {
-                                    if !self.is_idle {
-                                        self.invalidate_settle_task(&mut settle_task);
-
-                                        let delay = settings.settle_delay_seconds;
-                                        if delay > 0 {
-                                            debug!(
-                                                "Settling {} ({}s)",
-                                                presence_app_label(&new_data),
-                                                delay
-                                            );
-                                        }
-                                        let tx = settle_tx.clone();
-                                        let data_clone = new_data.clone();
-                                        let generation = self.settle_generation;
-
-                                        settle_task = Some(tokio::spawn(async move {
-                                            sleep(Duration::from_secs(delay)).await;
-                                            let _ = tx.send((generation, client_id, data_clone)).await;
-                                        }));
-                                    } else {
-                                        self.pre_idle_data = Some((client_id, new_data));
-                                    }
-                                }
-                            }
-                        }
-                        EngineEvent::ClaudeCodeEvent(payload) => {
-                            let settings = self.state.settings();
-                            if !settings.claude_code_enabled {
-                                continue;
-                            }
-
-                            let now = (self.clock)();
-                            if !self.claude_tracker.apply_event(&payload, now) {
-                                continue;
-                            }
-
-                            let sid_key = if payload.session_id.trim().is_empty() {
-                                "default".to_string()
-                            } else {
-                                payload.session_id.trim().to_string()
-                            };
-                            if let Some(session_meta_target) = self.claude_tracker.get_session(&sid_key) {
-                                let transcript_path = session_meta_target.transcript_path.clone();
-                                let cwd = session_meta_target.cwd.clone();
-                                if transcript_path.is_some() || cwd.is_some() {
-                                    if let Some(meta) =
-                                        self.lookups.claude_metadata(transcript_path, cwd).await
-                                    {
-                                        self.claude_tracker.apply_metadata(&sid_key, &meta);
-                                    }
-                                }
-                            }
-
-                            self.sync_claude_status();
-
-                            if let Some(session) = self.shown_claude_session(&settings) {
-                                self.invalidate_settle_task(&mut settle_task);
-                                self.state.notify(UiEvent::PriorityInfo(PriorityInfo::default()));
-                                if !self.claude_override_active {
-                                    info!("Claude Code took precedence ({})", session.details_text());
-                                }
-                                self.claude_override_active = true;
-                                let claude_data = build_claude_code_presence(
-                                    &session,
-                                    self.claude_tracker.active_count(),
-                                    settings.claude_code_show_chat_title,
-                                );
-                                if !self.is_idle {
-                                    self.schedule_or_apply_presence(
-                                        DEFAULT_CLIENT_ID,
-                                        claude_data,
-                                        &mut rate_limit_task,
-                                        &flush_tx,
-                                    )
-                                    .await;
-                                } else {
-                                    self.pre_idle_data = Some((DEFAULT_CLIENT_ID, claude_data));
-                                }
-                            } else if self.claude_override_active && !self.is_idle {
-                                self.claude_override_active = false;
-                                info!("Claude Code ended → restoring window presence");
-                                self.restore_window_presence(
-                                    &mut settle_task,
-                                    &mut rate_limit_task,
-                                    &flush_tx,
-                                )
-                                .await;
-                            }
-                        }
-                        EngineEvent::SelectClaudeCodeSession(session_id) => {
-                            debug!(
-                                "Claude Code session pin updated: {}",
-                                session_id.as_deref().unwrap_or("auto")
-                            );
-                            if !self.claude_tracker.select_session(session_id) {
-                                continue;
-                            }
-                            self.sync_claude_status();
-
-                            let settings = self.state.settings();
-                            if settings.claude_code_enabled {
-                                if let Some(session) = self.shown_claude_session(&settings) {
-                                    self.invalidate_settle_task(&mut settle_task);
-                                    self.state.notify(UiEvent::PriorityInfo(PriorityInfo::default()));
-                                    if !self.claude_override_active {
-                                        info!(
-                                            "Claude Code took precedence ({})",
-                                            session.details_text()
-                                        );
-                                    }
-                                    self.claude_override_active = true;
-                                    let claude_data = build_claude_code_presence(
-                                        &session,
-                                        self.claude_tracker.active_count(),
-                                        settings.claude_code_show_chat_title,
-                                    );
-                                    if !self.is_idle {
-                                        self.schedule_or_apply_presence(
-                                            DEFAULT_CLIENT_ID,
-                                            claude_data,
-                                            &mut rate_limit_task,
-                                            &flush_tx,
-                                        )
-                                        .await;
-                                    } else {
-                                        self.pre_idle_data = Some((DEFAULT_CLIENT_ID, claude_data));
-                                    }
-                                }
-                            }
-                        }
-                        EngineEvent::ClaudeCodeDisconnected => {
-                            self.claude_tracker.clear();
-                            self.sync_claude_status();
-                            if self.claude_override_active && !self.is_idle {
-                                self.claude_override_active = false;
-                                info!("Claude Code hidden → restoring window presence");
-                                self.restore_window_presence(
-                                    &mut settle_task,
-                                    &mut rate_limit_task,
-                                    &flush_tx,
-                                )
-                                .await;
-                            }
-                        }
-                        EngineEvent::SharedApplicationIdChanged => {
-                            self.invalidate_settle_task(&mut settle_task);
-                            self.clear_pending(&mut rate_limit_task);
-                            // A different Application ID uses a different RPC client; do not
-                            // let a stale rate-limit timer or reconnect resend the old client.
-                            self.last_update_time = None;
-
-                            let settings = self.state.settings();
-                            if self.is_idle {
-                                let restored = if settings.claude_code_enabled {
-                                    if let Some(session) =
-                                        self.shown_claude_session(&settings)
-                                    {
-                                        self.claude_override_active = true;
-                                        Some((
-                                            DEFAULT_CLIENT_ID,
-                                            build_claude_code_presence(
-                                                &session,
-                                                self.claude_tracker.active_count(),
-                                                settings.claude_code_show_chat_title,
-                                            ),
-                                        ))
-                                    } else {
-                                        self.claude_override_active = false;
-                                        self.resolve_last_window_presence().await
-                                    }
-                                } else {
-                                    self.claude_override_active = false;
-                                    self.resolve_last_window_presence().await
-                                };
-                                self.pre_idle_data = restored;
-
-                                let idle_data = idle_presence(&settings.idle_message, (self.clock)());
-                                self.schedule_or_apply_presence(
-                                    DEFAULT_CLIENT_ID,
-                                    idle_data,
-                                    &mut rate_limit_task,
-                                    &flush_tx,
-                                )
-                                .await;
-                            } else if settings.claude_code_enabled {
-                                if let Some(session) =
-                                    self.shown_claude_session(&settings)
-                                {
-                                    self.claude_override_active = true;
-                                    let claude_data = build_claude_code_presence(
-                                        &session,
-                                        self.claude_tracker.active_count(),
-                                        settings.claude_code_show_chat_title,
-                                    );
-                                    self.schedule_or_apply_presence(
-                                        DEFAULT_CLIENT_ID,
-                                        claude_data,
-                                        &mut rate_limit_task,
-                                        &flush_tx,
-                                    )
-                                    .await;
-                                } else {
-                                    self.claude_override_active = false;
-                                    self.restore_window_presence(
-                                        &mut settle_task,
-                                        &mut rate_limit_task,
-                                        &flush_tx,
-                                    )
-                                    .await;
-                                }
-                            } else {
-                                self.claude_override_active = false;
-                                self.restore_window_presence(
-                                    &mut settle_task,
-                                    &mut rate_limit_task,
-                                    &flush_tx,
-                                )
-                                .await;
-                            }
-                        }
-                        EngineEvent::ClaudeCodeConfigChanged => {
-                            let settings = self.state.settings();
-                            if !settings.claude_code_enabled && self.claude_tracker.clear() {
-                                self.sync_claude_status();
-                            }
-                            if settings.claude_code_enabled {
-                                if let Some(session) = self.shown_claude_session(&settings) {
-                                    self.invalidate_settle_task(&mut settle_task);
-                                    self.state.notify(UiEvent::PriorityInfo(PriorityInfo::default()));
-                                    if !self.claude_override_active {
-                                        info!(
-                                            "Claude Code took precedence ({})",
-                                            session.details_text()
-                                        );
-                                    }
-                                    self.claude_override_active = true;
-                                    let claude_data = build_claude_code_presence(
-                                        &session,
-                                        self.claude_tracker.active_count(),
-                                        settings.claude_code_show_chat_title,
-                                    );
-                                    if !self.is_idle {
-                                        self.schedule_or_apply_presence(
-                                            DEFAULT_CLIENT_ID,
-                                            claude_data,
-                                            &mut rate_limit_task,
-                                            &flush_tx,
-                                        )
-                                        .await;
-                                    } else {
-                                        self.pre_idle_data = Some((DEFAULT_CLIENT_ID, claude_data));
-                                    }
-                                    continue;
-                                }
-                            }
-                            if !self.is_idle {
-                                if self.claude_override_active {
-                                    info!("Claude Code hidden → restoring window presence");
-                                }
-                                self.claude_override_active = false;
-                                self.restore_window_presence(
-                                    &mut settle_task,
-                                    &mut rate_limit_task,
-                                    &flush_tx,
-                                )
-                                .await;
-                            }
-                        }
-                        EngineEvent::IdleChanged { idle, idle_minutes } => {
-                            let settings = self.state.settings();
-                            if !settings.idle_enabled {
-                                continue;
-                            }
-
-                            if idle && idle_minutes >= settings.idle_threshold_minutes {
-                                if !self.is_idle {
-                                    info!(
-                                        "Idle after {}m → \"{}\"",
-                                        idle_minutes, settings.idle_message
-                                    );
-                                    self.invalidate_settle_task(&mut settle_task);
-                                    self.pre_idle_data = Some((self.current_client_id, self.current_data.clone()));
-                                    self.is_idle = true;
-
-                                    let idle_data = idle_presence(&settings.idle_message, (self.clock)());
-                                    self.schedule_or_apply_presence(
-                                        DEFAULT_CLIENT_ID,
-                                        idle_data,
-                                        &mut rate_limit_task,
-                                        &flush_tx,
-                                    )
-                                    .await;
-                                }
-                            } else if !idle && self.is_idle {
-                                info!("Activity resumed → restoring presence");
-                                self.is_idle = false;
-                                if settings.claude_code_enabled {
-                                    if let Some(session) = self.shown_claude_session(&settings) {
-                                        self.pre_idle_data = None;
-                                        self.claude_override_active = true;
-                                        let claude_data = build_claude_code_presence(
-                                            &session,
-                                            self.claude_tracker.active_count(),
-                                            settings.claude_code_show_chat_title,
-                                        );
-                                        self.schedule_or_apply_presence(
-                                            DEFAULT_CLIENT_ID,
-                                            claude_data,
-                                            &mut rate_limit_task,
-                                            &flush_tx,
-                                        )
-                                        .await;
-                                        continue;
-                                    }
-                                }
-
-                                if should_restore_window_on_idle_exit(
-                                    self.claude_override_active,
-                                    self.pre_idle_data.is_some(),
-                                ) {
-                                    self.claude_override_active = false;
-                                    self.pre_idle_data = None;
-                                    self.restore_window_presence(
-                                        &mut settle_task,
-                                        &mut rate_limit_task,
-                                        &flush_tx,
-                                    )
-                                    .await;
-                                } else if let Some((client_id, pre_idle)) = self.pre_idle_data.take() {
-                                    // Update timestamp to now to reset timer
-                                    let mut restored = pre_idle;
-                                    restored.timestamp = (self.clock)();
-                                    self.schedule_or_apply_presence(
-                                        client_id,
-                                        restored,
-                                        &mut rate_limit_task,
-                                        &flush_tx,
-                                    )
-                                    .await;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Some((generation, client_id, settled_data)) = settle_rx.recv() => {
-                    // Aborting a task cannot remove a message it has already queued.
-                    // Ignore work from any selection that has since been invalidated.
-                    if !is_current_settle_generation(generation, self.settle_generation) {
-                        continue;
-                    }
-                    // This data has survived the anti-flicker delay. Ignore if idle or
-                    // if Claude Code took precedence while the settle timer ran.
-                    if self.is_idle {
-                        continue;
-                    }
-                    let settings = self.state.settings();
-                    if self.shown_claude_session(&settings).is_some() {
-                        continue;
-                    }
-                    self.schedule_or_apply_presence(
-                        client_id,
-                        settled_data,
-                        &mut rate_limit_task,
-                        &flush_tx,
-                    )
-                    .await;
-                }
-
-                Some(()) = flush_rx.recv() => {
-                    rate_limit_task = None;
-                    if let Some((client_id, pending_data)) = self.pending_presence.take() {
-                        let settings = self.state.settings();
-                        self.commit_presence(client_id, pending_data, settings.global_enabled).await;
+                () = reached(self.waiting.as_ref().map(|(at, ..)| *at)) => {
+                    if let Some((_, client_id, presence)) = self.waiting.take() {
+                        self.commit(client_id, presence);
                     }
                 }
             }
         }
     }
 
-    async fn resolve_window_presence(
-        &mut self,
-        snapshot: &WindowSnapshot,
-        rules: &[AppRule],
-    ) -> Option<(u64, PresenceData)> {
-        // Disambiguate browser forks (e.g. Helium running as `chrome.exe`)
-        // before matching rules or the catalog.
-        let process_name = resolve_window_effective_name(snapshot, rules, &self.catalog);
-
-        let priority_info = PriorityInfo {
-            active: snapshot.is_prioritized,
-            prioritized_app: if snapshot.is_prioritized {
-                Some(process_name.clone())
-            } else {
-                None
-            },
-            foreground_app: snapshot.foreground_app.clone(),
-        };
-        self.state.notify(UiEvent::PriorityInfo(priority_info));
-
-        if process_name.is_empty() {
-            return None;
-        }
-
-        let matched_rule = match window_rule(snapshot, rules, &self.catalog) {
-            Some(rule) if !rule.enabled => return None,
-            Some(rule) => Some(&rules[rule.index]),
-            None => None,
-        };
-
-        let app_info = self.catalog.find_app(&process_name).cloned();
-        // The app's own choice wins; without one the setting decides.
-        let share_window_titles = match matched_rule.and_then(|rule| rule.share_window_title) {
-            Some(choice) => choice,
-            None => self.state.settings().share_window_titles,
-        };
-        let titles = title_context(
-            &snapshot.process_name,
-            &process_name,
-            app_info.as_ref(),
-            &snapshot.window_title,
-            share_window_titles,
-        );
-        if matched_rule.is_none() && titles.suppresses_presence() {
-            return None;
-        }
-
-        let client_id = matched_rule
-            .and_then(|r| r.client_id.as_deref())
-            .and_then(|id| id.trim().parse::<u64>().ok())
-            .filter(|&id| id > 0)
-            .or_else(|| {
-                app_info
-                    .as_ref()
-                    .and_then(|app| app.client_id.as_deref())
-                    .and_then(|id| id.trim().parse::<u64>().ok())
-                    .filter(|&id| id > 0)
-            })
-            .unwrap_or(DEFAULT_CLIENT_ID);
-        let client_id = if client_id == DEFAULT_CLIENT_ID {
-            let settings = self.state.settings();
-            settings.shared_client_id()
-        } else {
-            client_id
-        };
-        let shared_client = BUILT_IN_CLIENT_ID != 0 && client_id == BUILT_IN_CLIENT_ID;
-        let default_app_name = app_info.as_ref().map(|app| app.name.clone());
-
-        let (discord_name, discord_icon) = self.resolve_discord_details(client_id).await;
-        let discord_name = if shared_client { None } else { discord_name };
-
-        // Editor/IDE windows get rich presence (file, workspace, language icon)
-        // unless their Apps rule carries custom text.
-        let use_rich_ide = matched_rule.is_none_or(|rule| {
-            rule_has_default_text(&rule.display_name, &rule.details, &rule.state)
-        });
-        let (ide_ctx, editor_ctx) =
-            extract_editor_context(app_info.as_ref(), &snapshot.window_title);
-
-        let new_data = if use_rich_ide {
-            if let Some(ide_ctx) = ide_ctx {
-                let workspace_key = format!(
-                    "{:?}:{}",
-                    ide_ctx.ide,
-                    ide_ctx.workspace_name.as_deref().unwrap_or("")
+    async fn on_event(&mut self, event: EngineEvent) {
+        match event {
+            EngineEvent::WindowChanged(window) => self.on_window(window).await,
+            EngineEvent::IdleChanged { idle, idle_minutes } => {
+                self.on_idle(idle, idle_minutes).await;
+            }
+            EngineEvent::ClaudeCodeEvent(payload) => self.on_hook(&payload).await,
+            EngineEvent::SelectClaudeCodeSession(session_id) => {
+                debug!(
+                    "Claude Code session pin updated: {}",
+                    session_id.as_deref().unwrap_or("auto")
                 );
-                let timestamp = self.track_ide_workspace_timestamp(workspace_key);
-                ActivityBuilder::build(&ide_ctx, timestamp)
-            } else if let (Some(app), Some(editor_ctx)) = (app_info.as_ref(), editor_ctx) {
-                let workspace_key = format!(
-                    "{}:{}",
-                    app.id,
-                    editor_ctx.workspace_name.as_deref().unwrap_or("")
-                );
-                let timestamp = self.track_ide_workspace_timestamp(workspace_key);
-                let custom_large_image = matched_rule.and_then(|rule| {
-                    let image = rule.large_image.trim();
-                    (!image.is_empty()
-                        && !image.eq_ignore_ascii_case("auto")
-                        && !image.eq_ignore_ascii_case("default"))
-                    .then_some(image)
-                });
-                build_editor_presence(
-                    app,
-                    discord_name,
-                    discord_icon,
-                    custom_large_image,
-                    &editor_ctx,
-                    timestamp,
-                )
-            } else {
-                self.current_ide_workspace = None;
-                self.ide_workspace_start_time = None;
-                match matched_rule {
-                    Some(rule) => build_presence_from_rule(
-                        &self.catalog,
-                        rule,
-                        &process_name,
-                        &snapshot.window_title,
-                        titles,
-                        discord_icon,
-                        shared_client,
-                    ),
-                    None => build_fallback_presence(
-                        &self.catalog,
-                        &process_name,
-                        &snapshot.window_title,
-                        titles,
-                        discord_name,
-                        discord_icon,
-                        default_app_name,
-                    ),
+                if self.sessions.select_session(session_id) {
+                    self.on_sessions_changed().await;
                 }
             }
-        } else {
-            self.current_ide_workspace = None;
-            self.ide_workspace_start_time = None;
-            match matched_rule {
-                Some(rule) => build_presence_from_rule(
-                    &self.catalog,
-                    rule,
-                    &process_name,
-                    &snapshot.window_title,
-                    titles,
-                    discord_icon,
-                    shared_client,
-                ),
-                None => build_fallback_presence(
-                    &self.catalog,
-                    &process_name,
-                    &snapshot.window_title,
-                    titles,
-                    discord_name,
-                    discord_icon,
-                    default_app_name,
-                ),
+            EngineEvent::ClaudeCodeDisconnected => {
+                self.sessions.clear();
+                self.on_sessions_changed().await;
             }
-        };
-
-        Some((client_id, new_data))
-    }
-
-    fn track_ide_workspace_timestamp(&mut self, workspace_key: String) -> i64 {
-        if self.current_ide_workspace.as_ref() != Some(&workspace_key) {
-            self.current_ide_workspace = Some(workspace_key);
-            self.ide_workspace_start_time = Some((self.clock)());
+            EngineEvent::SharedApplicationIdChanged => {
+                // Another application is another Discord client, with its own limit.
+                self.waiting = None;
+                self.last_sent = None;
+                if self.state.settings().shared_client_id().is_none() {
+                    self.state.discord.send(EngineCommand::StopClient);
+                }
+                self.settled_at = None;
+                self.refresh().await;
+            }
+            EngineEvent::ConfigChanged => self.on_config_changed().await,
         }
-        self.ide_workspace_start_time.unwrap_or_else(self.clock)
     }
 
-    /// The Claude Code session to show instead of the window presence: the active
-    /// session, when the integration is on and Claude Code takes precedence over
-    /// the app window detection selected (see [`claude_code_takes_precedence`]).
-    fn shown_claude_session(&self, settings: &Settings) -> Option<ClaudeSession> {
-        if !settings.claude_code_enabled {
-            return None;
+    async fn on_tick(&mut self) {
+        let timeout = i64::from(self.state.settings().claude_code_timeout_minutes) * 60;
+        if self.sessions.prune_expired((self.clock)(), timeout) {
+            self.on_sessions_changed().await;
         }
-        let session = self.claude_tracker.active_session()?;
-        let rules = self.state.rules();
-        let snapshot = self.last_window_snapshot.as_ref();
-        let window_app =
-            snapshot.map(|snapshot| resolve_window_effective_name(snapshot, &rules, &self.catalog));
-        let window_rule = snapshot
-            .and_then(|snapshot| window_rule(snapshot, &rules, &self.catalog))
-            .filter(|rule| rule.enabled);
-        claude_code_takes_precedence(
-            &rules,
-            window_app.as_deref(),
-            window_rule.map(|rule| rule.index),
-            settings.priority_mode_enabled,
-        )
-        .then(|| session.clone())
+        self.sync_state();
     }
 
-    async fn resolve_last_window_presence(&mut self) -> Option<(u64, PresenceData)> {
-        let snapshot = self.last_window_snapshot.clone()?;
-        let rules = self.state.rules();
-        self.resolve_window_presence(&snapshot, &rules).await
-    }
-
-    async fn restore_window_presence(
-        &mut self,
-        settle_task: &mut Option<JoinHandle<()>>,
-        rate_limit_task: &mut Option<JoinHandle<()>>,
-        flush_tx: &mpsc::Sender<()>,
-    ) {
-        self.invalidate_settle_task(settle_task);
-        let Some(snapshot) = self.last_window_snapshot.clone() else {
-            self.schedule_or_apply_presence(
-                DEFAULT_CLIENT_ID,
-                PresenceData::default_at((self.clock)()),
-                rate_limit_task,
-                flush_tx,
-            )
-            .await;
+    async fn on_window(&mut self, window: WindowSnapshot) {
+        self.window = Some(window.without_placeholder_title());
+        if self.claude_code_outranks() {
+            if self.source != Source::ClaudeCode {
+                self.follow_sessions().await;
+            }
             return;
-        };
-
-        let rules = self.state.rules();
-        match self.resolve_window_presence(&snapshot, &rules).await {
-            Some((client_id, data)) => {
-                self.schedule_or_apply_presence(client_id, data, rate_limit_task, flush_tx)
-                    .await;
-            }
-            None => {
-                self.clear_pending(rate_limit_task);
-                self.state.discord.send(EngineCommand::ClearActivity);
-                self.current_data = PresenceData::default_at((self.clock)());
-                self.current_client_id = DEFAULT_CLIENT_ID;
-                self.sync_state();
+        }
+        self.time_editor();
+        // An update of a session that is no longer shown must not hold up the window.
+        if self.source == Source::ClaudeCode {
+            self.waiting = None;
+        }
+        match self.choose() {
+            Source::Idle => {}
+            Source::Nothing => self.clear(),
+            _ => {
+                let delay = self.state.settings().settle_delay_seconds;
+                debug!("Settling {} ({delay}s)", self.window_label());
+                self.settled_at = Some(Instant::now() + Duration::from_secs(delay));
             }
         }
     }
 
-    fn sync_claude_status(&self) {
-        let show_chat_title = self.state.settings().claude_code_show_chat_title;
-        let active_count = self.claude_tracker.active_count();
-        let active_session = self.claude_tracker.active_session();
-        let active_project = active_session.and_then(|s| s.project_name.clone());
-        let active_activity = active_session.map(|s| s.state_text_rich(show_chat_title));
-        let selected_session_id = active_session.map(|s| s.session_id.clone());
-        let pinned_session_id = self
-            .claude_tracker
-            .pinned_session_id()
-            .map(ToString::to_string);
-        let sessions: Vec<ClaudeSessionSummary> = self
-            .claude_tracker
-            .sessions_ordered()
-            .into_iter()
-            .map(|s| ClaudeSessionSummary {
-                session_id: s.session_id.clone(),
-                project_name: s.project_name.clone(),
-                chat_title: s.chat_title.clone(),
-                activity: s.action_text(),
-                is_waiting: s.activity.is_waiting(),
-                model: s.model.clone(),
-                git_branch: s.git_branch.clone(),
-                started_at: s.started_at,
-                last_event_at: s.last_event_at,
-            })
-            .collect();
+    async fn on_idle(&mut self, idle: bool, idle_minutes: u32) {
+        let settings = self.state.settings();
+        if !idle {
+            self.resume().await;
+        } else if settings.idle_enabled
+            && idle_minutes >= settings.idle_threshold_minutes
+            && !self.is_idle
+        {
+            info!("Idle after {idle_minutes}m → \"{}\"", settings.idle_message);
+            self.is_idle = true;
+            self.settled_at = None;
+            self.refresh().await;
+        }
+    }
 
-        let changed = self.state.set_claude_sessions(ClaudeSessions {
-            active_sessions: active_count,
-            active_project,
-            active_activity,
-            sessions,
-            selected_session_id,
-            pinned_session_id,
-        });
-        if changed {
+    /// Shows what is current now, not what was shown before, with a new timer.
+    async fn resume(&mut self) {
+        if self.is_idle {
+            info!("Activity resumed → restoring presence");
+            self.is_idle = false;
+            self.editor_timer = None;
+            self.restart_timer = true;
+            self.refresh().await;
+            self.restart_timer = false;
+        }
+    }
+
+    async fn on_hook(&mut self, payload: &ClaudeHookPayload) {
+        if !self.state.settings().claude_code_enabled
+            || !self.sessions.apply_event(payload, (self.clock)())
+        {
+            return;
+        }
+        let id = payload.normalized_session_id();
+        let files = self
+            .sessions
+            .get_session(&id)
+            .map(|session| (session.transcript_path.clone(), session.cwd.clone()))
+            .filter(|(transcript, cwd)| transcript.is_some() || cwd.is_some());
+        if let Some((transcript, cwd)) = files {
+            if let Some(metadata) = self.lookups.claude_metadata(transcript, cwd).await {
+                self.sessions.apply_metadata(&id, &metadata);
+            }
+        }
+        self.on_sessions_changed().await;
+    }
+
+    async fn on_sessions_changed(&mut self) {
+        let show_title = self.state.settings().claude_code_show_chat_title;
+        let sessions = ClaudeSessions::from_tracker(&self.sessions, show_title);
+        if self.state.set_claude_sessions(sessions) {
             self.state.notify_claude_code();
         }
+        self.follow_sessions().await;
     }
 
-    fn invalidate_settle_task(&mut self, settle_task: &mut Option<JoinHandle<()>>) {
-        self.settle_generation = next_settle_generation(self.settle_generation);
-        if let Some(task) = settle_task.take() {
-            task.abort();
+    /// Shows a session that outranks the window, or the window once it does not.
+    /// A window that is still settling is left alone.
+    async fn follow_sessions(&mut self) {
+        let was_shown = self.source == Source::ClaudeCode;
+        let source = self.choose();
+        if source == Source::Idle || !(was_shown || source == Source::ClaudeCode) {
+            return;
+        }
+        match (was_shown, source == Source::ClaudeCode) {
+            (false, _) => info!("Claude Code took precedence over {}", self.window_label()),
+            (true, false) => info!("Claude Code ended → restoring window presence"),
+            _ => {}
+        }
+        self.settled_at = None;
+        self.refresh().await;
+    }
+
+    async fn on_config_changed(&mut self) {
+        let settings = self.state.settings();
+        if !settings.claude_code_enabled && self.sessions.clear() {
+            self.on_sessions_changed().await;
+        }
+        // Sharing may have been turned on.
+        if let Some(client_id) = self.shown_with.filter(|_| !self.state.is_sent()) {
+            self.state.send_presence(client_id, &self.shown);
+        }
+        if !self.is_idle {
+            self.settled_at = None;
+            self.refresh().await;
+        } else if !settings.idle_enabled {
+            self.resume().await;
         }
     }
 
-    fn clear_pending(&mut self, rate_limit_task: &mut Option<JoinHandle<()>>) {
-        self.pending_presence = None;
-        if let Some(task) = rate_limit_task.take() {
-            task.abort();
+    // Deciding
+
+    fn claude_code_outranks(&self) -> bool {
+        let settings = self.state.settings();
+        settings.claude_code_enabled
+            && self.sessions.active_session().is_some()
+            && session_outranks_window(
+                self.window.as_ref(),
+                &self.state.rules(),
+                &self.catalog,
+                settings.priority_mode_enabled,
+            )
+    }
+
+    /// Picks the source and tells the Now view when an app is shown instead of
+    /// the focused one.
+    fn choose(&mut self) -> Source {
+        let rules = self.state.rules();
+        let share_titles = self.state.settings().share_window_titles;
+        let window = match &self.window {
+            None => WindowState::Unknown,
+            Some(window) => match window_view(window, &rules, &self.catalog, share_titles) {
+                Some(_) => WindowState::Shown,
+                None => WindowState::Hidden,
+            },
+        };
+        self.source = decide(self.is_idle, self.claude_code_outranks(), window);
+
+        let note = match (self.source, &self.window) {
+            (Source::Window | Source::Nothing, Some(window)) => PriorityInfo {
+                active: window.is_prioritized,
+                prioritized_app: window
+                    .is_prioritized
+                    .then(|| resolve_window_effective_name(window, &rules, &self.catalog)),
+                foreground_app: window.foreground_app.clone(),
+            },
+            (Source::ClaudeCode, _) => PriorityInfo::default(),
+            _ => return self.source,
+        };
+        if note != self.note {
+            self.note = note.clone();
+            self.state.notify(UiEvent::PriorityInfo(note));
+        }
+        self.source
+    }
+
+    fn window_label(&self) -> String {
+        self.window
+            .as_ref()
+            .map_or("Unknown".to_string(), |window| {
+                resolve_window_label(window, &self.state.rules(), &self.catalog)
+            })
+    }
+
+    /// Keeps the timer of an editor workspace, or ends it for any other window.
+    fn time_editor(&mut self) {
+        let rules = self.state.rules();
+        let Some(view) = self
+            .window
+            .as_ref()
+            .and_then(|window| window_view(window, &rules, &self.catalog, false))
+        else {
+            return;
+        };
+        let workspace = view.editor_workspace();
+        if self.editor_timer.as_ref().map(|(timed, _)| timed) != workspace.as_ref() {
+            self.editor_timer = workspace.map(|workspace| (workspace, (self.clock)()));
         }
     }
 
-    fn sync_state(&mut self) {
-        let is_connected = self.state.discord.is_connected();
-        if self.state.set_connected(is_connected) {
-            let sharing = self.state.settings().global_enabled;
-            if is_connected && should_resend_on_reconnect(sharing, self.current_client_id) {
-                info!(
-                    "Discord reconnected → resending {}",
-                    presence_app_label(&self.current_data)
+    // Publishing
+
+    /// Shows the current source now, within the rate limit.
+    async fn refresh(&mut self) {
+        let settings = self.state.settings();
+        let shared = settings.shared_client_id();
+        let now = (self.clock)();
+        let (client_id, presence) = match self.choose() {
+            Source::Nothing => return self.clear(),
+            Source::Idle => (shared, idle_presence(&settings.idle_message, now)),
+            Source::Default => (shared, PresenceData::default_at(now)),
+            Source::ClaudeCode => {
+                let Some(session) = self.sessions.active_session() else {
+                    return;
+                };
+                let count = self.sessions.active_count();
+                let show_title = settings.claude_code_show_chat_title;
+                (
+                    shared,
+                    build_claude_code_presence(session, count, show_title),
+                )
+            }
+            Source::Window => match self.window_presence().await {
+                Some(shown) => shown,
+                None => return self.clear(),
+            },
+        };
+        self.publish(client_id, presence);
+    }
+
+    async fn window_presence(&mut self) -> Option<(Option<u64>, PresenceData)> {
+        self.time_editor();
+        let settings = self.state.settings();
+        let rules = self.state.rules();
+        let catalog = Arc::clone(&self.catalog);
+        let window = self.window.clone()?;
+        let view = window_view(&window, &rules, &catalog, settings.share_window_titles)?;
+        let client_id = view.own_client_id().or(settings.shared_client_id());
+        let (name, icon) = match client_id {
+            Some(client_id) => self.discord_app(client_id).await,
+            None => (None, None),
+        };
+        let started_at = self.editor_timer.as_ref().map_or(0, |(_, since)| *since);
+        let is_built_in = is_built_in(client_id);
+        Some((
+            client_id,
+            view.presence(&catalog, name, icon, is_built_in, started_at),
+        ))
+    }
+
+    /// Name and icon URL of an application registered with Discord.
+    async fn discord_app(&mut self, client_id: u64) -> (Option<String>, Option<String>) {
+        if !self.discord_apps.contains_key(&client_id) {
+            if self.discord_apps.len() >= MAX_CACHED_APPS {
+                self.discord_apps.clear();
+            }
+            let app = self.lookups.discord_app(client_id).await;
+            self.discord_apps.insert(client_id, app.unwrap_or_default());
+        }
+        let (name, icon) = &self.discord_apps[&client_id];
+        (
+            (!name.is_empty()).then(|| name.clone()),
+            (!icon.is_empty()).then(|| {
+                format!("https://cdn.discordapp.com/app-icons/{client_id}/{icon}.png?size=128")
+            }),
+        )
+    }
+
+    /// Shows a presence now, or keeps it until Discord accepts the next update.
+    fn publish(&mut self, client_id: Option<u64>, mut presence: PresenceData) {
+        let app_name = client_id
+            .and_then(|id| self.discord_apps.get(&id))
+            .map(|(name, _)| name.as_str());
+        prepare_for_discord(
+            &self.catalog,
+            is_built_in(client_id),
+            app_name,
+            &mut presence,
+        );
+        if self.restart_timer && presence.timestamp == 0 {
+            presence.timestamp = (self.clock)();
+        }
+        if self.waiting.is_none() && self.is_shown(client_id, &presence) {
+            return;
+        }
+
+        let settings = self.state.settings();
+        // Without sharing nothing is sent, so there is no limit to respect.
+        if let Some(last_sent) = self.last_sent.filter(|_| settings.global_enabled) {
+            let pause = Duration::from_secs(settings.debounce_seconds).max(MIN_UPDATE_INTERVAL);
+            let free_at = last_sent + pause;
+            if Instant::now() < free_at {
+                debug!(
+                    "Rate-limited: queuing {} in {:.1}s ({})",
+                    presence_app_label(&presence),
+                    (free_at - Instant::now()).as_secs_f64(),
+                    format_presence_summary(&presence)
                 );
-                self.state.discord.send(EngineCommand::SetActivity {
-                    client_id: self.current_client_id,
-                    data: self.current_data.clone(),
-                });
+                self.waiting = Some((free_at, client_id, presence));
+                return;
+            }
+        }
+        self.waiting = None;
+        self.commit(client_id, presence);
+    }
+
+    fn is_shown(&self, client_id: Option<u64>, presence: &PresenceData) -> bool {
+        client_id == self.shown_with && same_visible_content(presence, &self.shown)
+    }
+
+    fn commit(&mut self, client_id: Option<u64>, mut presence: PresenceData) {
+        if self.is_shown(client_id, &presence) {
+            return;
+        }
+        presence.timestamp = resolve_timestamp(
+            self.shown_with,
+            self.shown.timestamp,
+            client_id,
+            presence.timestamp,
+            (self.clock)(),
+        );
+
+        let previous = std::mem::replace(&mut self.shown, presence);
+        match client_id {
+            Some(client_id) => {
+                if self.state.send_presence(client_id, &self.shown) {
+                    self.last_sent = Some(Instant::now());
+                }
+            }
+            None if self.shown_with.is_some() => {
+                self.state.discord.send(EngineCommand::StopClient);
+            }
+            None => {}
+        }
+        self.shown_with = client_id;
+        self.log_change(&previous);
+        self.sync_state();
+    }
+
+    /// Clears the activity at once, whatever is settling or waiting.
+    fn clear(&mut self) {
+        info!("Clearing presence (no active app)");
+        self.settled_at = None;
+        self.waiting = None;
+        self.state.discord.send(EngineCommand::ClearActivity);
+        self.shown = PresenceData::default_at((self.clock)());
+        self.shown_with = None;
+        self.sync_state();
+    }
+
+    fn log_change(&mut self, previous: &PresenceData) {
+        let label = presence_app_label(&self.shown);
+        let summary = format_presence_summary(&self.shown);
+        let paused = if self.state.settings().global_enabled {
+            ""
+        } else {
+            " (sharing paused)"
+        };
+        let previous = presence_app_label(previous);
+        if !self.has_shown {
+            info!("Active: {label} | {summary}{paused}");
+        } else if previous != label {
+            info!("Switch: {previous} → {label} | {summary}{paused}");
+        } else {
+            info!("Update: {label} | {summary}{paused}");
+        }
+        self.has_shown = true;
+    }
+
+    /// Brings the shared state, the window and the tray up to date.
+    fn sync_state(&mut self) {
+        let connected = self.state.discord.is_connected();
+        if self.state.set_connected(connected) {
+            if let Some(client_id) = self.shown_with.filter(|_| connected) {
+                if self.state.send_presence(client_id, &self.shown) {
+                    info!(
+                        "Discord reconnected → resending {}",
+                        presence_app_label(&self.shown)
+                    );
+                }
             }
             let connection = self.state.connection();
             let state = connection.state;
             self.state.notify(UiEvent::ConnectionChanged(connection));
             self.state.notify(UiEvent::StateChanged(state));
         }
-
-        self.state
-            .set_presence(self.current_client_id, &self.current_data);
+        self.state.set_presence(&self.shown);
         self.state.refresh_tray();
     }
-
-    async fn resolve_discord_details(
-        &mut self,
-        client_id: u64,
-    ) -> (Option<String>, Option<String>) {
-        if client_id == DEFAULT_CLIENT_ID {
-            return (None, None);
-        }
-
-        if !self.client_cache.contains_key(&client_id) {
-            if self.client_cache.len() >= 64 {
-                self.client_cache.clear();
-            }
-            if let Some((name, icon_hash)) = self.lookups.discord_app(client_id).await {
-                self.client_cache.insert(client_id, (name, icon_hash));
-            } else {
-                self.client_cache
-                    .insert(client_id, (String::new(), String::new()));
-            }
-        }
-
-        let cached_details = self.client_cache.get(&client_id);
-        let mut discord_icon = None;
-        let mut discord_name = None;
-
-        if let Some((name, icon_hash)) = cached_details {
-            if !name.is_empty() {
-                discord_name = Some(name.clone());
-            }
-            if !icon_hash.is_empty() {
-                discord_icon = Some(format!(
-                    "https://cdn.discordapp.com/app-icons/{}/{}.png?size=128",
-                    client_id, icon_hash
-                ));
-            }
-        }
-
-        (discord_name, discord_icon)
-    }
-
-    /// Makes a presence match what Discord will show: the large image becomes a
-    /// URL Discord can render and `activity_name` the title Discord prints.
-    fn prepare_for_discord(&self, client_id: u64, data: &mut PresenceData) {
-        let effective_client_id = if client_id == DEFAULT_CLIENT_ID {
-            let settings = self.state.settings();
-            settings.shared_client_id()
-        } else {
-            client_id
-        };
-        let discord_name = self
-            .client_cache
-            .get(&effective_client_id)
-            .map(|(name, _)| name.as_str());
-        prepare_for_discord(
-            &self.catalog,
-            effective_client_id,
-            BUILT_IN_CLIENT_ID,
-            discord_name,
-            data,
-        );
-    }
-
-    /// Applies `new_data` immediately when outside Discord's 15-second rate-limit
-    /// window, or coalesces it into a single pending slot flushed once the window
-    /// opens so rapid events never block the engine loop.
-    async fn schedule_or_apply_presence(
-        &mut self,
-        client_id: u64,
-        mut new_data: PresenceData,
-        rate_limit_task: &mut Option<JoinHandle<()>>,
-        flush_tx: &mpsc::Sender<()>,
-    ) {
-        self.prepare_for_discord(client_id, &mut new_data);
-
-        if self.pending_presence.is_none()
-            && client_id == self.current_client_id
-            && same_visible_content(&new_data, &self.current_data)
-        {
-            return;
-        }
-
-        let settings = self.state.settings();
-        // While sharing is off the presence is still tracked and shown in the
-        // preview; `AppState::update_settings` sends it when sharing turns on.
-        let sharing = settings.global_enabled;
-
-        if let (true, Some(last_time)) = (sharing, self.last_update_time) {
-            let elapsed = last_time.elapsed();
-            let debounce = Duration::from_secs(settings.debounce_seconds.max(15)); // Discord requires ~15s
-            if elapsed < debounce {
-                let wait_time = debounce - elapsed;
-                debug!(
-                    "Rate-limited: queuing {} in {:.1}s ({})",
-                    presence_app_label(&new_data),
-                    wait_time.as_secs_f64(),
-                    format_presence_summary(&new_data)
-                );
-                self.pending_presence = Some((client_id, new_data));
-                if rate_limit_task.is_none() {
-                    let tx = flush_tx.clone();
-                    *rate_limit_task = Some(tokio::spawn(async move {
-                        sleep(wait_time).await;
-                        let _ = tx.send(()).await;
-                    }));
-                }
-                return;
-            }
-        }
-
-        self.clear_pending(rate_limit_task);
-        self.commit_presence(client_id, new_data, sharing).await;
-    }
-
-    async fn commit_presence(&mut self, client_id: u64, mut new_data: PresenceData, sharing: bool) {
-        let client_id = if client_id == DEFAULT_CLIENT_ID {
-            let settings = self.state.settings();
-            settings.shared_client_id()
-        } else {
-            client_id
-        };
-        if client_id == self.current_client_id
-            && same_visible_content(&new_data, &self.current_data)
-        {
-            return;
-        }
-
-        new_data.timestamp = resolve_timestamp(
-            self.current_client_id,
-            self.current_data.timestamp,
-            client_id,
-            new_data.timestamp,
-            (self.clock)(),
-        );
-
-        let prev_label = presence_app_label(&self.current_data).to_string();
-        let next_label = presence_app_label(&new_data).to_string();
-        let summary = format_presence_summary(&new_data);
-        let suffix = if sharing { "" } else { " (sharing paused)" };
-
-        if !self.has_committed_presence {
-            info!("Active: {} | {}{}", next_label, summary, suffix);
-        } else if prev_label != next_label {
-            info!(
-                "Switch: {} → {} | {}{}",
-                prev_label, next_label, summary, suffix
-            );
-        } else {
-            info!("Update: {} | {}{}", next_label, summary, suffix);
-        }
-        self.has_committed_presence = true;
-
-        self.current_data = new_data;
-        self.current_client_id = client_id;
-
-        if sharing {
-            self.last_update_time = Some(Instant::now());
-            self.state.discord.send(EngineCommand::SetActivity {
-                client_id: self.current_client_id,
-                data: self.current_data.clone(),
-            });
-        }
-
-        // Sync to shared state and emit events
-        self.sync_state();
-    }
 }
 
-fn next_settle_generation(current: u64) -> u64 {
-    current.wrapping_add(1)
-}
-
-fn is_current_settle_generation(message_generation: u64, current_generation: u64) -> bool {
-    message_generation == current_generation
-}
-
-/// Whether the current presence is sent again when Discord comes back. A cleared
-/// presence has no Application ID, and the Discord thread stops its client when it
-/// receives that sentinel, so there is nothing to resend.
-fn should_resend_on_reconnect(sharing: bool, client_id: u64) -> bool {
-    sharing && client_id != DEFAULT_CLIENT_ID
-}
-
-fn should_restore_window_on_idle_exit(
-    claude_override_active: bool,
-    has_saved_presence: bool,
-) -> bool {
-    claude_override_active || !has_saved_presence
+/// Whether a presence goes to the application this build ships with, which has
+/// no images of its own.
+fn is_built_in(client_id: Option<u64>) -> bool {
+    client_id.is_some() && client_id == BUILT_IN_CLIENT_ID
 }
 
 #[cfg(test)]

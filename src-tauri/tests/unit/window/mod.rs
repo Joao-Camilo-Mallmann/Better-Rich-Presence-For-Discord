@@ -8,4 +8,5 @@ mod presence_layout;
 mod rule_presence;
 mod support;
 mod title_privacy;
+mod vscode_titles;
 mod window_snapshot;

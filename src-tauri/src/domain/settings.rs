@@ -106,9 +106,8 @@ impl Default for Settings {
 }
 
 impl Settings {
-    /// The Application ID for apps without their own: the user's, or the one
-    /// this build has. `0` when there is none.
-    pub fn shared_client_id(&self) -> u64 {
+    /// The Application ID for apps without their own.
+    pub fn shared_client_id(&self) -> Option<u64> {
         effective_discord_application_id(
             self.use_custom_discord_application_id,
             &self.discord_application_id,

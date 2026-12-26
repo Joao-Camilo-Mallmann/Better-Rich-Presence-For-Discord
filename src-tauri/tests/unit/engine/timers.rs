@@ -51,9 +51,8 @@ async fn a_session_shows_its_own_start() {
     assert_eq!(h.timer(), 100);
 }
 
-/// Correction G: the editor timer after idle.
 #[tokio::test(start_paused = true)]
-async fn an_editor_after_idle() {
+async fn an_editor_starts_a_new_timer_after_idle() {
     let h = Harness::start().await;
     h.window("code.exe", MAIN).await;
     h.wait(100).await;
@@ -63,6 +62,5 @@ async fn an_editor_after_idle() {
     assert_eq!(h.timer(), 1100);
     h.window("code.exe", LIB).await;
     h.wait(100).await;
-    // Today: jumps back to 0.
-    assert_eq!(h.timer(), 0);
+    assert_eq!(h.timer(), 1100);
 }

@@ -6,11 +6,10 @@ use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use crate::application::discord::{DiscordEvent, DiscordHandle, EngineCommand};
 use crate::application::error::AppError;
 use crate::application::ports::{ConfigStore, UiEvent, UiNotifier};
-use crate::domain::application_id::{
-    parse_discord_application_id, BUILT_IN_CLIENT_ID, DEFAULT_CLIENT_ID,
-};
+use crate::domain::application_id::parse_discord_application_id;
 use crate::domain::claude_code::{
     hook_endpoint_url, ClaudeCodeStatus, ClaudeHookInstallState, ClaudeSessionSummary,
+    ClaudeSessionTracker,
 };
 use crate::domain::connection::{ConnectionInfo, DiscordUser, PresenceState};
 use crate::domain::presence::PresenceData;
@@ -22,7 +21,8 @@ struct Inner {
     rules: Vec<AppRule>,
     settings: Settings,
     presence: Option<PresenceData>,
-    client_id: u64,
+    /// Whether Discord was given the current presence. Not while sharing is off.
+    sent: bool,
     connection: ConnectionInfo,
     discord_user: Option<DiscordUser>,
     claude_code: ClaudeCodeStatus,
@@ -37,6 +37,24 @@ pub struct ClaudeSessions {
     pub sessions: Vec<ClaudeSessionSummary>,
     pub selected_session_id: Option<String>,
     pub pinned_session_id: Option<String>,
+}
+
+impl ClaudeSessions {
+    pub fn from_tracker(tracker: &ClaudeSessionTracker, show_chat_title: bool) -> Self {
+        let active = tracker.active_session();
+        Self {
+            active_sessions: tracker.active_count(),
+            active_project: active.and_then(|s| s.project_name.clone()),
+            active_activity: active.map(|s| s.state_text_rich(show_chat_title)),
+            sessions: tracker
+                .sessions_ordered()
+                .into_iter()
+                .map(ClaudeSessionSummary::from)
+                .collect(),
+            selected_session_id: active.map(|s| s.session_id.clone()),
+            pinned_session_id: tracker.pinned_session_id().map(str::to_string),
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -61,9 +79,9 @@ impl AppState {
         };
         let inner = Inner {
             rules,
-            client_id: settings.shared_client_id(),
             settings,
             presence: None,
+            sent: false,
             connection: ConnectionInfo::default(),
             discord_user: None,
             claude_code,
@@ -112,29 +130,21 @@ impl AppState {
     }
 
     pub fn update_settings(&self, settings: Settings) -> Result<(), AppError> {
-        let client_id = if settings.use_custom_discord_application_id {
-            parse_discord_application_id(&settings.discord_application_id)
-                .ok_or_else(|| AppError::System("Invalid Discord Application ID".into()))?
-        } else {
-            BUILT_IN_CLIENT_ID
-        };
+        if settings.use_custom_discord_application_id
+            && parse_discord_application_id(&settings.discord_application_id).is_none()
+        {
+            return Err(AppError::System("Invalid Discord Application ID".into()));
+        }
 
         {
             let mut inner = self.write();
             let was_sharing = inner.settings.global_enabled;
-            let changed_id = inner.settings.shared_client_id() != client_id;
             inner.settings = settings.clone();
             self.config.save_settings(&settings)?;
-
+            // Turning sharing on is the engine's part: it knows what may be shown.
             if was_sharing && !settings.global_enabled {
                 self.discord.send(EngineCommand::ClearActivity);
-            } else if !was_sharing && settings.global_enabled && !changed_id {
-                if let Some(presence) = &inner.presence {
-                    self.discord.send(EngineCommand::SetActivity {
-                        client_id: inner.client_id,
-                        data: presence.clone(),
-                    });
-                }
+                inner.sent = false;
             }
         }
 
@@ -150,21 +160,34 @@ impl AppState {
     }
 
     /// Records the presence and tells the window when it changed.
-    pub fn set_presence(&self, client_id: u64, presence: &PresenceData) {
+    pub fn set_presence(&self, presence: &PresenceData) {
         {
             let mut inner = self.write();
-            let client_id = if client_id == DEFAULT_CLIENT_ID {
-                inner.settings.shared_client_id()
-            } else {
-                client_id
-            };
-            if inner.presence.as_ref() == Some(presence) && inner.client_id == client_id {
+            if inner.presence.as_ref() == Some(presence) {
                 return;
             }
             inner.presence = Some(presence.clone());
-            inner.client_id = client_id;
         }
         self.notify(UiEvent::PresenceUpdated(presence.clone()));
+    }
+
+    /// Sends a presence to Discord while sharing is on. Checking and sending
+    /// happen under one lock, so nothing goes out after sharing was turned off.
+    pub fn send_presence(&self, client_id: u64, presence: &PresenceData) -> bool {
+        let mut inner = self.write();
+        inner.sent = inner.settings.global_enabled;
+        if inner.sent {
+            self.discord.send(EngineCommand::SetActivity {
+                client_id,
+                data: presence.clone(),
+            });
+        }
+        inner.sent
+    }
+
+    /// Whether Discord was given the last presence.
+    pub fn is_sent(&self) -> bool {
+        self.read().sent
     }
 
     pub fn refresh_tray(&self) {

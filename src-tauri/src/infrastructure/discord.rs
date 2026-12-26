@@ -24,7 +24,6 @@
 //! on a 60-second safety-net interval while disconnected.
 
 use crate::application::discord::{DiscordEvent, DiscordLink, EngineCommand};
-use crate::domain::application_id::DEFAULT_CLIENT_ID;
 use crate::domain::connection::DiscordUser;
 use crate::domain::presence::PresenceData;
 use crate::domain::text::{truncate_discord_text, MAX_DISCORD_TEXT_BYTES};
@@ -268,7 +267,7 @@ impl RpcThread {
     /// Main loop for the RPC thread. Owns the single `discord_presence::Client`.
     fn run(self, rx: Receiver<EngineCommand>) {
         let shared = Arc::clone(&self.shared);
-        let mut current_client_id = DEFAULT_CLIENT_ID;
+        let mut current_client_id = None;
         let mut outage = OutageClock::default();
         let mut client: Option<discord_presence::Client> = None;
 
@@ -278,20 +277,8 @@ impl RpcThread {
             match rx.recv_timeout(Duration::from_secs(1)) {
                 Ok(cmd) => match cmd {
                     EngineCommand::SetActivity { client_id, data } => {
-                        if client_id == DEFAULT_CLIENT_ID {
-                            if let Some(mut old_client) = client.take() {
-                                if shared.connected.load(Ordering::Acquire) {
-                                    let _ = old_client.clear_activity();
-                                }
-                                Self::shutdown_client(old_client, &shared);
-                            }
-                            current_client_id = DEFAULT_CLIENT_ID;
-                            outage = OutageClock::default();
-                            continue;
-                        }
-
                         let was_connected = shared.connected.load(Ordering::Acquire);
-                        if client_id != current_client_id || client.is_none() {
+                        if current_client_id != Some(client_id) || client.is_none() {
                             if let Some(mut old_client) = client.take() {
                                 if was_connected {
                                     let _ = old_client.clear_activity();
@@ -301,7 +288,7 @@ impl RpcThread {
                                 let generation = shared.generation.load(Ordering::Acquire);
                                 client = Some(self.start_client(client_id, generation));
                             }
-                            current_client_id = client_id;
+                            current_client_id = Some(client_id);
                             outage.restarted(Instant::now());
                             if was_connected {
                                 Self::wait_until_connected(&shared, CLIENT_SWITCH_WAIT_TIMEOUT);
@@ -326,6 +313,16 @@ impl RpcThread {
                             }
                         }
                     }
+                    EngineCommand::StopClient => {
+                        if let Some(mut client) = client.take() {
+                            if shared.connected.load(Ordering::Acquire) {
+                                let _ = client.clear_activity();
+                            }
+                            Self::shutdown_client(client, &shared);
+                        }
+                        current_client_id = None;
+                        outage = OutageClock::default();
+                    }
                     EngineCommand::Disconnect => {
                         info!("Disconnect requested — shutting down");
                         if let Some(mut client) = client.take() {
@@ -338,7 +335,8 @@ impl RpcThread {
                     }
                 },
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                    if let Some(old_client) = client.take() {
+                    if let (Some(old_client), Some(client_id)) = (client.take(), current_client_id)
+                    {
                         let restart_requested =
                             shared.restart_requested.swap(false, Ordering::AcqRel);
                         let connected = shared.connected.load(Ordering::Acquire);
@@ -352,7 +350,7 @@ impl RpcThread {
                                     FORCED_RESTART_INTERVAL.as_secs()
                                 );
                             }
-                            client = Some(self.restart_client(old_client, current_client_id));
+                            client = Some(self.restart_client(old_client, client_id));
                             outage.restarted(Instant::now());
                         } else {
                             client = Some(old_client);

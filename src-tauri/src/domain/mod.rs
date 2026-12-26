@@ -7,6 +7,7 @@ pub mod browser;
 pub mod catalog;
 pub mod claude_code;
 pub mod connection;
+pub mod decision;
 pub mod editor;
 pub mod ide;
 pub mod language;

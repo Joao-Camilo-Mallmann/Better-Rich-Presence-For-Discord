@@ -27,10 +27,10 @@ pub async fn update_settings(
     if changed_id {
         let _ = engine.send(EngineEvent::SharedApplicationIdChanged).await;
     }
+    let _ = engine.send(EngineEvent::ConfigChanged).await;
     if autostart_enabled {
         sync_autostart_entry();
     }
     hooks.sync_listener().await;
-    let _ = engine.send(EngineEvent::ClaudeCodeConfigChanged).await;
     Ok(())
 }

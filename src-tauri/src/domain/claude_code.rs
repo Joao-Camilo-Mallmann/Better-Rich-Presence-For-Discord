@@ -98,6 +98,13 @@ pub struct ClaudeHookPayload {
     pub agent_type: Option<String>,
 }
 
+impl ClaudeHookPayload {
+    /// The key the session is tracked under.
+    pub fn normalized_session_id(&self) -> String {
+        normalized_session_id(&self.session_id)
+    }
+}
+
 /// Local metadata extracted from a session's transcript JSONL and `.git/HEAD`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ClaudeSessionMetadata {
@@ -874,6 +881,22 @@ pub struct ClaudeSessionSummary {
     pub git_branch: Option<String>,
     pub started_at: i64,
     pub last_event_at: i64,
+}
+
+impl From<&ClaudeSession> for ClaudeSessionSummary {
+    fn from(session: &ClaudeSession) -> Self {
+        Self {
+            session_id: session.session_id.clone(),
+            project_name: session.project_name.clone(),
+            chat_title: session.chat_title.clone(),
+            activity: session.action_text(),
+            is_waiting: session.activity.is_waiting(),
+            model: session.model.clone(),
+            git_branch: session.git_branch.clone(),
+            started_at: session.started_at,
+            last_event_at: session.last_event_at,
+        }
+    }
 }
 
 /// Live status of the Claude Code HTTP hook integration, exposed to the frontend.

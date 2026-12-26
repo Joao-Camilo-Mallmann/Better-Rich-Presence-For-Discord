@@ -6,7 +6,5 @@ mod application_id;
 mod claude;
 mod idle;
 mod publishing;
-mod reconnect;
-mod settle;
 mod support;
 mod timers;

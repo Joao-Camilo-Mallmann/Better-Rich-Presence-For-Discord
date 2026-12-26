@@ -126,18 +126,10 @@ fn an_invalid_application_id_is_refused_and_not_saved() {
 }
 
 #[test]
-fn sharing_off_clears_and_sharing_on_sends_the_current_presence() {
+fn nothing_is_sent_while_sharing_is_off() {
     let f = fixture(Vec::new(), own_id());
-    f.state.set_presence(7, &presence("Firefox"));
-
-    let off = Settings {
-        global_enabled: false,
-        ..own_id()
-    };
-    f.state.update_settings(off).unwrap();
-    assert_eq!(f.discord.try_recv(), Ok(EngineCommand::ClearActivity));
-
-    f.state.update_settings(own_id()).unwrap();
+    assert!(f.state.send_presence(7, &presence("Firefox")));
+    assert!(f.state.is_sent());
     assert_eq!(
         f.discord.try_recv(),
         Ok(EngineCommand::SetActivity {
@@ -145,6 +137,21 @@ fn sharing_off_clears_and_sharing_on_sends_the_current_presence() {
             data: presence("Firefox")
         })
     );
+
+    let off = Settings {
+        global_enabled: false,
+        ..own_id()
+    };
+    f.state.update_settings(off).unwrap();
+    assert_eq!(f.discord.try_recv(), Ok(EngineCommand::ClearActivity));
+    assert!(!f.state.is_sent());
+    assert!(!f.state.send_presence(7, &presence("GIMP")));
+    assert!(f.discord.try_recv().is_err());
+
+    // The engine sends again; it knows what may be shown.
+    f.state.update_settings(own_id()).unwrap();
+    assert!(f.discord.try_recv().is_err());
+    assert!(!f.state.is_sent());
 }
 
 #[test]
@@ -179,8 +186,8 @@ fn discord_events_update_the_user_and_the_window() {
 #[test]
 fn an_unchanged_presence_is_not_announced_again() {
     let f = fixture(Vec::new(), own_id());
-    f.state.set_presence(7, &presence("Firefox"));
-    f.state.set_presence(7, &presence("Firefox"));
+    f.state.set_presence(&presence("Firefox"));
+    f.state.set_presence(&presence("Firefox"));
     assert_eq!(f.ui.0.lock().unwrap().len(), 1);
     assert_eq!(f.state.presence(), Some(presence("Firefox")));
 }

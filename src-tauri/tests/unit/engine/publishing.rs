@@ -116,19 +116,38 @@ async fn with_sharing_off_the_preview_follows_without_sending_or_waiting() {
     assert_eq!(h.sent(), ["clear"]);
 }
 
-/// Correction E: turning sharing on while nothing may be shown.
 #[tokio::test(start_paused = true)]
-async fn sharing_on_while_cleared() {
+async fn turning_sharing_on_publishes_nothing_while_the_app_is_hidden() {
     let h = Harness::start().await;
     h.show("diary.exe").await;
     h.change_settings(|s| s.global_enabled = false).await;
     h.sent();
     h.change_settings(|s| s.global_enabled = true).await;
-    // Today: ["own Browsing the PC | Just chilling...", "clear"]
-    assert_eq!(
-        h.sent(),
-        ["own Browsing the PC | Just chilling...", "clear"]
-    );
+    assert_eq!(h.sent(), ["clear"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn turning_sharing_on_while_idle_sends_the_idle_message() {
+    let h = Harness::start().await;
+    h.show("firefox.exe").await;
+    h.idle(5).await;
+    h.change_settings(|s| s.global_enabled = false).await;
+    h.sent();
+    h.change_settings(|s| s.global_enabled = true).await;
+    assert_eq!(h.sent(), ["own Away | Idle"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn turning_sharing_off_and_on_quickly_keeps_the_presence() {
+    let h = Harness::start().await;
+    h.show("firefox.exe").await;
+    for sharing in [false, true] {
+        let mut next = h.f.state.settings();
+        next.global_enabled = sharing;
+        h.f.state.update_settings(next).unwrap();
+    }
+    h.change_settings(|_| {}).await;
+    assert_eq!(h.sent(), ["clear", "own Firefox | Working"]);
 }
 
 #[tokio::test(start_paused = true)]

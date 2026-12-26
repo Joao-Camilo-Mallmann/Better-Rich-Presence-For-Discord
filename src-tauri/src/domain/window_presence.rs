@@ -5,8 +5,11 @@ use crate::domain::activity_text::format_app_presence;
 use crate::domain::app_name::{display_process_name, normalize_process_name};
 use crate::domain::browser::{classify_browser_window, is_browser_process, WindowPrivacy};
 use crate::domain::catalog::{AppCatalog, AppEntry};
-use crate::domain::claude_code::{ClaudeSession, CLAUDE_CODE_CATALOG_ID};
+use crate::domain::claude_code::{
+    claude_code_takes_precedence, ClaudeSession, CLAUDE_CODE_CATALOG_ID,
+};
 use crate::domain::editor::{parse_editor_title, EditorTitleContext};
+use crate::domain::ide::activity_builder::ActivityBuilder;
 use crate::domain::ide::title_parser::TitleParser;
 use crate::domain::ide::IdeContext;
 use crate::domain::language::{detect_language, language_icon_url};
@@ -49,10 +52,10 @@ impl WindowSnapshot {
 /// Chooses the timestamp for an outgoing presence: honors explicit non-zero
 /// session/workspace timestamps (e.g. Claude Code sessions, IDEs, idle),
 /// otherwise preserves the current timer on the same client ID.
-pub fn resolve_timestamp(
-    current_client_id: u64,
+pub fn resolve_timestamp<Id: PartialEq>(
+    current_client_id: Id,
     current_timestamp: i64,
-    next_client_id: u64,
+    next_client_id: Id,
     requested_timestamp: i64,
     now: i64,
 ) -> i64 {
@@ -402,16 +405,16 @@ pub fn build_fallback_presence(
     }
 }
 
-/// See `PresenceEngine::prepare_for_discord`. `discord_name` is the name Discord
-/// reported for `client_id`'s application, if it was looked up.
+/// Makes a presence match what Discord will show: images become URLs Discord can
+/// render and `activity_name` the title it prints. `shared_client` is the
+/// application this build ships with; `discord_name` is the name Discord reported
+/// for any other one, if it was looked up.
 pub fn prepare_for_discord(
     catalog: &AppCatalog,
-    client_id: u64,
-    shared_client_id: u64,
+    shared_client: bool,
     discord_name: Option<&str>,
     data: &mut PresenceData,
 ) {
-    let shared_client = shared_client_id != 0 && client_id == shared_client_id;
     let lookup = |key: &str| {
         catalog
             .find_by_id_or_executable(key)
@@ -420,6 +423,169 @@ pub fn prepare_for_discord(
     data.large_image = resolve_large_image(&data.large_image, shared_client, lookup);
     data.small_image = resolve_small_image(&data.small_image, shared_client, lookup);
     data.activity_name = activity_name(shared_client, discord_name, &data.large_text);
+}
+
+/// Whether an active Claude Code session is shown instead of `window` (see
+/// [`claude_code_takes_precedence`]).
+pub fn session_outranks_window(
+    window: Option<&WindowSnapshot>,
+    rules: &[AppRule],
+    catalog: &AppCatalog,
+    priority_mode: bool,
+) -> bool {
+    let app = window.map(|window| resolve_window_effective_name(window, rules, catalog));
+    let rule = window
+        .and_then(|window| window_rule(window, rules, catalog))
+        .filter(|rule| rule.enabled);
+    claude_code_takes_precedence(
+        rules,
+        app.as_deref(),
+        rule.map(|rule| rule.index),
+        priority_mode,
+    )
+}
+
+/// A window that may be shown, with what the rules and the catalog say about it.
+pub struct WindowView<'a> {
+    window: &'a WindowSnapshot,
+    process_name: String,
+    rule: Option<&'a AppRule>,
+    app: Option<&'a AppEntry>,
+    titles: TitleContext<'a>,
+}
+
+/// `None` when the window must not be shown: no app has focus, its rule is
+/// disabled, or it is a sensitive app or private window without a rule.
+pub fn window_view<'a>(
+    window: &'a WindowSnapshot,
+    rules: &'a [AppRule],
+    catalog: &'a AppCatalog,
+    share_window_titles: bool,
+) -> Option<WindowView<'a>> {
+    let process_name = resolve_window_effective_name(window, rules, catalog);
+    if process_name.is_empty() {
+        return None;
+    }
+    let rule = match window_rule(window, rules, catalog) {
+        Some(rule) if !rule.enabled => return None,
+        matched => matched.map(|rule| &rules[rule.index]),
+    };
+    let app = catalog.find_app(&process_name);
+    let titles = title_context(
+        &window.process_name,
+        &process_name,
+        app,
+        &window.window_title,
+        // The app's own choice wins; without one the setting decides.
+        rule.and_then(|rule| rule.share_window_title)
+            .unwrap_or(share_window_titles),
+    );
+    if rule.is_none() && titles.suppresses_presence() {
+        return None;
+    }
+    Some(WindowView {
+        window,
+        process_name,
+        rule,
+        app,
+        titles,
+    })
+}
+
+/// An editor window that shows its file and workspace.
+enum EditorView<'a> {
+    VsCode(IdeContext),
+    Other(&'a AppEntry, EditorTitleContext),
+}
+
+impl WindowView<'_> {
+    /// The Discord application the rule or the catalog names for this app.
+    pub fn own_client_id(&self) -> Option<u64> {
+        let parse = |id: &str| id.trim().parse::<u64>().ok().filter(|&id| id > 0);
+        self.rule
+            .and_then(|rule| rule.client_id.as_deref())
+            .and_then(parse)
+            .or_else(|| {
+                self.app
+                    .and_then(|app| app.client_id.as_deref())
+                    .and_then(parse)
+            })
+    }
+
+    /// Editors show file, workspace and language, unless their rule has custom
+    /// text.
+    fn editor(&self) -> Option<EditorView<'_>> {
+        let custom_text = self.rule.is_some_and(|rule| {
+            !rule_has_default_text(&rule.display_name, &rule.details, &rule.state)
+        });
+        if custom_text {
+            return None;
+        }
+        match extract_editor_context(self.app, &self.window.window_title) {
+            (Some(ide), _) => Some(EditorView::VsCode(ide)),
+            (None, Some(context)) => self.app.map(|app| EditorView::Other(app, context)),
+            (None, None) => None,
+        }
+    }
+
+    /// What an editor's timer belongs to; `None` when this is not an editor.
+    pub fn editor_workspace(&self) -> Option<String> {
+        let (editor, workspace) = match self.editor()? {
+            EditorView::VsCode(ide) => (format!("{:?}", ide.ide), ide.workspace_name),
+            EditorView::Other(app, context) => (app.id.clone(), context.workspace_name),
+        };
+        Some(format!("{editor}:{}", workspace.unwrap_or_default()))
+    }
+
+    /// The presence for this window. `discord_name` and `discord_icon` describe
+    /// the application it is published with; `editor_since` is when the editor
+    /// workspace was opened.
+    pub fn presence(
+        &self,
+        catalog: &AppCatalog,
+        discord_name: Option<String>,
+        discord_icon: Option<String>,
+        shared_client: bool,
+        editor_since: i64,
+    ) -> PresenceData {
+        let discord_name = discord_name.filter(|_| !shared_client);
+        let title = &self.window.window_title;
+        match (self.editor(), self.rule) {
+            (Some(EditorView::VsCode(ide)), _) => ActivityBuilder::build(&ide, editor_since),
+            (Some(EditorView::Other(app, context)), rule) => build_editor_presence(
+                app,
+                discord_name,
+                discord_icon,
+                rule.map(|rule| rule.large_image.trim())
+                    .filter(|image| !is_automatic_image(image)),
+                &context,
+                editor_since,
+            ),
+            (None, Some(rule)) => build_presence_from_rule(
+                catalog,
+                rule,
+                &self.process_name,
+                title,
+                self.titles,
+                discord_icon,
+                shared_client,
+            ),
+            (None, None) => build_fallback_presence(
+                catalog,
+                &self.process_name,
+                title,
+                self.titles,
+                discord_name,
+                discord_icon,
+                self.app.map(|app| app.name.clone()),
+            ),
+        }
+    }
+}
+
+/// Whether a rule leaves its image to the app.
+fn is_automatic_image(image: &str) -> bool {
+    image.is_empty() || image.eq_ignore_ascii_case("auto") || image.eq_ignore_ascii_case("default")
 }
 
 /// Whether two presences show the same thing (everything but the timer start).

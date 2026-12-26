@@ -50,3 +50,22 @@ async fn a_new_shared_id_while_idle_moves_the_idle_message() {
     h.wait(15).await;
     assert_eq!(h.sent(), [format!("{} Firefox | Working", "2".repeat(18))]);
 }
+
+#[tokio::test(start_paused = true)]
+async fn without_an_application_nothing_is_sent_until_there_is_one() {
+    let mut settings = settings();
+    settings.use_custom_discord_application_id = false;
+    let has_built_in = settings.shared_client_id().is_some();
+    let h = Harness::with(rules(), settings).await;
+    if has_built_in {
+        return; // This build ships with an application.
+    }
+    h.show("firefox.exe").await;
+    assert_eq!(h.preview(), "Firefox");
+    h.change_settings(|s| s.use_custom_discord_application_id = true)
+        .await;
+    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    h.change_settings(|s| s.use_custom_discord_application_id = false)
+        .await;
+    assert_eq!(h.sent()[0], "StopClient");
+}

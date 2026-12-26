@@ -139,7 +139,7 @@ pub fn setup_tray(app: &tauri::App, sharing_enabled: bool) -> tauri::Result<()> 
                     next.global_enabled = !next.global_enabled;
                     if state.update_settings(next).is_ok() {
                         if let Some(tx) = app_handle.try_state::<Sender<EngineEvent>>() {
-                            let _ = tx.send(EngineEvent::ClaudeCodeConfigChanged).await;
+                            let _ = tx.send(EngineEvent::ConfigChanged).await;
                         }
                     }
                 });

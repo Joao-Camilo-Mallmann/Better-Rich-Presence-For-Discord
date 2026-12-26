@@ -172,7 +172,7 @@ impl Harness {
         if changed_id {
             self.send(EngineEvent::SharedApplicationIdChanged).await;
         }
-        self.send(EngineEvent::ClaudeCodeConfigChanged).await;
+        self.send(EngineEvent::ConfigChanged).await;
     }
 
     pub async fn set_connected(&self, connected: bool) {

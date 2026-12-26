@@ -121,16 +121,8 @@ pub(super) fn ruled(
     rule_presence(&registry, &rule, process_name, window_title, None, true)
 }
 
-const MOCK_SHARED_CLIENT_ID: u64 = 42;
-
 pub(super) fn prepared(mut data: PresenceData) -> PresenceData {
-    prepare_for_discord(
-        &load_catalog(),
-        MOCK_SHARED_CLIENT_ID,
-        MOCK_SHARED_CLIENT_ID,
-        None,
-        &mut data,
-    );
+    prepare_for_discord(&load_catalog(), true, None, &mut data);
     data
 }
 

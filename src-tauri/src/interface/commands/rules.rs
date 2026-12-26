@@ -17,7 +17,7 @@ async fn edit(
     change: impl FnOnce(&mut Vec<AppRule>) -> bool,
 ) -> Result<(), AppError> {
     state.edit_rules(change)?;
-    let _ = engine.send(EngineEvent::ClaudeCodeConfigChanged).await;
+    let _ = engine.send(EngineEvent::ConfigChanged).await;
     Ok(())
 }
 

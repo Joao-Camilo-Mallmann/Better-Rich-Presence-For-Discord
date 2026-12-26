@@ -143,7 +143,7 @@ async fn moving_the_entry_decides_at_once() {
             true
         })
         .unwrap();
-    h.send(EngineEvent::ClaudeCodeConfigChanged).await;
+    h.send(EngineEvent::ConfigChanged).await;
     assert_eq!(h.sent(), [CLAUDE]);
     h.wait(30).await;
     h.f.state
@@ -152,7 +152,7 @@ async fn moving_the_entry_decides_at_once() {
             true
         })
         .unwrap();
-    h.send(EngineEvent::ClaudeCodeConfigChanged).await;
+    h.send(EngineEvent::ConfigChanged).await;
     assert_eq!(h.sent(), ["own Firefox | Working"]);
 }
 
@@ -172,9 +172,8 @@ async fn pinning_is_reported_and_an_unchanged_pin_is_not() {
     assert!(h.sent().is_empty());
 }
 
-/// Correction P: the "shown instead of" note when Claude Code takes over.
 #[tokio::test(start_paused = true)]
-async fn the_priority_note_after_a_takeover_on_a_window_change() {
+async fn the_priority_note_ends_when_a_session_takes_over() {
     use crate::domain::window_presence::WindowSnapshot;
 
     let h = Harness::start().await;
@@ -191,6 +190,5 @@ async fn the_priority_note_after_a_takeover_on_a_window_change() {
     h.hook("UserPromptSubmit").await;
     assert_eq!(h.note(), "firefox.exe");
     h.send(prioritized("gimp.exe")).await;
-    // Today: "firefox.exe", although Claude Code is shown.
-    assert_eq!(h.note(), "firefox.exe");
+    assert_eq!(h.note(), "none");
 }

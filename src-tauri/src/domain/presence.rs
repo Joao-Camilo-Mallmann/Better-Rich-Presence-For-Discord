@@ -45,14 +45,14 @@ impl PresenceData {
 }
 
 /// Which app is shown instead of the focused one, for the Now view.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PriorityInfo {
     pub active: bool,
     pub prioritized_app: Option<String>,
     pub foreground_app: Option<String>,
 }
 
-/// Registered name of the shared Discord application (`DEFAULT_CLIENT_ID`).
+/// Registered name of the shared Discord application (`BUILT_IN_CLIENT_ID`).
 /// Discord always shows it as the activity's bold title.
 pub const DEFAULT_ACTIVITY_NAME: &str = "Better Rich Presence";
 

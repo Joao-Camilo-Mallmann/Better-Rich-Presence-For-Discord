@@ -16,7 +16,9 @@ pub enum EngineCommand {
     SetActivity { client_id: u64, data: PresenceData },
     /// Clear the current activity.
     ClearActivity,
-    /// Gracefully disconnect from Discord IPC.
+    /// There is no application to connect with: disconnect and wait for one.
+    StopClient,
+    /// Disconnect for good: the app is closing.
     Disconnect,
 }
 

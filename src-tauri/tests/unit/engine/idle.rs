@@ -91,37 +91,35 @@ async fn a_session_that_ended_while_idle_gives_way_to_the_window() {
     assert_eq!(h.sent(), ["own GIMP | Working"]);
 }
 
-/// Correction B: a hidden app before idle.
 #[tokio::test(start_paused = true)]
-async fn a_hidden_app_before_idle() {
+async fn a_hidden_app_stays_hidden_after_idle() {
     let h = Harness::start().await;
     h.show("diary.exe").await;
     h.idle(5).await;
     h.wait(30).await;
     h.sent();
     h.idle(0).await;
-    // Today: the default presence, although the app is hidden.
-    assert_eq!(h.sent(), ["own Browsing the PC | Just chilling..."]);
+    assert_eq!(h.sent(), ["clear"]);
+    h.wait(60).await;
+    assert!(h.sent().is_empty());
 }
 
-/// Correction C: a hidden app that appears while idle.
 #[tokio::test(start_paused = true)]
-async fn a_hidden_app_while_idle() {
+async fn a_hidden_app_that_appears_while_idle_is_hidden_on_return() {
     let h = Harness::start().await;
     h.show("firefox.exe").await;
     h.idle(5).await;
     h.sent();
     h.window("diary.exe", "").await;
-    // Today: ["clear"], and the return shows Firefox.
-    assert_eq!(h.sent(), ["clear"]);
     h.wait(30).await;
+    assert!(h.sent().is_empty());
+    assert_eq!(h.preview(), "Away");
     h.idle(0).await;
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["clear"]);
 }
 
-/// Correction D: a window that was still settling when the user went idle.
 #[tokio::test(start_paused = true)]
-async fn a_window_that_was_settling_when_idle_began() {
+async fn a_window_that_was_settling_when_idle_began_is_shown_on_return() {
     let h = Harness::start().await;
     h.show("firefox.exe").await;
     h.window("gimp.exe", "").await;
@@ -130,21 +128,19 @@ async fn a_window_that_was_settling_when_idle_began() {
     h.wait(30).await;
     h.sent();
     h.idle(0).await;
-    // Today: Firefox, the app before it.
-    assert_eq!(h.sent(), ["own Firefox | Working"]);
+    assert_eq!(h.sent(), ["own GIMP | Working"]);
 }
 
-/// Correction K: idle detection turned off before the return was reported.
 #[tokio::test(start_paused = true)]
-async fn idle_detection_turned_off_while_idle() {
+async fn turning_idle_detection_off_ends_the_idle_message() {
     let h = Harness::start().await;
     h.show("firefox.exe").await;
     h.idle(5).await;
     h.wait(30).await;
     h.sent();
     h.change_settings(|s| s.idle_enabled = false).await;
+    assert_eq!(h.sent(), ["own Firefox | Working"]);
     h.idle(0).await;
     h.wait(60).await;
-    // Today: stuck on the idle message.
     assert!(h.sent().is_empty());
 }
