@@ -129,6 +129,7 @@ const UpdateRow = ({
 interface SettingsProps {
   settings: SettingsType | null;
   onSave: (settings: SettingsType) => Promise<void>;
+  onOpenFirstRunGuide: () => void;
   update: {
     status: UpdateStatus | null;
     check: () => void;
@@ -137,7 +138,7 @@ interface SettingsProps {
 }
 
 /** The "Settings" view: grouped behavior settings with one explicit save. */
-export function Settings({ settings, onSave, update }: SettingsProps) {
+export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: SettingsProps) {
   const [draft, setDraft] = useState<SettingsType | null>(settings);
   const [isSaving, setIsSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
@@ -338,6 +339,22 @@ export function Settings({ settings, onSave, update }: SettingsProps) {
             checked={draft.update_check_enabled}
             onChange={(v) => set("update_check_enabled", v)}
           />
+        </SettingRow>
+      </Group>
+
+      <Group title="Help">
+        <SettingRow
+          label="First-run guide"
+          description="Review how Better Rich Presence connects to Discord and how activity privacy works."
+        >
+          <button
+            type="button"
+            className="shrink-0 px-2.5 py-1 neo-border-2 neo-press bg-surface-indigo text-ink text-[12px] font-extrabold font-display uppercase"
+            style={{ borderRadius: "4px" }}
+            onClick={onOpenFirstRunGuide}
+          >
+            Open guide
+          </button>
         </SettingRow>
       </Group>
 

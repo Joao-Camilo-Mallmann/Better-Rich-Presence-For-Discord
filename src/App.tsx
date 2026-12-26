@@ -2,6 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, Minus, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getBandState, StatusBand } from "./components/StatusBand";
+import { FirstRunGuide } from "./components/FirstRunGuide";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { usePresence } from "./hooks/usePresence";
 import { useSettings } from "./hooks/useSettings";
@@ -33,6 +34,7 @@ function App() {
   const update = useUpdate();
   const isMaximized = useWindowMaximized();
   const [view, setViewState] = useState<View>("now");
+  const [isFirstRunGuideOpen, setIsFirstRunGuideOpen] = useState(false);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const mainRef = useRef<HTMLElement>(null);
 
@@ -61,6 +63,12 @@ function App() {
     }
   };
 
+  const handleFirstRunGuideComplete = async () => {
+    if (!settings) throw new Error("Settings are not loaded");
+    await updateSettings({ ...settings, onboarding_completed: true });
+    setIsFirstRunGuideOpen(false);
+  };
+
   const selectViewAt = (index: number) => {
     const next = (index + VIEWS.length) % VIEWS.length;
     setView(VIEWS[next].id);
@@ -83,6 +91,12 @@ function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", "dark");
   }, []);
+
+  useEffect(() => {
+    if (settings && !settings.onboarding_completed) {
+      setIsFirstRunGuideOpen(true);
+    }
+  }, [settings?.onboarding_completed]);
 
   return (
     <div className="w-full h-screen flex flex-col bg-canvas text-ink overflow-hidden">
@@ -217,11 +231,15 @@ function App() {
                 settings={settings}
                 onSave={updateSettings}
                 update={update}
+                onOpenFirstRunGuide={() => setIsFirstRunGuideOpen(true)}
               />
             </section>
           </div>
         </main>
       </div>
+      {isFirstRunGuideOpen && settings && (
+        <FirstRunGuide onComplete={handleFirstRunGuideComplete} />
+      )}
     </div>
   );
 }
