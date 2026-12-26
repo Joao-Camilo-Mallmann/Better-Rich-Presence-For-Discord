@@ -5,6 +5,7 @@ mod app_matching;
 mod claude_code;
 mod editor_presence;
 mod presence_layout;
+mod reconnect;
 mod rule_presence;
 mod support;
 mod title_privacy;

@@ -6,14 +6,15 @@
 - [x] 1.4 Keep the RPC worker idle without an ID and start/switch it after a valid ID is selected
 - [x] 1.5 Preserve dev's release-pinned icon URL resolver and use the built-in ID—not the sentinel—to identify the built-in app
 - [x] 1.6 Resolve the shared ID before constructing rule presence so a user-owned application is never treated as the built-in app
+- [x] 1.7 Send nothing when Discord reconnects while the presence is cleared, so the sentinel does not stop the new connection
 
 ## 2. Test build and verification
 
 - [x] 2.1 Add a dedicated no-secret AppImage workflow on the test branch
 - [x] 2.2 Run the frontend production build and unit tests
 - [x] 2.3 Run `bun run compiler:check`
-- [ ] 2.4 Run `cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check`
-- [ ] 2.5 Run `cargo test --manifest-path src-tauri/Cargo.toml --locked`
+- [x] 2.4 Run `cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check`
+- [x] 2.5 Run `cargo test --manifest-path src-tauri/Cargo.toml --locked`
 - [ ] 2.6 Build and upload the Linux AppImage artifact
 - [ ] 2.7 Manually verify that Discord displays the expected activity image using a user-owned Application ID
 
@@ -23,6 +24,7 @@
 - [ ] 3.2 Confirm builds without a built-in ID stay idle until a valid custom ID is saved
 - [ ] 3.3 Confirm the test artifact contains no embedded Application ID and no Application ID appears in logs
 - [ ] 3.4 Review the complete branch diff for accidental changes, credentials, personal data, and unrelated main-branch code
+- [ ] 3.5 Restart Discord while an app with a disabled rule is in focus and confirm the app stays connected
 
 ## 4. Documentation
 

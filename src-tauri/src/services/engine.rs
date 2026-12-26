@@ -1006,7 +1006,7 @@ impl PresenceEngine {
         if conn_changed {
             if is_connected {
                 let settings = self.app_state.get_settings().await;
-                if settings.global_enabled {
+                if should_resend_on_reconnect(settings.global_enabled, self.current_client_id) {
                     info!(
                         "Discord reconnected → resending {}",
                         presence_app_label(&self.current_data)
@@ -1727,6 +1727,13 @@ fn next_settle_generation(current: u64) -> u64 {
 
 fn is_current_settle_generation(message_generation: u64, current_generation: u64) -> bool {
     message_generation == current_generation
+}
+
+/// Whether the current presence is sent again when Discord comes back. A cleared
+/// presence has no Application ID, and the Discord thread stops its client when it
+/// receives that sentinel, so there is nothing to resend.
+fn should_resend_on_reconnect(sharing: bool, client_id: u64) -> bool {
+    sharing && client_id != DEFAULT_CLIENT_ID
 }
 
 fn should_restore_window_on_idle_exit(
