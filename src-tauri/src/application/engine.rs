@@ -24,14 +24,11 @@ use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 use tokio::time::{sleep, Duration, Instant};
 
-/// The wall clock, in seconds since the Unix epoch.
-fn now() -> i64 {
-    chrono::Utc::now().timestamp()
-}
-
 pub struct PresenceEngine<L> {
     state: AppState,
     lookups: L,
+    /// The wall clock, in seconds since the Unix epoch.
+    clock: fn() -> i64,
 
     current_data: PresenceData,
     is_idle: bool,
@@ -60,11 +57,12 @@ pub struct PresenceEngine<L> {
 }
 
 impl<L: EngineLookups> PresenceEngine<L> {
-    pub fn new(state: AppState, catalog: Arc<AppCatalog>, lookups: L) -> Self {
+    pub fn new(state: AppState, catalog: Arc<AppCatalog>, lookups: L, clock: fn() -> i64) -> Self {
         Self {
             state,
             lookups,
-            current_data: PresenceData::default_at(now()),
+            clock,
+            current_data: PresenceData::default_at(clock()),
             is_idle: false,
             current_client_id: DEFAULT_CLIENT_ID,
             last_update_time: None,
@@ -102,7 +100,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
                         i64::from(settings.claude_code_timeout_minutes).saturating_mul(60);
                     if self
                         .claude_tracker
-                        .prune_expired(now(), waiting_timeout_secs)
+                        .prune_expired((self.clock)(), waiting_timeout_secs)
                     {
                         self.sync_claude_status();
                         if settings.claude_code_enabled && self.claude_override_active {
@@ -201,7 +199,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
                                     self.invalidate_settle_task(&mut settle_task);
                                     self.clear_pending(&mut rate_limit_task);
                                     self.state.discord.send(EngineCommand::ClearActivity);
-                                    self.current_data = PresenceData::default_at(now());
+                                    self.current_data = PresenceData::default_at((self.clock)());
                                     self.current_client_id = DEFAULT_CLIENT_ID;
                                     self.sync_state();
                                 }
@@ -237,7 +235,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
                                 continue;
                             }
 
-                            let now = now();
+                            let now = (self.clock)();
                             if !self.claude_tracker.apply_event(&payload, now) {
                                 continue;
                             }
@@ -382,7 +380,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
                                 };
                                 self.pre_idle_data = restored;
 
-                                let idle_data = idle_presence(&settings.idle_message, now());
+                                let idle_data = idle_presence(&settings.idle_message, (self.clock)());
                                 self.schedule_or_apply_presence(
                                     DEFAULT_CLIENT_ID,
                                     idle_data,
@@ -490,7 +488,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
                                     self.pre_idle_data = Some((self.current_client_id, self.current_data.clone()));
                                     self.is_idle = true;
 
-                                    let idle_data = idle_presence(&settings.idle_message, now());
+                                    let idle_data = idle_presence(&settings.idle_message, (self.clock)());
                                     self.schedule_or_apply_presence(
                                         DEFAULT_CLIENT_ID,
                                         idle_data,
@@ -537,7 +535,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
                                 } else if let Some((client_id, pre_idle)) = self.pre_idle_data.take() {
                                     // Update timestamp to now to reset timer
                                     let mut restored = pre_idle;
-                                    restored.timestamp = now();
+                                    restored.timestamp = (self.clock)();
                                     self.schedule_or_apply_presence(
                                         client_id,
                                         restored,
@@ -751,9 +749,9 @@ impl<L: EngineLookups> PresenceEngine<L> {
     fn track_ide_workspace_timestamp(&mut self, workspace_key: String) -> i64 {
         if self.current_ide_workspace.as_ref() != Some(&workspace_key) {
             self.current_ide_workspace = Some(workspace_key);
-            self.ide_workspace_start_time = Some(now());
+            self.ide_workspace_start_time = Some((self.clock)());
         }
-        self.ide_workspace_start_time.unwrap_or_else(now)
+        self.ide_workspace_start_time.unwrap_or_else(self.clock)
     }
 
     /// The Claude Code session to show instead of the window presence: the active
@@ -796,7 +794,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
         let Some(snapshot) = self.last_window_snapshot.clone() else {
             self.schedule_or_apply_presence(
                 DEFAULT_CLIENT_ID,
-                PresenceData::default_at(now()),
+                PresenceData::default_at((self.clock)()),
                 rate_limit_task,
                 flush_tx,
             )
@@ -813,7 +811,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
             None => {
                 self.clear_pending(rate_limit_task);
                 self.state.discord.send(EngineCommand::ClearActivity);
-                self.current_data = PresenceData::default_at(now());
+                self.current_data = PresenceData::default_at((self.clock)());
                 self.current_client_id = DEFAULT_CLIENT_ID;
                 self.sync_state();
             }
@@ -1030,7 +1028,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
             self.current_data.timestamp,
             client_id,
             new_data.timestamp,
-            now(),
+            (self.clock)(),
         );
 
         let prev_label = presence_app_label(&self.current_data).to_string();

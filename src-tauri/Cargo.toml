@@ -26,6 +26,9 @@ chrono = "0.4"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 getrandom = "0.3"
 
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+
 # Linux reads /proc itself.
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 sysinfo = "0.33"

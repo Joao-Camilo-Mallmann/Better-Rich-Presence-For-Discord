@@ -140,7 +140,9 @@ fn start(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let source = activity_source(catalog.clone());
     tauri::async_runtime::spawn(watcher::watch(source, state.clone(), engine));
     tauri::async_runtime::spawn(async move { hooks.sync_listener().await });
-    let presence_engine = PresenceEngine::new(state.clone(), catalog, SystemLookups);
+    let presence_engine = PresenceEngine::new(state.clone(), catalog, SystemLookups, || {
+        chrono::Utc::now().timestamp()
+    });
     tauri::async_runtime::spawn(presence_engine.run(engine_events));
 
     let updates: AppUpdateService = Arc::new(UpdateService::new(
