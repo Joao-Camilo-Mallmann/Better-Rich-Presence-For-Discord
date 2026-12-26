@@ -1,10 +1,11 @@
-//! The app catalog: which executables belong to which app.
+//! The app catalog: which executables belong to which app, and which are games.
 
 use std::collections::HashMap;
 
 use serde::Deserialize;
 
 use crate::domain::app_name::normalize_process_name;
+use crate::domain::games::GameList;
 
 #[derive(Debug, Deserialize, Clone)]
 pub struct AppEntry {
@@ -25,6 +26,7 @@ pub struct AppCatalog {
     apps: Vec<AppEntry>,
     /// Normalized executable name to the index of its entry in `apps`.
     by_executable: HashMap<String, usize>,
+    games: GameList,
 }
 
 impl AppCatalog {
@@ -40,7 +42,26 @@ impl AppCatalog {
         Self {
             apps,
             by_executable,
+            games: GameList::default(),
         }
+    }
+
+    /// Adds the games Discord shows by itself (`assets/games.txt`). An app in
+    /// this catalog is never one of them.
+    pub fn with_games(mut self, games: &'static str) -> Self {
+        self.games = GameList::parse(games, |file| self.find_app(file).is_some());
+        self
+    }
+
+    /// Whether Discord shows this program by itself. `arguments` is asked for
+    /// only when they decide it.
+    pub fn is_game(
+        &self,
+        process_name: &str,
+        exe_path: Option<&str>,
+        arguments: impl FnOnce() -> Vec<String>,
+    ) -> bool {
+        self.games.contains(process_name, exe_path, arguments)
     }
 
     pub fn apps(&self) -> &[AppEntry] {

@@ -25,6 +25,10 @@ fn default_update_check_enabled() -> bool {
     true
 }
 
+fn default_let_discord_show_games() -> bool {
+    true
+}
+
 // Existing installations have already completed their initial setup.
 fn default_onboarding_completed() -> bool {
     true
@@ -79,6 +83,9 @@ pub struct Settings {
     /// settings saved by a version that did not have the field.
     #[serde(default)]
     pub share_window_titles: bool,
+    /// Whether games are left to Discord, which shows them by itself.
+    #[serde(default = "default_let_discord_show_games")]
+    pub let_discord_show_games: bool,
 }
 
 impl Default for Settings {
@@ -101,6 +108,7 @@ impl Default for Settings {
             claude_code_show_chat_title: default_claude_code_show_chat_title(),
             update_check_enabled: default_update_check_enabled(),
             share_window_titles: false,
+            let_discord_show_games: default_let_discord_show_games(),
         }
     }
 }
@@ -142,6 +150,7 @@ mod tests {
         );
         assert!(parsed.claude_code_show_chat_title);
         assert!(!parsed.share_window_titles);
+        assert!(parsed.let_discord_show_games);
         assert!(parsed.onboarding_completed);
     }
 

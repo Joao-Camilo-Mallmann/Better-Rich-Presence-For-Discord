@@ -6,6 +6,7 @@ const app = (process_name: string, display_name: string, flags: string): Discove
   display_name,
   installed: flags.includes("i"),
   running: flags.includes("r"),
+  game: flags.includes("g"),
 });
 
 const apps = [

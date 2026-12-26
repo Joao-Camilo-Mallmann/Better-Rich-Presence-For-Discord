@@ -24,6 +24,8 @@ pub struct FoundApp {
     /// Started with arguments, so its name may be that of something the program
     /// opens: a launcher has one entry per game.
     pub is_variant: bool,
+    /// Discord shows it by itself.
+    pub is_game: bool,
 }
 
 impl FoundApp {
@@ -37,12 +39,16 @@ impl FoundApp {
     ) -> Self {
         let readable_name = title_case_process_name(process_name);
         let process_name = process_name.trim().to_lowercase();
+        // Launch arguments are not known here, so Minecraft (`javaw.exe`) is not
+        // recognized.
+        let is_game = catalog.is_game(&process_name, exe_path, Vec::new);
         let fork = Program::new(&process_name, exe_path, "", &[]).browser_fork(catalog);
         Self {
             process_name: fork.map_or(process_name, str::to_string),
             display_name,
             readable_name,
             is_variant: false,
+            is_game,
         }
     }
 }
@@ -55,6 +61,8 @@ pub struct DiscoveredApp {
     pub display_name: String,
     pub installed: bool,
     pub running: bool,
+    /// Discord shows it by itself, so a rule would have no effect.
+    pub game: bool,
 }
 
 /// Everything found about one app.
@@ -135,6 +143,11 @@ pub fn merge(
             display_name: group.display_name(),
             installed: !group.installed.is_empty(),
             running: !group.running.is_empty(),
+            game: group
+                .installed
+                .iter()
+                .chain(&group.running)
+                .all(|app| app.is_game),
             process_name: group.process_name,
         })
         .collect();
@@ -247,6 +260,20 @@ mod tests {
             merged(entries()[1..2].to_vec(), vec![]),
             ["riotclientservices.exe | League of Legends | installed"]
         );
+    }
+
+    #[test]
+    fn a_game_is_marked_whichever_source_knows_its_path() {
+        let catalog = crate::infrastructure::catalog::load_catalog();
+        let game = |path| FoundApp::new("REPO.exe", path, None, &catalog);
+        let path = Some(r"S:\common\REPO\REPO.exe");
+        assert!(merge(vec![game(path)], vec![], &catalog)[0].game);
+        assert!(merge(vec![], vec![game(path)], &catalog)[0].game);
+        // A program that only shares the name can still be added.
+        let other = game(Some(r"C:\Tools\repo.exe"));
+        assert!(!merge(vec![game(path)], vec![other], &catalog)[0].game);
+        let editor = FoundApp::new("code.exe", Some(r"C:\VS Code\Code.exe"), None, &catalog);
+        assert!(!merge(vec![], vec![editor], &catalog)[0].game);
     }
 
     #[test]

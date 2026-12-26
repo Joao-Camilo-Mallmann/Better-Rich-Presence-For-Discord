@@ -164,6 +164,15 @@ impl Harness {
         .await;
     }
 
+    pub async fn game(&self, playing: bool) {
+        self.send(EngineEvent::GameChanged { playing }).await;
+    }
+
+    /// What the status band says: `PausedByGame`, `Connected`, …
+    pub fn band(&self) -> String {
+        format!("{:?}", self.f.state.connection().state)
+    }
+
     /// Saves settings like the Settings page does.
     pub async fn change_settings(&self, change: impl FnOnce(&mut Settings)) {
         let mut next = self.f.state.settings();

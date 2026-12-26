@@ -8,6 +8,8 @@ pub enum EngineEvent {
     /// Another window or another title became current. An empty process name
     /// means that no app has focus.
     WindowChanged(WindowSnapshot),
+    /// The user started or stopped playing a game that Discord shows by itself.
+    GameChanged { playing: bool },
     /// Idle status. Sent on every change of the idle-minute count while idle,
     /// and once with `idle: false` when the user becomes active again.
     IdleChanged { idle: bool, idle_minutes: u32 },

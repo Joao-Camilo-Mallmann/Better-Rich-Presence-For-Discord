@@ -213,19 +213,21 @@ impl AppState {
         self.read().discord_user.clone()
     }
 
-    /// Records whether Discord is reachable. Returns whether that changed.
-    pub fn set_connected(&self, connected: bool) -> bool {
-        let mut inner = self.write();
-        if inner.connection.connected == connected {
-            return false;
-        }
-        inner.connection.connected = connected;
-        inner.connection.state = if connected {
-            PresenceState::Connected
-        } else {
-            PresenceState::Disconnected
+    /// Records whether Discord is reachable and whether presence is paused for a
+    /// game. Returns whether either changed.
+    pub fn set_connection(&self, connected: bool, playing: bool) -> bool {
+        let state = match (playing, connected) {
+            // Nothing is sent, so a missing connection does not matter.
+            (true, _) => PresenceState::PausedByGame,
+            (false, true) => PresenceState::Connected,
+            (false, false) => PresenceState::Disconnected,
         };
-        true
+        let mut inner = self.write();
+        let current = &mut inner.connection;
+        let changed = current.connected != connected || current.state != state;
+        current.connected = connected;
+        current.state = state;
+        changed
     }
 
     pub fn on_discord_event(&self, event: DiscordEvent) {

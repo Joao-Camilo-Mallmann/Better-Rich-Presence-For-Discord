@@ -10,6 +10,7 @@ pub mod connection;
 pub mod decision;
 pub mod discovery;
 pub mod editor;
+pub mod games;
 pub mod language;
 pub mod presence;
 pub mod priority;

@@ -159,10 +159,14 @@ fn a_connection_change_is_reported_once() {
     use std::sync::atomic::Ordering;
 
     let f = fixture(Vec::new(), Settings::default());
-    assert!(!f.state.set_connected(f.state.discord.is_connected()));
+    assert!(!f
+        .state
+        .set_connection(f.state.discord.is_connected(), false));
     f.connected.store(true, Ordering::Release);
-    assert!(f.state.set_connected(f.state.discord.is_connected()));
-    assert!(!f.state.set_connected(true));
+    assert!(f
+        .state
+        .set_connection(f.state.discord.is_connected(), false));
+    assert!(!f.state.set_connection(true, false));
     assert_eq!(f.state.connection().state, PresenceState::Connected);
 }
 

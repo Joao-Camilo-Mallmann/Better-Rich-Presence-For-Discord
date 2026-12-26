@@ -53,6 +53,8 @@ Steps:
 3. Run the app, open the target application, and check that the Apps tab and the Status Preview show it.
 4. Open a pull request.
 
+Games do not belong in `apps.json`: Discord shows them by itself, and an entry here would stop that. See [docs/Games.md](docs/Games.md).
+
 ## Add an icon
 
 Icons are 512x512 PNGs with a transparent background in `public/assets/icons/`, generated from [theSVG](https://thesvg.org) logos. The full pipeline is in [docs/Icons.md](docs/Icons.md); the short version:

@@ -93,18 +93,19 @@ function AppRow({
   isAdded: boolean;
   onSelect: (app: DiscoveredApp) => void;
 }) {
+  const isBlocked = isAdded || app.game;
   return (
     <button
       onClick={() => onSelect(app)}
-      disabled={isAdded}
+      disabled={isBlocked}
       className={`flex items-center gap-3 px-3 py-2.5 text-left transition-all group neo-border-2 ${
-        isAdded
+        isBlocked
           ? "opacity-40 cursor-not-allowed bg-transparent"
           : "hover:bg-primary/15 cursor-pointer neo-press bg-surface-onyx/30"
       }`}
       style={{
         borderRadius: "6px",
-        boxShadow: isAdded ? "none" : "3px 3px 0 var(--neo-shadow-color)",
+        boxShadow: isBlocked ? "none" : "3px 3px 0 var(--neo-shadow-color)",
       }}
     >
       <AppIcon
@@ -116,11 +117,15 @@ function AppRow({
         <div className="font-bold text-ink text-sm truncate font-display">
           {app.display_name}
         </div>
-        <div className="text-[10px] text-muted-ink font-mono truncate">
-          {app.process_name}
-        </div>
+        {app.game && !isAdded ? (
+          <div className="text-[11px] text-ink">Discord shows this game by itself</div>
+        ) : (
+          <div className="text-[10px] text-muted-ink font-mono truncate">
+            {app.process_name}
+          </div>
+        )}
       </div>
-      {app.running && !isAdded && (
+      {app.running && !isBlocked && (
         <span className="text-[10px] font-bold text-green-accent font-display uppercase">
           Running
         </span>
@@ -129,6 +134,8 @@ function AppRow({
         <span className="text-[11px] font-extrabold text-green-accent flex items-center gap-1 font-display uppercase">
           <span aria-hidden>✓</span> Added
         </span>
+      ) : app.game ? (
+        <span className="text-[11px] font-extrabold text-ink font-display uppercase">Game</span>
       ) : (
         <span
           className="text-[11px] font-extrabold text-ink opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity px-2 py-1 neo-border-2 bg-primary font-display uppercase"

@@ -6,6 +6,8 @@ export interface DiscoveredApp {
   display_name: string;
   installed: boolean;
   running: boolean;
+  /** Discord shows it by itself, so it cannot be added. */
+  game: boolean;
 }
 
 /** Result of `discover_applications`. */

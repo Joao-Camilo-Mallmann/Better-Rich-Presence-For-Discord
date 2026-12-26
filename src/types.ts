@@ -65,6 +65,8 @@ export interface Settings {
   update_check_enabled: boolean;
   /** Whether page, document and media titles may appear in the Discord status. Off by default. */
   share_window_titles: boolean;
+  /** Whether games are left to Discord, which shows them by itself. On by default. */
+  let_discord_show_games: boolean;
 }
 
 export type UpdatePhase =

@@ -25,22 +25,26 @@ Every release has a section in [CHANGELOG.md](../CHANGELOG.md) that covers every
    node scripts/render-banner.mjs docs/banners/v1.2.0.html
    ```
 3. Set the same version in `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`, then run `cargo check` in `src-tauri/` so `Cargo.lock` follows. The version must be greater than the last release.
-4. Check it:
+4. Update the list of games that Discord shows by itself ([Games.md](Games.md#6-updating-the-list)) and look at the difference:
+   ```bash
+   npm run games:generate
+   ```
+5. Check it:
    ```bash
    node scripts/check-release.mjs v1.2.0
    ```
-5. Commit, then push a tag that matches:
+6. Commit, then push a tag that matches:
    ```bash
    git tag v1.2.0
    git push origin v1.2.0
    ```
-6. The [release workflow](../.github/workflows/release.yml) builds the packages into a **draft** release. Windows and Linux build one after the other, about 15 minutes each.
-7. Replace the draft's generated notes with the banner and the changelog section:
+7. The [release workflow](../.github/workflows/release.yml) builds the packages into a **draft** release. Windows and Linux build one after the other, about 15 minutes each.
+8. Replace the draft's generated notes with the banner and the changelog section:
    ```bash
    node scripts/release-notes.mjs 1.2.0 > notes.md
    gh release edit v1.2.0 --notes-file notes.md
    ```
-8. Install a package from the draft and try it. Then publish the draft as the latest release. Users see the update at their next check.
+9. Install a package from the draft and try it. Then publish the draft as the latest release. Users see the update at their next check.
 
 Do not mark the release as a pre-release: the updater ignores drafts and pre-releases. Do not delete `latest.json` or the packages from a published release.
 

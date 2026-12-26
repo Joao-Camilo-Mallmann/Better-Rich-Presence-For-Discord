@@ -102,6 +102,7 @@
 | **Claude Code Integration** | Live coding status via local HTTP lifecycle hooks with one-click setup in Settings. |
 | **Windows & Linux Support** | Native Win32 detection on Windows; X11, GNOME Wayland, Hyprland, Sway, and process-scan fallback on Linux. |
 | **Dynamic & Priority List Modes** | Follow the app in focus as you switch windows, or keep your highest-ranked app shown in Discord. Pick the mode at the top of the Apps tab; a tooltip explains each one. |
+| **Leaves Games to Discord** | While you play a game Discord recognizes, the app steps aside, so friends see the real game with its own artwork instead of a copy ([`docs/Games.md`](docs/Games.md)). |
 | **Anti-Flicker & Idle Detection** | Smooth debounced transitions and automatic idle status when you step away. |
 | **In-App Updates** | Tells you when a new version is out and installs it, signature-checked, when you ask. Can be turned off in Settings. |
 | **Lightweight Native Core** | Built with Rust, Tauri 2, React 19, and the React Compiler for minimal CPU and memory overhead. |
@@ -200,6 +201,10 @@ Yes. Windows uses native Win32 window and idle APIs. Linux supports X11, GNOME W
 ### How does it show VS Code and the language I am coding in?
 
 It parses the open filename from the editor's window title and shows the matching language icon. This works for VS Code, Cursor, JetBrains IDEs, Neovim, Zed, and Sublime Text, with no editor extension. See [Supported Editors and Language Icons](#supported-editors-and-language-icons).
+
+### Does it show my games?
+
+No, on purpose. Discord already shows the games it recognizes, with their own name and artwork. While you play one, Better Rich Presence shows nothing and the band reads **Paused for a game**. When you close it, your apps come back. To show games with Better Rich Presence instead, turn off **Settings → Discord → Let Discord show my games**. See [docs/Games.md](docs/Games.md).
 
 ### Does it show my window titles?
 
@@ -300,6 +305,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) for the build steps, the checklist
 ## Documentation
 
 - [docs/DESIGN.md](docs/DESIGN.md) — Visual design system tokens and Neo-Brutalist Arcade UI guidelines.
+- [docs/Games.md](docs/Games.md) — Which games are left to Discord, and how to update the list.
 - [docs/Icons.md](docs/Icons.md) — Single-source icon architecture and `thesvg` generation pipeline.
 - [docs/SettingRichPresence.md](docs/SettingRichPresence.md) — Discord Rich Presence setup and configuration reference.
 - [docs/Releasing.md](docs/Releasing.md) — Signing key, release workflow, and how in-app updates work.

@@ -22,6 +22,7 @@ const EDITABLE_KEYS: (keyof SettingsType)[] = [
   "use_custom_discord_application_id",
   "autostart_enabled",
   "share_window_titles",
+  "let_discord_show_games",
   "claude_code_enabled",
   "claude_code_timeout_minutes",
   "claude_code_show_chat_title",
@@ -284,6 +285,16 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
       </Group>
 
       <Group title="Discord">
+        <SettingRow
+          label="Let Discord show my games"
+          description="While you play a game Discord recognizes, Better RPC shows nothing and Discord shows the game by itself."
+        >
+          <Toggle
+            label="Let Discord show my games"
+            checked={draft.let_discord_show_games}
+            onChange={(v) => set("let_discord_show_games", v)}
+          />
+        </SettingRow>
         <SettingRow
           label="Use my own Discord Application ID"
           description="Off: use the ID configured for this build, when available. On: use an Application ID you own."
