@@ -86,6 +86,7 @@ All planning in this repository goes through OpenSpec (`openspec/`). Tasks live 
 Here are the key reference documents for this project:
 
 - [DESIGN.md](../docs/DESIGN.md): Defines the visual design system tokens (colors, typography, spacing, etc.) using a Neo-Brutalist Arcade theme inspired by Discord's gaming-native palette.
+- [HowItWorks.md](../docs/HowItWorks.md): Diagrams of the presence flow, the backend layers, and the app picker (`docs/diagrams/`). Update the diagrams in the same pull request when that flow changes.
 - [SettingRichPresence.md](../docs/SettingRichPresence.md): **IMPORTANT** Contains instructions and reference documentation on how to set up and update Discord Rich Presence within the application.
 - [Icons.md](../docs/Icons.md): Explains the single-source icon architecture — how `icon_url` in `apps.json` is rendered by the React UI and sent to Discord by the Rust engine — and how icons are generated from theSVG through `scripts/icon-sources.json` (`npm run assets:generate`).
 - [Games.md](../docs/Games.md): Games that Discord shows by itself are never published. Which ones is decided by `src-tauri/assets/games.txt`, generated with `npm run games:generate` (never edited by hand, never with Discord Application IDs). An entry in `apps.json` wins over it, so never add a game there. A program is asked about through `AppCatalog::is_game`; paths and launch arguments used for it are never logged, stored, or sent.

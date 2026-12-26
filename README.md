@@ -304,6 +304,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) for the build steps, the checklist
 
 ## Documentation
 
+- [docs/HowItWorks.md](docs/HowItWorks.md) — How the app works, in two diagrams: from your window to Discord, and the code layers.
 - [docs/DESIGN.md](docs/DESIGN.md) — Visual design system tokens and Neo-Brutalist Arcade UI guidelines.
 - [docs/Games.md](docs/Games.md) — Which games are left to Discord, and how to update the list.
 - [docs/Icons.md](docs/Icons.md) — Single-source icon architecture and `thesvg` generation pipeline.

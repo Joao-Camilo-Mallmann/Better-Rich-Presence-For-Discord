@@ -79,6 +79,7 @@ Logos are trademarks of their owners and are used only to identify the running a
 
 The full rules live in [.agents/AGENTS.md](.agents/AGENTS.md). The essentials:
 
+- **Start with the diagrams** in [docs/HowItWorks.md](docs/HowItWorks.md): how a window becomes a Discord status, and which file does what.
 - **Rust backend (`src-tauri/src/`)** follows Clean Architecture: `interface` depends on `application`, `application` on `domain`, and `infrastructure` on `application` and `domain`. `domain/` and `application/` never import `tauri`, `windows`, `reqwest`, or other adapters. OS-specific code lives only in `infrastructure/`, behind a port. Domain rules are pure and unit-tested.
 - **Frontend (`src/`)** is built with the React Compiler. Follow the Rules of React and do not add `memo`, `useMemo`, or `useCallback` for performance.
 - **UI** follows the design tokens in [docs/DESIGN.md](docs/DESIGN.md).
