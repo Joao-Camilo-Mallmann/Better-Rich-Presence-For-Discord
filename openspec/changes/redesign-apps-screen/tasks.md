@@ -3,6 +3,7 @@
 - [x] 1.1 The generated activity for every rule with the default text, with tests for empty lines, the old "Working", a renamed app, and a first line of the user's own
 
 - [x] 1.2 The user's name for a renamed editor, with tests
+- [x] 1.3 "Playing …" for media apps, with the artist and the song for Spotify, with tests
 
 ## 2. Add app
 
@@ -18,6 +19,9 @@
 - [x] 3.5 The new mode names in the Now and Settings views
 - [x] 3.6 Failed saves are reported and dropped; typed text survives picking another app
 - [x] 3.7 One list of apps that can run Claude Code on both sides, compared by `cargo test`
+
+- [x] 3.8 `preview_app_rule` with `domain/rule_preview.rs`, tested for every editor, the browsers that may show titles, terminals, mail, unknown apps and own text
+- [x] 3.9 The editor: preview, "Automatic" or "My own", switch for titles, one placeholder button, Name under "More options", Done until something changes
 
 ## 4. Verification
 

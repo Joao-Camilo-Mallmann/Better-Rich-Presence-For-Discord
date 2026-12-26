@@ -3,6 +3,12 @@
 /// Application ID supplied by this build, if configured.
 pub const BUILT_IN_CLIENT_ID: Option<u64> = parse_client_id(env!("BRP_DISCORD_CLIENT_ID"));
 
+/// Whether a presence goes to the application this build ships with, which has
+/// no images of its own.
+pub fn is_built_in(client_id: Option<u64>) -> bool {
+    client_id.is_some() && client_id == BUILT_IN_CLIENT_ID
+}
+
 /// Reads a decimal ID at compile time; anything else, and `0`, is no ID.
 const fn parse_client_id(raw: &str) -> Option<u64> {
     let bytes = raw.as_bytes();

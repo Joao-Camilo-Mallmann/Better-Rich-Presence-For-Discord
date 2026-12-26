@@ -29,6 +29,14 @@ A rule whose first line is empty or the app's name, and whose second line is emp
 
 The generated activity follows the title rules, so nothing new is published.
 
+### The preview comes from the backend
+What Discord shows depends on the app's kind, on whether its window may be private, on the name of the Discord application and on what the user typed. A copy of those rules in the frontend would drift from the real ones, so `preview_app_rule` runs an unsaved rule through `window_view` and `prepare_for_discord` with an invented window title (`Page title`, `main.py - my-project`). A real title would be personal data on screen, and the app may not be open. The answer also says which placeholder works for the app and whether it can show titles, so the frontend lists no categories or browsers of its own. For a game that is left to Discord it says so, because a rule for such a game is not used and a preview would promise something friends never see.
+
+The name of a Discord application the user entered is not looked up while they type; the preview then shows the app's name in its place.
+
+### A switch for titles that never returns to "follow the setting"
+"Default / Show / Hide" needed a tooltip for each option. The switch shows what happens now and saves `true` or `false` once it is used. Turning it off has to stay `false`: saved as "follow the setting", a later change in Settings would publish a title the user had hidden here. Following the setting again means adding the app again, which nobody is expected to need.
+
 ### A native dialog
 `<dialog>` with `showModal()` keeps the keyboard inside, closes with Escape and gives focus back. The previous picker did this by hand, and only partly.
 

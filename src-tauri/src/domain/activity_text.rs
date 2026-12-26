@@ -25,8 +25,16 @@ pub fn format_app_presence(
     window_title: &str,
 ) -> String {
     let title = window_title.trim();
-    let subject = title_subject(title);
-    let has_subject = !subject.is_empty() && !subject.eq_ignore_ascii_case(app_name);
+    // Spotify's title is `Artist - Song`, or its own name and plan while nothing plays.
+    let is_spotify = app_id == "spotify";
+    let subject = if is_spotify {
+        title
+    } else {
+        title_subject(title)
+    };
+    let has_subject = !subject.is_empty()
+        && !subject.eq_ignore_ascii_case(app_name)
+        && !(is_spotify && subject.starts_with("Spotify"));
 
     match category {
         "editor" => {
@@ -58,7 +66,7 @@ pub fn format_app_presence(
         "design" => "Designing".to_string(),
         "developer" if has_subject => format!("Developing {}", subject),
         "developer" => "Developing".to_string(),
-        "media" if has_subject => format!("Watching / Listening to {}", subject),
+        "media" if has_subject => format!("Playing {}", subject),
         "media" => "Playing media".to_string(),
         // Stores and launchers: Discord shows the games themselves.
         "gaming" => "Browsing games".to_string(),
@@ -216,12 +224,26 @@ mod tests {
     fn media_names_the_track() {
         assert_eq!(
             format_app_presence("media", "vlc", "VLC", "song.mp3 - VLC media player"),
-            "Watching / Listening to song.mp3"
+            "Playing song.mp3"
         );
         assert_eq!(
             format_app_presence("media", "vlc", "VLC", "VLC"),
             "Playing media"
         );
+    }
+
+    #[test]
+    fn spotify_names_the_artist_and_the_song() {
+        let spotify = |title| format_app_presence("media", "spotify", "Spotify", title);
+        assert_eq!(spotify("Artist - Song"), "Playing Artist - Song");
+        assert_eq!(
+            spotify("Artist - Song - Live at the Hall"),
+            "Playing Artist - Song - Live at the Hall"
+        );
+        // Its titles while nothing plays.
+        for idle in ["Spotify", "Spotify Free", "Spotify Premium", ""] {
+            assert_eq!(spotify(idle), "Playing media", "{idle}");
+        }
     }
 
     #[test]

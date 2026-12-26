@@ -16,6 +16,7 @@ pub mod presence;
 pub mod priority;
 pub mod rule;
 pub mod rule_match;
+pub mod rule_preview;
 pub mod settings;
 pub mod startup;
 pub mod text;

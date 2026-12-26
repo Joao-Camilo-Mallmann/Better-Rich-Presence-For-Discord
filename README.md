@@ -208,7 +208,7 @@ No, on purpose. Discord already shows the games it recognizes, with their own na
 
 ### Does it show my window titles?
 
-Not unless you turn it on. By default Discord gets the app name and a generic activity such as `Browsing the web`. **Settings → Privacy → Show window titles on Discord** adds page, document, and media titles. Each app in the Apps tab also has a **Window title** choice (Default, Show, or Hide) that overrides the switch for that app. Even then:
+Not unless you turn it on. By default Discord gets the app name and a generic activity such as `Browsing the web`. **Settings → Privacy → Show window titles on Discord** adds page, document, and media titles. An app in your list has its own switch for this in its editor, which overrides the setting for that app. Even then:
 
 - A title with an email address, a link, a file path, or an IP address is left out.
 - Terminals, SSH and remote-desktop tools, mail clients, chat apps, and security apps never show their title.

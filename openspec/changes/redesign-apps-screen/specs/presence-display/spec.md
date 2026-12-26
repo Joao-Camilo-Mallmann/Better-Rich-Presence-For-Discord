@@ -33,6 +33,21 @@ A rule SHALL carry `share_window_title`: `true`, `false`, or not set. `true` tur
 
 ## ADDED Requirements
 
+### Requirement: Media text names what is playing
+When title sharing is on for a media app, its automatic text SHALL read `Playing` followed by the title without the app's own name. For Spotify, whose title is the artist and the song, the whole title SHALL be used, and its idle titles (`Spotify`, `Spotify Free`, `Spotify Premium`) SHALL give `Playing media`.
+
+#### Scenario: A song in Spotify
+- **WHEN** title sharing is on for Spotify and its window title is `Artist - Song`
+- **THEN** `state` is `Playing Artist - Song`
+
+#### Scenario: A file in VLC
+- **WHEN** title sharing is on for VLC and its window title is `song.mp3 - VLC media player`
+- **THEN** `state` is `Playing song.mp3`
+
+#### Scenario: Nothing plays in Spotify
+- **WHEN** title sharing is on for Spotify and its window title is `Spotify Premium`
+- **THEN** `state` is `Playing media`
+
 ### Requirement: A name the user gave an app is shown
 When an enabled rule's name is not the one the app came with (its catalog name, or a name made from its process name), `details` and `large_text` SHALL use the rule's name, also for editors that show file and workspace.
 

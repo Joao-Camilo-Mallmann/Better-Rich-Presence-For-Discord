@@ -34,6 +34,7 @@ Paths are relative to `src-tauri/src/`.
 | What wins: away, Claude Code, or the window | `domain/decision.rs` |
 | Which rule applies to an app | `domain/rule_match.rs` |
 | When a window title may be shown | `domain/title_privacy.rs` |
+| The preview while an app is edited | `domain/rule_preview.rs` |
 | The text and images of the card | `domain/window_presence.rs` |
 | Waiting and the 15-second limit | `application/engine.rs` |
 | The connection to Discord | `infrastructure/discord.rs` |

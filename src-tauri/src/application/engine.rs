@@ -15,7 +15,7 @@ use crate::application::discord::EngineCommand;
 use crate::application::events::EngineEvent;
 use crate::application::ports::{DiscordApp, EngineLookups, UiEvent};
 use crate::application::state::{AppState, ClaudeSessions};
-use crate::domain::application_id::BUILT_IN_CLIENT_ID;
+use crate::domain::application_id::is_built_in;
 use crate::domain::catalog::AppCatalog;
 use crate::domain::claude_code::{ClaudeHookPayload, ClaudeSessionTracker};
 use crate::domain::decision::{decide, Source, WindowState};
@@ -575,12 +575,6 @@ impl<L: EngineLookups> PresenceEngine<L> {
         self.state.set_presence(&self.shown);
         self.state.refresh_tray();
     }
-}
-
-/// Whether a presence goes to the application this build ships with, which has
-/// no images of its own.
-fn is_built_in(client_id: Option<u64>) -> bool {
-    client_id.is_some() && client_id == BUILT_IN_CLIENT_ID
 }
 
 #[cfg(test)]

@@ -176,7 +176,7 @@ export function AppList({
               <li
                 key={rule.process_name}
                 data-app={rule.process_name}
-                className={`${itemClass} scroll-mt-3`}
+                className={`${itemClass} scroll-my-3`}
                 style={dragStyle(drag, idx)}
                 onPointerDown={(event) => onPointerDown(event, idx)}
                 onDragStart={(event) => event.preventDefault()}

@@ -30,6 +30,17 @@ export interface PresenceData {
   timestamp: number | null;
 }
 
+/** How a rule would look on Discord, and what can be changed for its app. */
+export interface RulePreview {
+  presence: PresenceData;
+  /** What can be added to the user's own text; `null` when it would be left out. */
+  placeholder: "{title}" | "{file}" | null;
+  /** Whether automatic text names what is open; `null` when this app gives no choice. */
+  shares_title: boolean | null;
+  /** Whether Discord shows this game by itself, so the rule is not used. */
+  left_to_discord: boolean;
+}
+
 export interface ConnectionInfo {
   connected: boolean;
   state: PresenceState;

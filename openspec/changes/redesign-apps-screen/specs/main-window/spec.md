@@ -64,32 +64,74 @@ Positions, move controls and dragging SHALL be offered only where order has an e
 - **THEN** the app stays hidden
 
 ### Requirement: App editing
-Editing an app SHALL offer the fields Name, First line and Second line. Lines that still have the default text SHALL be shown empty, with "Automatic" as the hint of the second one. Below the lines, the buttons "Window title" and "File name" SHALL add `{title}` or `{file}` at the cursor of the line last edited (First line when neither was edited), and each button SHALL explain its placeholder in a tooltip on hover and keyboard focus; the `{title}` tooltip says when the title is left out. Image, Discord application ID and the process the app matches SHALL be under "More options", and the application ID SHALL be marked optional. "More options" SHALL start open when Image or the application ID is in use. Save, Cancel and Remove actions SHALL be available, and all labels SHALL be in English.
+The editor of an app SHALL start with a preview of what friends see for the text being edited, drawn like an activity on Discord and kept up to date with every change. The backend SHALL make the preview with the same rules as the presence it publishes, from an invented window title, never from a real one. Without a preview, editing SHALL still work.
+
+Below it, the choice "Text" SHALL offer "Automatic" and "My own". "My own" SHALL show the fields First line and Second line, empty where the text is still the default. Switching to "Automatic" SHALL keep what was typed until the editor closes, and saving it SHALL save both lines empty. With "My own", one button SHALL add the placeholder that is useful for the app at the cursor of the line last edited (Second line when neither was edited): "Add file name" (`{file}`) for editors, "Add window title" (`{title}`) for other apps, and none where the title would always be left out.
+
+Name, Image, Discord application ID and the process the app matches SHALL be under "More options", and the application ID SHALL be marked optional. "More options" SHALL start open when Image or the application ID is in use. An empty Image SHALL mean the app's icon. An image address SHALL not be loaded before the user has left its field. Remove SHALL always be available; Save and Cancel SHALL take the place of Done once something was changed. Opening an editor SHALL bring its card into view. All labels SHALL be in English.
+
+#### Scenario: Nothing to fill in
+- **WHEN** the user opens the editor of an app that was added and never edited
+- **THEN** the preview shows the app's name and its automatic text, "Automatic" is selected, no text field is shown and the buttons are Remove and Done
+
+#### Scenario: The preview follows the text
+- **WHEN** the user selects "My own" for Spotify and types `Friday mix` in First line
+- **THEN** the preview shows the line `Spotify - Friday mix` before anything is saved
 
 #### Scenario: Save an edit
-- **WHEN** the user changes the first line and selects Save
+- **WHEN** the user changes the first line and selects Save, or presses Enter in the field
 - **THEN** the change is saved and the row's preview line shows the new text
 
 #### Scenario: Cancel an edit
 - **WHEN** the user changes a field and selects Cancel
 - **THEN** the change is discarded and the edit form closes
 
+#### Scenario: Back to automatic text
+- **WHEN** an app has text of its own and the user selects "Automatic" and Save
+- **THEN** both lines are saved empty and Discord shows the automatic text
+
 #### Scenario: Insert a placeholder
-- **WHEN** the user types `Reading ` in Second line and selects "Window title"
+- **WHEN** the user types `Reading ` in Second line and selects "Add window title"
 - **THEN** Second line reads `Reading {title}` and the cursor is after the placeholder
+
+#### Scenario: No placeholder that does nothing
+- **WHEN** the user selects "My own" for Windows Terminal or Google Chrome
+- **THEN** no button to add a window title is shown
 
 #### Scenario: Advanced fields are folded away
 - **WHEN** the user opens the editor of an app that uses the automatic image and no application ID
-- **THEN** Image, Discord application ID and the matched process are hidden until the user opens "More options"
+- **THEN** Name, Image, Discord application ID and the matched process are hidden until the user opens "More options"
 
-#### Scenario: App with automatic text
-- **WHEN** the user opens the editor of an app that was added and never edited
-- **THEN** both lines are empty, the first shows the app's name as a hint and the second "Automatic"
-- **AND** the row's preview reads "Automatic text"
+#### Scenario: Switched off app
+- **WHEN** the user switches an app off while its editor is open and nothing was typed
+- **THEN** the editor says the app is hidden and still offers Done, not Save
+
+#### Scenario: Game that Discord shows by itself
+- **WHEN** "Let Discord show my games" is on and the user opens the editor of a game Discord recognizes
+- **THEN** the editor says that Discord shows the game by itself and names the setting, and offers only Remove and Done
 
 #### Scenario: Picked app with advanced fields in use
 - **WHEN** the user picks an app in "Add app" that is in the list with its own image or application ID
 - **THEN** its editor opens with "More options" open
+
+### Requirement: Window-title choice on the app card
+With "Automatic" text, the editor of an app card SHALL offer a switch that decides whether the text names what is open: "Show the page you're on" for browsers, "Show what's playing" for media and "Show what's open" for other apps, with a sentence saying who can read it. It SHALL show the rule's `share_window_title`, or the setting "Show window titles on Discord" when the rule has none, and save `true` or `false` with the card's Save button. A rule whose switch was never used SHALL keep following the setting. The switch SHALL be offered only for catalog apps in the categories `browser`, `productivity`, `design`, `developer` and `media`, and among browsers only for `firefox`, `librewolf`, `zen` and `edge`. For any other browser the card SHALL say why the page is never shown.
+
+#### Scenario: App that can show its title
+- **WHEN** the user opens the editor of the Firefox card, whose rule never set a choice, and the setting is off
+- **THEN** the switch "Show the page you're on" is shown and is off
+
+#### Scenario: Choosing to show the title for one app
+- **WHEN** the user turns the switch on for Firefox and saves
+- **THEN** the preview has shown an example with a page title and the rule is saved with `share_window_title: true`
+
+#### Scenario: Switched off again
+- **WHEN** the user turns the switch on and off again and saves
+- **THEN** the rule is saved with `share_window_title: false`, so turning the setting on later does not show the title of this app
+
+#### Scenario: Locked app
+- **WHEN** the user opens the editor of the Windows Terminal, Outlook or Google Chrome card
+- **THEN** no switch is offered, and the Google Chrome card says that Chrome does not tell which windows are private
 
 ### Requirement: App picker
 The app picker SHALL list running and installed apps that can be added, show running apps without waiting for installed ones, and close when the user presses Escape or clicks outside it. It SHALL offer a search by app name or process name and SHALL show every app in exactly one group: "Already in your list", "Games" (which cannot be added), "Open now", "On this computer" for installed apps the catalog knows, and "Other programs" for the rest. "Other programs" SHALL be folded, show how many there are, and be unfolded while there is a search text. File names SHALL be shown only for apps that share a name. An app counts as configured when an existing rule already covers it.

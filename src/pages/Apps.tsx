@@ -43,9 +43,9 @@ const NEW_LIST_TEXT: Record<Mode, string> = {
 };
 
 const ADDED_TEXT: Record<Mode, string> = {
-  dynamic: "Added. To hide it, switch it off. To change what friends see, edit the text.",
+  dynamic: "Added. To hide it, use the switch above.",
   priority:
-    "Added at the end of your list. To hide it, switch it off. To show it before other apps, move it up.",
+    "Added at the end of your list. To hide it, use the switch above. To show it before other apps, use the arrows.",
 };
 
 /** A shorter list is quicker to read than to search. */
