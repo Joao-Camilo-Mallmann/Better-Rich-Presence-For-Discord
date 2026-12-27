@@ -39,6 +39,12 @@ use crate::interface::update::{AppUpdateService, TauriUpdateNotifier};
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
+        // First, so a second start ends before it sets anything up.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if !domain::startup::should_start_minimized(args) {
+                interface::tray::restore_main_window(app);
+            }
+        }))
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
