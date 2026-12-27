@@ -131,11 +131,15 @@ The system SHALL skip a Discord update only when every presence field except the
 - **THEN** the system sends the new presence to Discord
 
 ### Requirement: Default and idle presence text is English
-The presence shown before any app is detected SHALL read `Browsing the PC` / `Just chilling...`. The idle presence SHALL use `Idle` as its state and image text, and the user's idle message as `details`.
+When a presence is shown and no app has been seen yet, it SHALL read `Browsing the PC` / `Just chilling...`. While nothing is sent to Discord, no presence SHALL be reported to the window or the tray. The idle presence SHALL use `Idle` as its state and image text, and the user's idle message as `details`.
 
 #### Scenario: Idle presence text
 - **WHEN** the user goes idle with idle message `Away`
 - **THEN** `details` is `Away`, `state` is `Idle` and the large image text is `Idle`
+
+#### Scenario: Hidden app
+- **WHEN** a hidden app comes to the front and the activity is cleared
+- **THEN** the window and the tray are told that nothing is shown
 
 ### Requirement: Status Preview mirrors the Discord activity
 The Status Preview SHALL render the presence the way Discord does: the large image from the same URL (with an optional small-image corner badge and tooltip when present), `activity_name` as the bold title, then `details`, `state`, and the elapsed timer. Above the card body it SHALL show the member-list line `Playing <details>`.
@@ -275,7 +279,7 @@ Title sharing is on for an app when its rule sets `share_window_title` to `true`
 - **THEN** `details` is `Visual Studio Code · my-project` and `state` is `Editing main.rs (Rust)`
 
 ### Requirement: Each app can override the title-sharing setting
-A rule SHALL carry `share_window_title`: `true`, `false`, or not set. `true` turns title sharing on for that app and `false` turns it off, whatever `share_window_titles` is; not set follows `share_window_titles`. Rules saved by a version without the field SHALL read as not set. The override SHALL NOT lift any other rule: never-title categories, browser windows that are not `Normal`, and sensitive text still withhold the title. When title sharing is on for an app that is not an editor and its rule still has the default text, `state` SHALL be the generated activity whenever there is title text to show.
+A rule SHALL carry `share_window_title`: `true`, `false`, or not set. `true` turns title sharing on for that app and `false` turns it off, whatever `share_window_titles` is; not set follows `share_window_titles`. Rules saved by a version without the field SHALL read as not set. The override SHALL NOT lift any other rule: never-title categories, browser windows that are not `Normal`, and sensitive text still withhold the title. A rule has the default text when its first line is empty or the app's name and its second line is empty or `Working`. For an app that is not an editor, `state` of such a rule SHALL be the generated activity, with title text only when title sharing is on for the app.
 
 #### Scenario: App turned on while the setting is off
 - **WHEN** `share_window_titles` is `false` and an enabled rule for `firefox.exe` with default text has `share_window_title: true` and the window title is `GitHub — Mozilla Firefox`
@@ -283,7 +287,7 @@ A rule SHALL carry `share_window_title`: `true`, `false`, or not set. `true` tur
 
 #### Scenario: App turned off while the setting is on
 - **WHEN** `share_window_titles` is `true` and an enabled rule for `notion.exe` with default text has `share_window_title: false` and the window title is `Roadmap - Notion`
-- **THEN** `state` is the rule's own text and contains no title text
+- **THEN** `state` is `Working` and contains no title text
 
 #### Scenario: Rule without a choice follows the setting
 - **WHEN** `share_window_titles` is `true` and an enabled rule for `notion.exe` with default text does not set `share_window_title` and the window title is `Roadmap - Notion`
@@ -297,8 +301,16 @@ A rule SHALL carry `share_window_title`: `true`, `false`, or not set. `true` tur
 - **WHEN** a rule with details `Reading` and state `Quietly` has `share_window_title: true`
 - **THEN** `details` and `state` are the rule's text
 
+#### Scenario: App added and never edited
+- **WHEN** a media player has an enabled rule with empty text lines and title sharing is off
+- **THEN** `details` is the app's name and `state` is `Playing media`
+
+#### Scenario: Only a first line of the user's own
+- **WHEN** a rule has details `Reading` and an empty second line
+- **THEN** `state` is empty
+
 ### Requirement: Terminal, remote-access, mail, chat and security apps never publish title text
-The catalog SHALL place terminal emulators and shells in the category `terminal`, SSH, file-transfer and remote-desktop clients in `remote`, and mail clients in `mail`. Apps in the categories `terminal`, `remote`, `mail`, `communication` and `security` SHALL never publish window-title text, in a generated presence or through a rule placeholder, whatever `share_window_titles` is. The generic activities SHALL be `Using the terminal` for `terminal`, `Working on a remote machine` for `remote` and `Checking email` for `mail`. `database`, `data` and `gaming` catalog apps and apps not in the catalog SHALL keep their generic activity in generated presences.
+The catalog SHALL place terminal emulators and shells in the category `terminal`, SSH, file-transfer and remote-desktop clients in `remote`, mail clients in `mail`, and game stores and launchers in `gaming`. Apps in the categories `terminal`, `remote`, `mail`, `communication`, `gaming` and `security` SHALL never publish window-title text, in a generated presence or through a rule placeholder, whatever `share_window_titles` is. The generic activities SHALL be `Using the terminal` for `terminal`, `Working on a remote machine` for `remote` `Checking email` for `mail` and `Browsing games` for `gaming`. `database` and `data` catalog apps and apps not in the catalog SHALL keep their generic activity in generated presences.
 
 #### Scenario: Terminal window
 - **WHEN** `share_window_titles` is `true` and the foreground app is `Windows Terminal` with window title `user@devbox: ~/projects/demo`
@@ -314,6 +326,14 @@ The catalog SHALL place terminal emulators and shells in the category `terminal`
 
 #### Scenario: Rule for a terminal with a title placeholder
 - **WHEN** an enabled rule for `windowsterminal.exe` has state `{title}` and the window title is `user@devbox: ~/projects/demo`
+- **THEN** `{title}` renders as empty text
+
+#### Scenario: Game launcher
+- **WHEN** `share_window_titles` is `true` and the foreground app is `Steam`, whose chat window has a friend's name as its title
+- **THEN** `details` is `Steam` and `state` is `Browsing games`
+
+#### Scenario: Rule for a game launcher with a title placeholder
+- **WHEN** an enabled rule for `steam.exe` has state `{title}`
 - **THEN** `{title}` renders as empty text
 
 ### Requirement: Sensitive text is never published
@@ -351,4 +371,52 @@ When the text is sensitive the system SHALL withhold the whole title, not mask p
 #### Scenario: Rule placeholder with sensitive text
 - **WHEN** a rule with details `Writing {title}` matches a window titled `Draft for user@example.com`
 - **THEN** `{title}` renders as empty text
+
+### Requirement: Editor names are never a path or a computer
+A file or workspace name read from an editor's window title SHALL be left out when it holds a folder path, an address or a computer name such as `user@host`. A file with a known language keeps its name.
+
+#### Scenario: Default title of Emacs
+- **WHEN** Emacs is in front with the title `emacs@<computer>`
+- **THEN** the presence names Emacs and not the computer
+
+#### Scenario: Folder path in the title
+- **WHEN** an editor's title holds the full path of a folder
+- **THEN** the path is not shown
+
+#### Scenario: File name that looks like an address
+- **WHEN** the open file is `logo@2x.ts`
+- **THEN** the presence reads `Editing logo@2x.ts (TypeScript)`
+
+### Requirement: Store apps are known by their own program
+On Windows, a focused Microsoft Store app SHALL be identified by the program that draws its content, and not by the Windows program that frames the windows of all Store apps, so that the entry "Add app" offers for it applies.
+
+#### Scenario: Store app switched off in the list
+- **WHEN** a Store app that the user switched off in the list is in front
+- **THEN** nothing is shown on Discord
+
+### Requirement: Media text names what is playing
+When title sharing is on for a media app, its automatic text SHALL read `Playing` followed by the title without the app's own name. For Spotify, whose title is the artist and the song, the whole title SHALL be used, and its idle titles (`Spotify`, `Spotify Free`, `Spotify Premium`) SHALL give `Playing media`.
+
+#### Scenario: A song in Spotify
+- **WHEN** title sharing is on for Spotify and its window title is `Artist - Song`
+- **THEN** `state` is `Playing Artist - Song`
+
+#### Scenario: A file in VLC
+- **WHEN** title sharing is on for VLC and its window title is `song.mp3 - VLC media player`
+- **THEN** `state` is `Playing song.mp3`
+
+#### Scenario: Nothing plays in Spotify
+- **WHEN** title sharing is on for Spotify and its window title is `Spotify Premium`
+- **THEN** `state` is `Playing media`
+
+### Requirement: A name the user gave an app is shown
+When an enabled rule's name is not the one the app came with (its catalog name, or a name made from its process name), `details` and `large_text` SHALL use the rule's name, also for editors that show file and workspace.
+
+#### Scenario: Renamed editor
+- **WHEN** the rule for `code.exe` was renamed to `Work` and has the default text, and the window title is `main.rs - my-project - Visual Studio Code`
+- **THEN** `details` is `Work · my-project`, `state` is `Editing main.rs (Rust)` and `large_text` is `Work`
+
+#### Scenario: Name that came with the app
+- **WHEN** the rule for `code.exe` is named `Visual Studio Code` and the window title is `main.rs - my-project - VSCodium`
+- **THEN** `details` is `VSCodium · my-project`
 

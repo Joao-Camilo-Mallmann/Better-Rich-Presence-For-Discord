@@ -21,8 +21,8 @@
 ## 4. Verification
 
 - [x] 4.1 `cargo fmt --all --check`, `cargo clippy`, `cargo test --locked`, `bun run build`, `bun run compiler:check`, `bun run test`
-- [ ] 4.2 Type check of the Linux code; `verify.yml` green on both systems
-- [ ] 4.3 `openspec validate native-game-status --strict`
+- [x] 4.2 Type check of the Linux code; `verify.yml` green on both systems
+- [x] 4.3 `openspec validate native-game-status --strict`
 
 ## 5. Checks in the running app
 

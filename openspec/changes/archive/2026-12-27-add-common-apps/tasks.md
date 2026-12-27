@@ -12,7 +12,7 @@
 
 - [x] 3.1 `cargo fmt --all --check`, `cargo test --locked`, `bun run test`, `bun run build`
 - [x] 3.2 `openspec validate add-common-apps --strict`
-- [ ] 3.3 `verify.yml` green on both systems
+- [x] 3.3 `verify.yml` green on both systems
 
 ## 4. Documentation
 

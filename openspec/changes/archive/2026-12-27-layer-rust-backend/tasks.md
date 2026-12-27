@@ -4,7 +4,7 @@ One commit per numbered task unless noted. Every commit passes `cargo fmt --all 
 
 ## 1. Safety net
 
-- [ ] 1.1 Confirm `fix-app-identity` is merged and archived and `openspec list` shows no other work in progress
+- [x] 1.1 Confirm `fix-app-identity` is merged and archived and `openspec list` shows no other work in progress
 - [x] 1.2 Get the answer to D2 in `design.md`
 - [x] 1.3 Add an integrity test that every command called and event listened to in `src/` exists in the backend. It must understand the helpers that wrap `invoke` (`useAppRules.ts`, `useUpdate.ts`) and calls that span lines
 - [x] 1.4 Add `component_tag` tests that use `module_path!()` in each module with its own log tag
@@ -53,10 +53,10 @@ One commit per numbered task unless noted. Every commit passes `cargo fmt --all 
 
 ## 8. Verification
 
-- [ ] 8.1 `cargo test --locked`, `bun run build`, `bun run compiler:check`, `bun run test`; `verify.yml` green on both systems
+- [x] 8.1 `cargo test --locked`, `bun run build`, `bun run compiler:check`, `bun run test`; `verify.yml` green on both systems
 - [ ] 8.2 In the running app on Windows and Linux: presence for a rule app and an editor, idle and back, both presence modes, rule edits, settings, sharing on and off from the window and the tray, Claude Code connect and disconnect, Discord restart, start with `--minimized`
 - [ ] 8.3 Compare the terminal log of one short session before and after: same tags and transitions
-- [ ] 8.4 `openspec validate layer-rust-backend --strict`
+- [x] 8.4 `openspec validate layer-rust-backend --strict`
 
 ## 9. Documentation
 

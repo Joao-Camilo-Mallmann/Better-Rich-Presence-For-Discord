@@ -2,7 +2,7 @@
 
 ## 1. Make the loop testable
 
-- [ ] 1.1 Confirm `layer-rust-backend` is merged and archived
+- [x] 1.1 Confirm `layer-rust-backend` is merged and archived
 - [x] 1.2 Get the answer to D3 in `design.md`
 - [x] 1.3 Pass the wall clock into the engine; add Tokio's `test-util` for tests
 - [x] 1.4 Build a test harness: fake lookups, recording notifier, the receiving end of the Discord channel, paused time
@@ -33,7 +33,7 @@
 
 ## 5. Verification
 
-- [ ] 5.1 `cargo fmt --all --check`, `cargo test --locked`; `verify.yml` green on both systems
+- [x] 5.1 `cargo fmt --all --check`, `cargo test --locked`; `verify.yml` green on both systems
 - [x] 5.2 Add `tokio::spawn` to the forbidden list for `application/` in `tests/integrity/layers.rs`
 - [ ] 5.3 In the running app: quick switches, idle and back from an editor and from a disabled app, Claude Code start and end, Discord restart with a private window, sharing off and on
 - [x] 5.4 `openspec validate simplify-presence-engine --strict`

@@ -11,7 +11,7 @@
 ## 3. Verification
 
 - [x] 3.1 `cargo fmt --all --check`, `cargo clippy`, `cargo test --locked`
-- [ ] 3.2 Type check of the Linux code (done); `verify.yml` green on both systems
+- [x] 3.2 Type check of the Linux code (done); `verify.yml` green on both systems
 - [x] 3.3 Windows: open "Add app" in the running app and compare the running programs with the ones on the screen
 - [x] 3.4 Windows: Explorer and Remote Desktop are listed while open and not after, a Store app outside the catalog is listed on screen and minimized
 - [ ] 3.5 Linux: the same on a GNOME or KDE desktop

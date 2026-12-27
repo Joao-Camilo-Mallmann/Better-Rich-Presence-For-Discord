@@ -2,7 +2,7 @@
 
 ## 0. Phase 0: baseline (maintainer actions; blocks everything below)
 
-- [ ] 0.1 On `dev`, fix the reconnect case: after a clear, `PresenceEngine` keeps client id `0`, and `sync_state` resends it when Discord reconnects, which makes `rpc_thread_main` shut the client down. While nothing is shown, a reconnect must send nothing. Found by reading. Fixed in its own pull request into `dev`, with a test of the decision; confirm it in the running app (focus an app with a disabled rule, restart Discord)
+- [x] 0.1 On `dev`, fix the reconnect case: after a clear, `PresenceEngine` keeps client id `0`, and `sync_state` resends it when Discord reconnects, which makes `rpc_thread_main` shut the client down. While nothing is shown, a reconnect must send nothing. Found by reading. Fixed in its own pull request into `dev`, with a test of the decision; confirm it in the running app (focus an app with a disabled rule, restart Discord)
 - [ ] 0.2 Merge `dev` into `main`, and publish the local-only Netlify commit
 - [ ] 0.3 Finish the open verification tasks of `first-run-onboarding`, `stationary-mechanical-controls` and `user-owned-discord-application-id`, then archive the three changes
 - [ ] 0.4 Confirm `verify.yml` is green on `main` for Windows and Ubuntu; it is the only place Linux code is compiled when working on Windows
@@ -39,12 +39,12 @@ Each task commits its tests together with the code that makes them pass, so ever
 
 ## 5. Verification
 
-- [ ] 5.1 `cargo fmt --all --check` and `cargo test --locked` in `src-tauri/`; `bun run build`, `bun run compiler:check`, `bun run test`
-- [ ] 5.2 `verify.yml` green on Windows and Ubuntu
+- [x] 5.1 `cargo fmt --all --check` and `cargo test --locked` in `src-tauri/`; `bun run build`, `bun run compiler:check`, `bun run test`
+- [x] 5.2 `verify.yml` green on Windows and Ubuntu
 - [ ] 5.3 In the running app on Windows: Chrome without a rule, an Edge rule in both modes, an InPrivate Edge window, a repaired rule
-- [ ] 5.4 `openspec validate fix-app-identity --strict`
+- [x] 5.4 `openspec validate fix-app-identity --strict`
 
 ## 6. Documentation
 
-- [ ] 6.1 List the four visible effects from `proposal.md` for the next release notes
+- [x] 6.1 List the four visible effects from `proposal.md` for the next release notes
 - [x] 6.2 Update `.agents/AGENTS.md` if conventions, workflows, or reference docs changed (mark N/A otherwise): the one-owner rule and the new domain files

@@ -2,7 +2,7 @@
 
 ## 1. Check the assumptions
 
-- [ ] 1.1 Confirm `simplify-presence-engine` is merged and archived
+- [x] 1.1 Confirm `simplify-presence-engine` is merged and archived
 - [ ] 1.2 On a Linux desktop, compare the picker's installed apps with the system's app menu; update design decision 2 if the result contradicts it
 - [ ] 1.3 On a second Windows computer, repeat the AppsFolder count and time, and count `Update.exe`, `--processStart` and `*_proxy.exe` targets
 
@@ -33,10 +33,10 @@
 
 ## 6. Verification
 
-- [ ] 6.1 `cargo fmt --all --check`, `cargo test --locked`, `bun run build`, `bun run compiler:check`, `bun run test`; `verify.yml` green on both systems
+- [x] 6.1 `cargo fmt --all --check`, `cargo test --locked`, `bun run build`, `bun run compiler:check`, `bun run test`; `verify.yml` green on both systems
 - [ ] 6.2 On Windows and Linux: add an app that is not running, start it, and see its rule applied
 - [ ] 6.3 Read the log of a discovery run and confirm it holds no paths or app names
-- [ ] 6.4 `openspec validate add-app-discovery --strict`
+- [x] 6.4 `openspec validate add-app-discovery --strict`
 
 ## 7. Documentation
 

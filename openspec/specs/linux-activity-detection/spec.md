@@ -112,10 +112,10 @@ The system SHALL report idle time to the engine at least once per idle minute, s
 
 #### Scenario: User returns
 - **WHEN** the idle presence is shown and the user moves the mouse
-- **THEN** the previous presence is restored within one polling interval
+- **THEN** the presence for the current window or Claude Code session is shown within one polling interval, subject to Discord's rate limit
 
 ### Requirement: Running process list on Linux
-On Linux the running-process list offered to the user SHALL contain only the current user's processes that have an executable, named by executable file name, excluding kernel threads, the app itself, and common desktop daemons.
+On Linux the running-process list offered to the user SHALL contain only the current user's processes that have an executable, named by executable file name, excluding kernel threads, the app itself, and common desktop daemons. A browser that runs under another browser's executable name SHALL be named by its own catalog id, found from its executable path.
 
 #### Scenario: Kernel threads hidden
 - **WHEN** the user opens the process picker on Linux
@@ -124,6 +124,10 @@ On Linux the running-process list offered to the user SHALL contain only the cur
 #### Scenario: User application listed
 - **WHEN** Firefox is running for the current user
 - **THEN** the picker lists `firefox`
+
+#### Scenario: Browser fork
+- **WHEN** a browser from the catalog runs from its own install folder under the executable name `chrome`
+- **THEN** the picker lists it under its own name and not as Google Chrome
 
 ### Requirement: Priority list mode on Linux
 When Priority list mode is selected on Linux, the system SHALL report the highest-priority running rule application, with its window title when a backend can list windows, and SHALL flag it as prioritized when it is not the focused application.
