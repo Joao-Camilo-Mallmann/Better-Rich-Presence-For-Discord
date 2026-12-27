@@ -44,6 +44,7 @@ function shareTitleLabel(category: string | undefined): string {
 
 const labelCls = "text-[12px] font-semibold text-ink";
 const hintCls = "text-[11px] leading-snug text-muted-ink";
+const columnCls = "min-w-0 flex flex-col gap-3 @[600px]:flex-1";
 /** For values that are not prose. */
 const verbatim = { spellCheck: false, autoCorrect: "off", autoCapitalize: "none" };
 
@@ -164,7 +165,7 @@ export function AppRuleEditor({
       data-no-drag
       aria-label={`Text for ${rule.display_name}`}
       onSubmit={handleSubmit}
-      className="p-4 bg-surface-onyx flex flex-col gap-3 cursor-auto"
+      className="@container p-4 bg-surface-onyx flex flex-col gap-3 cursor-auto"
       style={{ borderTop: "3px solid var(--neo-border-color)" }}
     >
       {addedNote && (
@@ -180,92 +181,99 @@ export function AppRuleEditor({
         </p>
       ) : (
         <>
-          {preview !== null && (
-            <div role="group" aria-labelledby={`${fieldId}-preview`} className="flex flex-col gap-1">
-              <span id={`${fieldId}-preview`} className={labelCls}>
-                {rule.enabled
-                  ? "Friends see something like this"
-                  : "Hidden now. Switched on, friends see something like this"}
-              </span>
-              <div
-                className="min-h-[88px] p-3 bg-surface-black neo-border-2"
-                style={{ borderRadius: "8px" }}
-              >
-                {preview && <PresenceActivity presence={preview.presence} />}
-              </div>
-            </div>
-          )}
-
-          {preview?.may_be_a_game && (
-            <p className={hintCls}>
-              Some games use this file name. While you play one, Discord shows the game instead.
-            </p>
-          )}
-
-          <div className="flex flex-col gap-1">
-            <span className={labelCls} aria-hidden="true">
-              Text
-            </span>
-            <SegmentedControl
-              label="Text"
-              options={TEXT_CHOICES}
-              value={text}
-              onChange={setText}
-              fullWidth
-              compact
-            />
-          </div>
-
-          {text === "automatic" && sharesTitle !== null && (
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className={labelCls}>{shareTitleLabel(category)}</span>
-                <p className={hintCls}>Everyone who can see your status can read it.</p>
-              </div>
-              <Toggle
-                label={shareTitleLabel(category)}
-                checked={values.share_window_title ?? sharesTitle}
-                onChange={(share_window_title) => patch({ share_window_title })}
-              />
-            </div>
-          )}
-          {text === "automatic" && preview && category === "browser" && sharesTitle === null && (
-            <p className={hintCls}>
-              The page you're on is never shown. {rule.display_name} doesn't tell other apps which
-              windows are private.
-            </p>
-          )}
-
-          {text === "own" && (
-            <>
-              {renderLine("First line", "details", detailsRef, values.display_name)}
-              {renderLine(
-                "Second line",
-                "state",
-                stateRef,
-                hasNoText ? preview?.presence.state : "Optional",
-              )}
-              {placeholder && (
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    aria-describedby={`${fieldId}-placeholder-hint`}
-                    // Keep focus, and the caret, in the line being edited.
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => insertPlaceholder(placeholder)}
-                    className="shrink-0 flex items-center gap-1 px-2 py-1 text-[12px] font-semibold text-ink bg-surface-indigo neo-border-2 hover:bg-primary hover:text-white transition-colors"
-                    style={{ borderRadius: "4px" }}
+          {/* Side by side only where the preview still fits a whole line of text. */}
+          <div className="flex flex-col gap-3 @[600px]:flex-row @[600px]:gap-4">
+            {preview !== null && (
+              <div className={columnCls}>
+                <div role="group" aria-labelledby={`${fieldId}-preview`} className="flex flex-col gap-1">
+                  <span id={`${fieldId}-preview`} className={`${labelCls} @[600px]:text-balance`}>
+                    {rule.enabled
+                      ? "Friends see something like this"
+                      : "Hidden now. Switched on, friends see something like this"}
+                  </span>
+                  <div
+                    className="min-h-[88px] p-3 bg-surface-black neo-border-2"
+                    style={{ borderRadius: "8px" }}
                   >
-                    <Plus size={12} strokeWidth={3} aria-hidden />
-                    {PLACEHOLDERS[placeholder].button}
-                  </button>
-                  <p id={`${fieldId}-placeholder-hint`} className={hintCls}>
-                    {PLACEHOLDERS[placeholder].hint}
+                    {preview && <PresenceActivity presence={preview.presence} />}
+                  </div>
+                </div>
+
+                {preview?.may_be_a_game && (
+                  <p className={hintCls}>
+                    Some games use this file name. While you play one, Discord shows the game instead.
                   </p>
+                )}
+              </div>
+            )}
+
+            <div className={columnCls}>
+              <div className="flex flex-col gap-1">
+                <span className={labelCls} aria-hidden="true">
+                  Text
+                </span>
+                <SegmentedControl
+                  label="Text"
+                  options={TEXT_CHOICES}
+                  value={text}
+                  onChange={setText}
+                  fullWidth
+                  compact
+                />
+              </div>
+
+              {text === "automatic" && sharesTitle !== null && (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span className={labelCls}>{shareTitleLabel(category)}</span>
+                    <p className={hintCls}>Everyone who can see your status can read it.</p>
+                  </div>
+                  <Toggle
+                    label={shareTitleLabel(category)}
+                    checked={values.share_window_title ?? sharesTitle}
+                    onChange={(share_window_title) => patch({ share_window_title })}
+                  />
                 </div>
               )}
-            </>
-          )}
+              {text === "automatic" && preview && category === "browser" && sharesTitle === null && (
+                <p className={hintCls}>
+                  The page you're on is never shown. {rule.display_name} doesn't tell other apps which
+                  windows are private.
+                </p>
+              )}
+
+              {text === "own" && (
+                <>
+                  {renderLine("First line", "details", detailsRef, values.display_name)}
+                  {renderLine(
+                    "Second line",
+                    "state",
+                    stateRef,
+                    hasNoText ? preview?.presence.state : "Optional",
+                  )}
+                  {placeholder && (
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        aria-describedby={`${fieldId}-placeholder-hint`}
+                        // Keep focus, and the caret, in the line being edited.
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => insertPlaceholder(placeholder)}
+                        className="shrink-0 flex items-center gap-1 px-2 py-1 text-[12px] font-semibold text-ink bg-surface-indigo neo-border-2 hover:bg-primary hover:text-white transition-colors"
+                        style={{ borderRadius: "4px" }}
+                      >
+                        <Plus size={12} strokeWidth={3} aria-hidden />
+                        {PLACEHOLDERS[placeholder].button}
+                      </button>
+                      <p id={`${fieldId}-placeholder-hint`} className={hintCls}>
+                        {PLACEHOLDERS[placeholder].hint}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
 
           <button
             type="button"
@@ -283,7 +291,7 @@ export function AppRuleEditor({
           </button>
 
           {showMore && (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 @[600px]:grid @[600px]:grid-cols-2 @[600px]:gap-x-4">
               {renderField("Name", "display_name", {}, "Shown in your list and on Discord.")}
               {renderField(
                 "Image",
@@ -302,7 +310,7 @@ export function AppRuleEditor({
                 { ...verbatim, inputMode: "numeric" },
                 "Discord then shows that application's name in bold.",
               )}
-              <p className={hintCls}>
+              <p className={`${hintCls} col-span-full`}>
                 Matches <code className="font-mono text-ink">{rule.process_name}</code>
               </p>
             </div>

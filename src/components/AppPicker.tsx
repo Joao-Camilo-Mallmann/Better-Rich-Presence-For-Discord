@@ -74,6 +74,8 @@ function useDiscoveredApps() {
 }
 
 const noteCls = "px-1 text-[12px] leading-snug text-muted-ink";
+/** Two columns on a wide window, read row by row. */
+const listCls = "flex flex-col gap-2 pr-1 wide:grid wide:grid-cols-2 wide:gap-x-3";
 
 /** One headed group of the list. */
 function Group({
@@ -91,7 +93,7 @@ function Group({
         {title}
       </h3>
       {note && <p className={noteCls}>{note}</p>}
-      {children && <ul className="flex flex-col gap-2 pr-1">{children}</ul>}
+      {children && <ul className={listCls}>{children}</ul>}
     </section>
   );
 }
@@ -141,7 +143,7 @@ function AppButton({
         type="button"
         onClick={onPress}
         aria-label={`${isAdded ? "Edit" : "Add"} ${app.display_name}${isShared ? ` (${app.process_name})` : ""}`}
-        className="w-full flex items-center gap-3 px-2.5 py-2 text-left bg-surface-onyx neo-border-2 neo-press hover:bg-primary group"
+        className="w-full h-full flex items-center gap-3 px-2.5 py-2 text-left bg-surface-onyx neo-border-2 neo-press hover:bg-primary group"
         style={{ borderRadius: "6px", boxShadow: "3px 3px 0 var(--neo-shadow-color)" }}
       >
         <AppName app={app} isShared={isShared} />
@@ -216,7 +218,7 @@ export function AppPicker({ onClose, onAdd, onOpen, existingRules }: AppPickerPr
     <dialog
       ref={dialogRef}
       aria-labelledby="app-picker-title"
-      className="m-auto w-[calc(100%-32px)] max-w-[460px] h-[min(560px,calc(100%-32px))] max-h-none flex flex-col overflow-hidden bg-surface-indigo text-ink neo-card neo-shadow-heavy backdrop:bg-black/70"
+      className="m-auto w-[calc(100%-32px)] max-w-[460px] wide:max-w-[720px] h-[min(560px,calc(100%-32px))] wide:h-[min(720px,calc(100%-32px))] max-h-none flex flex-col overflow-hidden bg-surface-indigo text-ink neo-card neo-shadow-heavy backdrop:bg-black/70"
       style={{ borderRadius: "12px", animation: "neo-bounce-in 0.15s ease-out" }}
       onCancel={(event) => {
         event.preventDefault();
@@ -317,7 +319,7 @@ export function AppPicker({ onClose, onAdd, onOpen, existingRules }: AppPickerPr
                 Other programs ({groups.others.length})
               </button>
               {othersOpen && (
-                <ul className="flex flex-col gap-2 pr-1">{renderButtons(groups.others, false)}</ul>
+                <ul className={listCls}>{renderButtons(groups.others, false)}</ul>
               )}
             </section>
           )}

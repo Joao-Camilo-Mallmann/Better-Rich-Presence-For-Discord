@@ -18,12 +18,13 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Run `cargo test --manifest-path src-tauri/Cargo.toml`.
-- [ ] 3.2 Run `cargo clippy --manifest-path src-tauri/Cargo.toml`.
-- [ ] 3.3 Run `npm run build`.
-- [ ] 3.4 Run `bun run compiler:check`.
-- [ ] 3.5 Run `openspec validate "first-run-onboarding"`.
+- [x] 3.1 Run `cargo test --manifest-path src-tauri/Cargo.toml`.
+- [x] 3.2 Run `cargo clippy --manifest-path src-tauri/Cargo.toml`.
+- [x] 3.3 Run `npm run build`.
+- [x] 3.4 Run `bun run compiler:check`.
+- [x] 3.5 Run `openspec validate "first-run-onboarding"`.
 - [ ] 3.6 Manually verify fresh-install onboarding, legacy-settings behavior, skip/restart, manual reopening, save failure, and keyboard operation in the running app.
+- [x] 3.7 Redesign: three steps that show the card, the connection and what friends see; browser checks for focus, Back, Escape, a failed save and reopening at 360, 420 and 1000 px.
 
 ## 4. Documentation
 

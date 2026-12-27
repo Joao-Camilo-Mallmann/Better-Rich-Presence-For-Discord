@@ -608,7 +608,7 @@ Media is presented at soft-cornered rectangles (`{rounded.lg}`–`{rounded.xl}`)
 
 ## App Window Layout
 
-The desktop window (420×720 by default, 360×550 minimum) applies this system to a small, tall surface. Top to bottom:
+The desktop window opens at 1000×720 and works down to 360×550. From 840 px on it is **wide**: what friends see stays on the left while the user changes things on the right. Below that it shows one view at a time. Top to bottom:
 
 1. **Title bar** — one row at every width: logo, "Better RPC", and the yellow / green / red window buttons (the green one switches between maximize and restore icons). It is the window's drag region.
 2. **Status band** — a full-width color band that states whether Discord shows the user's activity, with the global **Share** switch on the right. Its color is the state:
@@ -621,19 +621,38 @@ The desktop window (420×720 by default, 360×550 minimum) applies this system t
    | Connecting | Black `{colors.surface-black}` | Yellow, pulsing | Connecting to Discord |
    | Not connected | Black `{colors.surface-black}` | Red | Not connected to Discord |
 
-3. **View tabs** — "Now", "Apps", "Settings". The selected tab is drawn as a pressed button: Blurple fill, shifted by the shadow offset, no shadow.
-4. **View** — one centered column, at most 560 px wide, on the dot-grid canvas.
+3. **View tabs** — one flat Indigo bar with "Now", "Apps" and "Settings". The selected tab has the canvas color and no line below it, so it opens into the view. The tabs have no fill, border or shadow of their own, so they are never taken for the segmented control.
+4. **View** — a centered column on the dot-grid canvas, at most 560 px wide in a small window.
+
+In a wide window, 3 and 4 become two sides with a 3 px line between them:
+
+```
+┌ title bar ─────────────────────────────┐
+├ status band ───────────────── Share ───┤
+├──────────────┬ Apps │ Settings ────────┤
+│ What friends │                         │
+│ see          │  the selected view      │
+└──────────────┴─────────────────────────┘
+```
+
+- **Left (2 of 5 parts, at least 372 px):** the Now view, always there and centered in height. It has no tab. From 1600 px on it is drawn 1.2 times larger.
+- **Right (3 of 5 parts):** the tabs and the selected view, at most 860 px wide. Settings use two columns once each has the width of a small window.
+- **Dialogs:** "Add app" is 720 px wide with two columns, read row by row. The app editor puts the preview beside the text once its form is 600 px wide.
+- Each side scrolls by itself. The reading and Tab order is left side, tabs, right side.
+- `useIsWide` (`src/hooks/useIsWide.ts`) and the `wide:` classes (`--breakpoint-wide` in `src/globals.css`) hold the same width. Inside the right side, use container queries (`@[…]:`), because its width is not the window's.
 
 Rules that keep the window calm:
 
+- The preview is laid out like a Discord profile (`src/components/PresenceCard.tsx`): Blurple banner, picture over its edge, name, the line friends lists show, and the activity on a darker ground without a border. One border and one shadow around all of it.
 - One loud element per view: the tilted "What friends see" tag on Now, the green "Add app" button on Apps, nothing on Settings.
 - Uppercase display type only for the brand, band label, tabs, section headings and buttons. Labels and help text are sentence case in Inter, never below 11 px.
 - Every on/off control is the shared arcade switch (`src/components/Toggle.tsx`), a real `role="switch"` button.
 - Numeric Settings fields use the shared bounded number control: centered editable value, separate colored stepper rail, equal stacked increment/decrement buttons, and stable hover geometry.
 - A choice between named options is the segmented control (`src/components/SegmentedControl.tsx`), a real `role="radiogroup"`: joined buttons inside one 3 px border, the selected option filled with Blurple `{colors.primary}`, never green. It is used for "What Discord shows" at the top of Apps ("App I'm using" / "My list first"), with a sentence below it that explains the selected option, and, in its compact size, for the "Text" choice in an app's editor ("Automatic" / "My own").
-- An app's editor opens with a preview of what friends see (`src/components/PresenceActivity.tsx`, the same activity row as in Now) under the plain label "Friends see something like this"; the tilted tag stays reserved for Now. It asks for as little as possible: text fields only for "My own", rarely used fields under "More options", no control that does nothing for the app, and one button, Done, until something was changed.
+- An app's editor opens with a preview of what friends see (`src/components/PresenceActivity.tsx`, the same activity row as in Now) under the plain label "Friends see something like this"; the tilted tag stays reserved for Now, and for the first step of the first-run guide, which introduces it. It asks for as little as possible: text fields only for "My own", rarely used fields under "More options", no control that does nothing for the app, and one button, Done, until something was changed.
 - An option that needs explaining carries a one-sentence hint. It shows in a small hard-bordered tooltip below the control on hover and on keyboard focus, hides on Escape, and is linked with `aria-describedby`. Keep hints friendly and under about 100 characters.
 - The Apps view speaks to people who do not know how the app works: it says what already happens without them ("Nothing to set up"), what a choice does, and what to do next after adding an app. Process names, placeholders and IDs stay out of sight until they are needed.
 - Order controls (position, arrows, dragging) are shown only where order has an effect.
 - "Add app" is a native `<dialog>` that groups apps by what the user knows about them: Open now, On this computer, Already in your list, Games. Installed programs the catalog does not know are folded under "Other programs (N)"; a search always covers every group. No tabs or filters.
+- The first-run guide (`src/components/FirstRunGuide.tsx`) follows the wide window: a Blurple side with the thing itself (the card, the state of the connection, what friends see), and beside it a heading and at most two short paragraphs. No icons as decoration, no labels above headings.
 - An app without an icon shows the first letter of its name in the icon box, never a generic picture.

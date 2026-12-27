@@ -1,301 +1,262 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  EyeOff,
-  Monitor,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, X } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useIsWide } from "../hooks/useIsWide";
+import { usePresence } from "../hooks/usePresence";
+import { PresenceData } from "../types";
+import { PresenceActivity } from "./PresenceActivity";
+import { PresenceCard } from "./PresenceCard";
 
-const STEPS = ["Welcome", "Discord", "Privacy", "Ready"];
+/** What a music app looks like without any setup. */
+const EXAMPLE: PresenceData = {
+  activity_name: "Better Rich Presence",
+  details: "Spotify",
+  state: "Playing media",
+  large_image: "spotify.exe",
+  large_text: "Spotify",
+  timestamp: 0,
+};
+
+const SEEN = ["The app you are using", "What you do in it, like “Designing”", "File and project names in code editors"];
+const NOT_SEEN = ["Page, document and song titles, unless you turn them on", "Pages you open in private windows", "Password managers, unless you add them to your list"];
+
+/** A piece of the app on the colored side of the guide. */
+function Piece({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className="w-full max-w-[300px] p-3 bg-surface-indigo text-ink neo-border neo-shadow-sm"
+      style={{ borderRadius: "8px" }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Facts({ title, items, seen }: { title: string; items: string[]; seen: boolean }) {
+  const Icon = seen ? Check : X;
+  return (
+    <div>
+      <h3 className="mb-1 text-[13px] text-ink">{title}</h3>
+      <ul className="flex flex-col gap-1">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2 text-[13px] leading-snug">
+            <Icon
+              size={14}
+              strokeWidth={3.5}
+              aria-hidden
+              className={`mt-0.5 shrink-0 ${seen ? "text-green-accent" : "text-muted-ink"}`}
+            />
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+interface Step {
+  title: string;
+  text: string[];
+  picture: ReactNode;
+}
 
 interface FirstRunGuideProps {
   onComplete: () => Promise<void>;
 }
 
-const primaryButton =
-  "neo-btn inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[12px] font-extrabold uppercase tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-50";
-
-const secondaryButton =
-  "neo-btn inline-flex items-center justify-center gap-2 rounded-md bg-surface-indigo px-4 py-2.5 text-[12px] font-extrabold uppercase tracking-wide text-ink disabled:cursor-not-allowed disabled:opacity-50";
-
+/** Shown once on a new installation, and again from Settings: what the app does,
+ *  what it needs, and what friends can see. */
 export function FirstRunGuide({ onComplete }: FirstRunGuideProps) {
-  const [step, setStep] = useState(0);
+  const { connectionInfo, discordUser } = usePresence();
+  const isWide = useIsWide();
+  const [index, setIndex] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const dialogRef = useRef<HTMLElement>(null);
-  const primaryActionRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    primaryActionRef.current?.focus();
-
-    return () => {
-      previousFocusRef.current?.focus();
-    };
+  // A modal dialog keeps the keyboard inside and gives focus back when it closes.
+  // That needs it to close before React removes it.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    nextRef.current?.focus();
+    return () => dialog?.close();
   }, []);
+
+  const steps: Step[] = [
+    {
+      title: "Friends see what you're doing",
+      text: [
+        "Better Rich Presence shows the app you are using on your Discord profile. When you switch apps, it changes by itself.",
+        "There is nothing to set up.",
+      ],
+      picture: (
+        <>
+          <span
+            className="neo-tilt px-2.5 py-0.5 text-[12px] font-extrabold font-display uppercase tracking-wider bg-magenta-accent text-ink-dark neo-border-2"
+            style={{ boxShadow: "3px 3px 0 var(--neo-shadow-color)", borderRadius: "4px" }}
+          >
+            What friends see
+          </span>
+          {isWide ? (
+            <PresenceCard presence={EXAMPLE} user={discordUser} />
+          ) : (
+            <Piece>
+              <PresenceActivity presence={EXAMPLE} />
+            </Piece>
+          )}
+        </>
+      ),
+    },
+    {
+      title: "Keep Discord open",
+      text: [
+        "Better Rich Presence works with the Discord app on this computer. Open it and sign in there as usual.",
+        "It never asks for your password, and you need no browser extension.",
+      ],
+      picture: (
+        <Piece>
+          <p className="flex items-center gap-2.5 text-[14px] font-bold font-display">
+            <span
+              aria-hidden
+              className={`w-3.5 h-3.5 shrink-0 neo-border-2 ${connectionInfo.connected ? "bg-green-accent" : "bg-yellow-accent"}`}
+            />
+            {connectionInfo.connected ? "Connected to Discord" : "Looking for Discord"}
+          </p>
+          <p className="mt-1 text-[13px] leading-snug text-muted-ink">
+            {connectionInfo.connected
+              ? "All good. You can leave it like this."
+              : "Open the Discord app and this turns green. You can also do it later."}
+          </p>
+        </Piece>
+      ),
+    },
+    {
+      title: "You decide what they see",
+      text: [
+        "To show nothing, turn off Share at the top of the window. To hide one app, add it in Apps and switch it off.",
+        "Everyone who can see your Discord profile can see your status.",
+      ],
+      picture: (
+        <Piece>
+          <div className="flex flex-col gap-3">
+            <Facts title="Friends see" items={SEEN} seen />
+            <Facts title="Friends don't see" items={NOT_SEEN} seen={false} />
+          </div>
+        </Piece>
+      ),
+    },
+  ];
+  const step = steps[index];
+  const isLast = index === steps.length - 1;
+
+  // A second Escape closes a dialog whatever `onCancel` says. Until it is saved
+  // that the guide was seen, it has to stay.
+  const reopen = () => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  };
 
   const finish = async () => {
     if (isSaving) return;
-
     setIsSaving(true);
-    setSaveError(null);
-
+    setSaveFailed(false);
     try {
       await onComplete();
     } catch {
-      setSaveError("Could not save your setup. Please try again.");
+      setSaveFailed(true);
       setIsSaving(false);
+      reopen();
     }
-  };
-
-  const goNext = () => {
-    if (step === STEPS.length - 1) {
-      void finish();
-      return;
-    }
-    setStep((current) => current + 1);
   };
 
   const goBack = () => {
-    setStep((current) => Math.max(0, current - 1));
+    setIndex(index - 1);
+    // The first step has no Back button to keep the focus.
+    if (index === 1) nextRef.current?.focus();
   };
 
-  const handleDialogKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      void finish();
-      return;
-    }
-
-    if (event.key !== "Tab") return;
-
-    const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
-      'button:not([disabled])',
-    );
-    if (!focusable?.length) return;
-
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
+  let nextLabel = isLast ? "Get started" : "Continue";
+  if (isSaving) nextLabel = "Saving…";
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4">
-      <section
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="first-run-title"
-        aria-describedby="first-run-description"
-        onKeyDown={handleDialogKeyDown}
-        className="flex max-h-[calc(100vh-32px)] w-full max-w-[520px] flex-col overflow-y-auto bg-surface-indigo p-5 text-ink neo-border neo-shadow"
-        style={{ borderRadius: "10px" }}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="first-run-title"
+      aria-describedby="first-run-text"
+      className="m-auto w-[calc(100%-32px)] max-w-[460px] h-[min(600px,calc(100%-32px))] max-h-none flex flex-col overflow-hidden bg-surface-indigo text-ink neo-card backdrop:bg-black/70 wide:max-w-[800px] wide:h-[470px]"
+      style={{ borderRadius: "12px" }}
+      onCancel={(event) => {
+        event.preventDefault();
+        finish();
+      }}
+      onClose={() => {
+        if (!isSaving) reopen();
+      }}
+    >
+      <div className="flex-1 min-h-0 overflow-y-auto wide:grid wide:grid-cols-[360px_1fr]">
+        <div className="flex flex-col items-center justify-center gap-4 px-5 py-6 min-h-[190px] bg-primary dot-grid border-[var(--neo-border-color)] border-b-[3px] wide:border-b-0 wide:border-r-[3px]">
+          {step.picture}
+        </div>
+        <div aria-live="polite" className="flex flex-col gap-3 p-5 wide:justify-center wide:px-8">
+          <h2 id="first-run-title" className="text-[20px] leading-tight">
+            {step.title}
+          </h2>
+          <div id="first-run-text" className="flex flex-col gap-2 text-[14px] leading-relaxed">
+            {step.text.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div
+        className="shrink-0 px-5 py-3 bg-surface-indigo"
+        style={{ borderTop: "3px solid var(--neo-border-color)" }}
       >
-        <div className="mb-4 flex items-center gap-3">
-          <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary text-white neo-border-2"
-            style={{ borderRadius: "8px" }}
+        {saveFailed && (
+          <p
+            role="alert"
+            className="mb-3 px-3 py-2 text-[13px] leading-snug font-semibold text-ink-dark bg-danger neo-border-2"
           >
-            <Sparkles size={22} aria-hidden />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-muted-ink">
-              First-time setup
-            </p>
-            <h2 id="first-run-title" className="text-[18px] font-extrabold">
-              Welcome to Better Rich Presence
-            </h2>
-          </div>
-        </div>
-
-        <div className="mb-5 grid grid-cols-4 gap-1.5" aria-label="Setup progress">
-          {STEPS.map((label, index) => (
-            <div key={label} className="flex flex-col gap-1">
-              <span
-                className={`h-1.5 rounded-full ${
-                  index <= step ? "bg-primary" : "bg-surface-black"
-                }`}
-              />
-              <span
-                className={`text-[9px] font-bold uppercase tracking-wide ${
-                  index === step ? "text-ink" : "text-muted-ink"
-                }`}
-              >
-                {label}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div id="first-run-description" className="min-h-[260px]" aria-live="polite">
-          {step === 0 && (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-2 text-primary">
-                <Sparkles size={18} aria-hidden />
-                <span className="text-[12px] font-extrabold uppercase tracking-wider">
-                  Your Discord activity, automatically
-                </span>
-              </div>
-              <p className="text-[14px] leading-relaxed text-ink">
-                Better Rich Presence detects the applications you use and
-                displays your activity on your Discord profile.
-              </p>
-              <div className="neo-card flex items-start gap-3 bg-surface-black p-3">
-                <Monitor className="mt-0.5 shrink-0 text-primary" size={20} aria-hidden />
-                <div className="flex flex-col gap-1">
-                  <span className="text-[13px] font-bold text-ink">
-                    Start with Desktop Mode
-                  </span>
-                  <span className="text-[12px] leading-relaxed text-muted-ink">
-                    Keep Discord Desktop open and signed in. No browser
-                    extension or browser setup is required.
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {step === 1 && (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-2 text-primary">
-                <ShieldCheck size={18} aria-hidden />
-                <span className="text-[12px] font-extrabold uppercase tracking-wider">
-                  Connect to Discord Desktop
-                </span>
-              </div>
-              <p className="text-[14px] leading-relaxed text-ink">
-                Better Rich Presence communicates with the Discord desktop
-                application locally to publish your activity. Leave Discord
-                running and signed in while you use the app.
-              </p>
-              <div className="neo-card flex flex-col gap-2 bg-surface-black p-3">
-                <p className="text-[12px] font-bold text-ink">
-                  You do not need to:
-                </p>
-                <ul className="flex flex-col gap-1.5 text-[12px] leading-relaxed text-muted-ink">
-                  <li>• Share your Discord password.</li>
-                  <li>• Sign in to Discord through Better Rich Presence.</li>
-                  <li>• Provide a Bot Token or Client Secret.</li>
-                </ul>
-              </div>
-              <p className="text-[11px] leading-relaxed text-muted-ink">
-                The Discord Application ID is supplied by the application
-                build. This guide never asks you to enter credentials.
-              </p>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-2 text-primary">
-                <EyeOff size={18} aria-hidden />
-                <span className="text-[12px] font-extrabold uppercase tracking-wider">
-                  Understand activity privacy
-                </span>
-              </div>
-              <p className="text-[14px] leading-relaxed text-ink">
-                Your Discord activity can be seen by people who are allowed to
-                view your activity on Discord. Choose what you share.
-              </p>
-              <div className="neo-card flex flex-col gap-2 bg-surface-black p-3">
-                <p className="text-[12px] font-bold text-ink">
-                  Window titles are not shared by default
-                </p>
-                <p className="text-[12px] leading-relaxed text-muted-ink">
-                  Sharing page, document, and media titles is disabled until
-                  you enable it in Settings → Privacy. Private browser windows are not included in page-title sharing.
-                </p>
-              </div>
-              <p className="text-[12px] leading-relaxed text-muted-ink">
-                You can pause activity sharing at any time with the Share
-                switch at the top of the app.
-              </p>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-2 text-green-accent">
-                <Check size={18} aria-hidden />
-                <span className="text-[12px] font-extrabold uppercase tracking-wider">
-                  You're ready
-                </span>
-              </div>
-              <p className="text-[14px] leading-relaxed text-ink">
-                That's all you need to get started. Better Rich Presence will
-                detect supported applications and update your Discord
-                activity while Desktop Mode is available.
-              </p>
-              <div className="neo-card flex flex-col gap-1 bg-surface-black p-3">
-                <span className="text-[13px] font-bold text-ink">
-                  Where to go next
-                </span>
-                <span className="text-[12px] leading-relaxed text-muted-ink">
-                  Use Apps to review detection rules, and Settings to adjust
-                  privacy, away status, startup, and update preferences.
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {saveError && (
-          <p role="alert" className="mt-3 text-[12px] font-semibold text-danger">
-            {saveError}
+            Couldn't save that you've seen this guide. Try again.
           </p>
         )}
-
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t-2 border-black/40 pt-4">
+        <div className="flex items-center gap-3">
           <button
             type="button"
-            className="text-[11px] font-bold text-muted-ink underline underline-offset-2 disabled:opacity-50"
-            onClick={() => void finish()}
+            className="mr-auto whitespace-nowrap text-[13px] font-semibold text-muted-ink underline underline-offset-2 hover:text-ink"
+            onClick={finish}
             disabled={isSaving}
           >
             Skip guide
           </button>
-
-          <div className="ml-auto flex items-center gap-2">
-            {step > 0 && (
-              <button
-                type="button"
-                className={secondaryButton}
-                onClick={goBack}
-                disabled={isSaving}
-              >
-                <ArrowLeft size={14} aria-hidden />
-                Back
-              </button>
-            )}
+          <span className="whitespace-nowrap text-[13px] text-muted-ink max-[400px]:sr-only">
+            {index + 1} of {steps.length}
+          </span>
+          {index > 0 && (
             <button
-              ref={primaryActionRef}
               type="button"
-              className={primaryButton}
-              onClick={goNext}
+              className="neo-btn px-3 py-2 text-[12px] bg-surface-onyx text-ink"
+              style={{ borderRadius: "6px" }}
+              onClick={goBack}
               disabled={isSaving}
             >
-              {isSaving ? "Saving…" : step === STEPS.length - 1 ? "Get started" : "Continue"}
-              {step === STEPS.length - 1 ? (
-                <Check size={14} aria-hidden />
-              ) : (
-                <ArrowRight size={14} aria-hidden />
-              )}
+              Back
             </button>
-          </div>
+          )}
+          <button
+            ref={nextRef}
+            type="button"
+            className="neo-btn whitespace-nowrap px-4 py-2 text-[12px] bg-primary text-white"
+            style={{ borderRadius: "6px" }}
+            onClick={isLast ? finish : () => setIndex(index + 1)}
+            disabled={isSaving}
+          >
+            {nextLabel}
+          </button>
         </div>
-      </section>
-    </div>
+      </div>
+    </dialog>
   );
 }

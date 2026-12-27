@@ -65,22 +65,7 @@ export function Dashboard({ bandState }: DashboardProps) {
       <div
         className={`w-full flex justify-center transition-opacity duration-150 ${dimmed ? "opacity-40 grayscale" : ""}`}
       >
-        <PresenceCard
-          presence={presence}
-          profile={
-            discordUser
-              ? {
-                  displayName: discordUser.username,
-                  username: discordUser.username,
-                  avatarUrl: discordUser.avatar_url,
-                  status: "online",
-                  themePrimary: "#5865f2",
-                  themeSecondary: "#2c327d",
-                  isGradient: true,
-                }
-              : undefined
-          }
-        />
+        <PresenceCard presence={presence} user={discordUser} />
       </div>
 
       {guidance && (

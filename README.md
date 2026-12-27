@@ -119,6 +119,10 @@ What your friends see on your Discord profile:
 
 The app itself:
 
+<img src="public/img/app/desktop.webp" alt="Better Rich Presence window: a preview of the Discord profile and the Claude Code chats on the left, the list of apps on the right" width="750" />
+
+In a small window, it shows one part at a time:
+
 | Now | Apps | Settings |
 | --- | --- | --- |
 | <img src="public/img/app/now.webp" alt="Better Rich Presence Now tab previewing the Discord status card and the active Claude Code chat" width="250" /> | <img src="public/img/app/apps.webp" alt="Better Rich Presence Apps tab with the choice between App I'm using and My list first, and a list of apps" width="250" /> | <img src="public/img/app/settings.webp" alt="Better Rich Presence Settings tab with start on login and the one-click Claude Code hooks connection" width="250" /> |
@@ -131,7 +135,7 @@ The app itself:
    - **Windows:** get the `.exe` file and run it.
    - **Linux:** use a `.deb`, `.rpm`, or `.AppImage` package when the release includes one. Otherwise [build from source](#build-from-source).
 2. **Keep the Discord desktop app running.** Better Rich Presence talks to it locally over Discord IPC.
-3. **Open any supported app.** It appears on your Discord profile within moments. The **Now** tab previews exactly what your friends see.
+3. **Open any supported app.** It appears on your Discord profile within moments. **What friends see** in the app previews exactly that.
 
 To show an app that is not in the catalog, add its executable in the **Apps** tab. No Discord Developer Portal setup is needed.
 

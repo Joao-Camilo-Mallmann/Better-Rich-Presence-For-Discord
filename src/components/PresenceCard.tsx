@@ -1,17 +1,6 @@
 import { useEffect, useState } from "react";
-import { DiscordProfile, PresenceData } from "../types";
+import { DiscordUser, PresenceData } from "../types";
 import { PresenceActivity } from "./PresenceActivity";
-
-/** Until Discord says who the user is. */
-const defaultProfile: DiscordProfile = {
-  displayName: "You",
-  username: "you",
-  avatarUrl: "",
-  status: "online",
-  themePrimary: "#5865f2",
-  themeSecondary: "#2c327d",
-  isGradient: true,
-};
 
 const avatarColors = [
   "#5865F2",
@@ -24,13 +13,13 @@ const avatarColors = [
 
 interface PresenceCardProps {
   presence: PresenceData | null;
-  profile?: DiscordProfile;
+  /** `null` until Discord says who the user is. */
+  user: DiscordUser | null;
 }
 
-export function PresenceCard({
-  presence,
-  profile = defaultProfile,
-}: PresenceCardProps) {
+export function PresenceCard({ presence, user }: PresenceCardProps) {
+  const name = user?.username ?? "You";
+  const avatarUrl = user?.avatar_url;
   const [elapsed, setElapsed] = useState<string>("");
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
 
@@ -62,133 +51,68 @@ export function PresenceCard({
       name.length > 0 ? name.charCodeAt(0) % avatarColors.length : 0
     ];
 
-  const renderStatusIndicator = (
-    status: "online" | "idle" | "dnd" | "offline",
-  ) => {
-    switch (status) {
-      case "online":
-        return (
-          <div
-            className="w-full h-full rounded-full bg-green-accent"
-            title="Online"
-          />
-        );
-      case "idle":
-        return (
-          <svg
-            className="w-full h-full text-yellow-accent"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
-            <path d="M12.1,22A10,10,0,0,1,10.76,2.07a1,1,0,0,1,1.13,1.37,8,8,0,1,0,9.67,9.67,1,1,0,0,1,1.37,1.13A10,10,0,0,1,12.1,22Z" />
-          </svg>
-        );
-      case "dnd":
-        return (
-          <div
-            className="w-full h-full rounded-full bg-danger flex items-center justify-center"
-            title="Do Not Disturb"
-          >
-            <div className="w-[10px] h-[2.5px] bg-surface-black rounded-none" />
-          </div>
-        );
-      case "offline":
-        return (
-          <div
-            className="w-full h-full rounded-full bg-muted-ink flex items-center justify-center"
-            title="Invisible"
-          >
-            <div className="w-[8px] h-[8px] bg-surface-black rounded-full" />
-          </div>
-        );
-    }
-  };
-
   return (
     <div
-      className="w-full max-w-[340px] overflow-hidden text-white font-body select-none flex flex-col shrink-0 neo-card p-3"
-      style={{
-        background: profile.isGradient
-          ? `linear-gradient(180deg, ${profile.themePrimary} 0%, ${profile.themeSecondary} 100%)`
-          : profile.themePrimary,
-        borderRadius: "16px",
-      }}
+      className="w-full max-w-[340px] overflow-hidden text-white font-body select-none shrink-0 neo-card bg-surface-indigo"
+      style={{ borderRadius: "12px" }}
     >
-      {/* Avatar Container */}
-      <div className="flex justify-center">
+      <div
+        className="h-16"
+        style={{
+          background: "linear-gradient(120deg, #5865f2 0%, #2c327d 100%)",
+          borderBottom: "3px solid var(--neo-border-color)",
+        }}
+      />
+      <div className="px-4 pb-4">
         <div
-          className="relative w-[70px] h-[70px] rounded-full overflow-visible"
+          className="relative -mt-10 w-[76px] h-[76px] rounded-full"
           style={{
             border: "4px solid var(--neo-border-color)",
             backgroundColor: "var(--surface-black)",
           }}
         >
-          {profile.avatarUrl && failedAvatarUrl !== profile.avatarUrl ? (
+          {avatarUrl && failedAvatarUrl !== avatarUrl ? (
             <img
-              src={profile.avatarUrl}
-              alt={profile.username}
+              src={avatarUrl}
+              alt=""
               className="w-full h-full rounded-full object-cover"
-              onError={() => setFailedAvatarUrl(profile.avatarUrl)}
+              onError={() => setFailedAvatarUrl(avatarUrl)}
             />
           ) : (
             <div
-              className="w-full h-full rounded-full flex items-center justify-center text-xl font-extrabold text-white"
-              style={{ backgroundColor: getAvatarColor(profile.username) }}
+              className="w-full h-full rounded-full flex items-center justify-center text-2xl font-extrabold text-white"
+              style={{ backgroundColor: getAvatarColor(name) }}
             >
-              {profile.username.charAt(0).toUpperCase()}
+              {name.charAt(0).toUpperCase()}
             </div>
           )}
-          {/* Status indicator badge */}
           <div
-            className="absolute bottom-0 right-0 w-[20px] h-[20px] rounded-full flex items-center justify-center overflow-hidden"
-            style={{
-              border: "3px solid var(--neo-border-color)",
-              backgroundColor: "var(--surface-black)",
-            }}
+            className="absolute -bottom-0.5 -right-0.5 w-[22px] h-[22px] rounded-full bg-green-accent"
+            style={{ border: "3px solid var(--neo-border-color)" }}
+          />
+        </div>
+
+        <p className="mt-2 text-[18px] leading-tight font-extrabold font-display truncate">
+          {name}
+        </p>
+        {presence?.details && (
+          <p
+            className="mt-0.5 text-[13px] leading-snug text-zinc-300 truncate"
+            title="How member and friends lists show you"
           >
-            {renderStatusIndicator(profile.status)}
-          </div>
-        </div>
-      </div>
-      {/* Profile Body (Card) */}
-      <div
-        className="mt-3 p-3 flex flex-col gap-3 z-0 relative neo-border-2"
-        style={{ backgroundColor: "rgba(0,0,0,0.85)", borderRadius: "8px" }}
-      >
-        {/* User Identity */}
-        <div className="flex flex-col items-center text-center">
-          <span className="font-extrabold text-[15px] leading-tight text-white font-display">
-            @{profile.username}
-          </span>
-          {presence?.details && (
-            <span
-              className="text-[12px] text-zinc-300 leading-tight mt-1 max-w-full truncate"
-              title="How member and friends lists show you"
-            >
-              Playing <span className="font-bold text-white">{presence.details}</span>
-            </span>
-          )}
-        </div>
-        <div className="h-[3px] bg-[var(--neo-border-color)] my-0.5" />
-        {/* Presence Section */}
-        <div className="flex flex-col">
-          <div className="flex justify-between items-center text-[10px] font-extrabold text-zinc-400 tracking-wider uppercase mb-2 font-display">
-            <span
-              className="neo-stroke"
-              style={{ WebkitTextStroke: "0.5px rgba(0,0,0,0.3)" }}
-            >
-              PLAYING
-            </span>
-          </div>
-          <div className="mt-1">
-            <PresenceActivity presence={presence}>
-              {elapsed && (
-                <div className="text-[11.5px] text-zinc-400 leading-tight truncate mt-1 font-bold font-display">
-                  {elapsed}
-                </div>
-              )}
-            </PresenceActivity>
-          </div>
+            Playing <span className="font-semibold text-white">{presence.details}</span>
+          </p>
+        )}
+
+        <div className="mt-3 p-3 bg-black/35" style={{ borderRadius: "8px" }}>
+          <p className="mb-2 text-[12px] font-semibold text-zinc-300">Playing</p>
+          <PresenceActivity presence={presence}>
+            {elapsed && (
+              <div className="mt-1 text-[12px] leading-tight truncate text-zinc-300/80">
+                {elapsed}
+              </div>
+            )}
+          </PresenceActivity>
         </div>
       </div>
     </div>

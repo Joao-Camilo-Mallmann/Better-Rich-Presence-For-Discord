@@ -2,7 +2,7 @@
 
 ### Requirement: First-run setup guide
 
-The application SHALL show a first-run setup guide on a new installation after settings have loaded and before the user can continue interacting with the main window. The guide SHALL explain the purpose of Better Rich Presence, the local Discord Desktop connection, and the current activity-sharing privacy controls without implying that non-title activity data is private. It SHALL NOT ask for a Discord password, OAuth sign-in, Bot Token, or Client Secret.
+The application SHALL show a first-run setup guide on a new installation after settings have loaded and before the user can continue interacting with the main window. The guide SHALL have three steps: what friends see, the connection to the Discord app on this computer, and what is and is not shown with the ways to stop it. It SHALL show the thing each step is about (an example of the card friends see, the real state of the connection, and a list of what friends see and do not see) in words that need no technical knowledge, and SHALL NOT imply that other activity data is private. It SHALL NOT ask for a Discord password, OAuth sign-in, Bot Token, or Client Secret.
 
 #### Scenario: Fresh installation
 
@@ -17,13 +17,19 @@ The application SHALL show a first-run setup guide on a new installation after s
 #### Scenario: Explain local Discord connection
 
 - **WHEN** the user reads the Discord step
-- **THEN** the guide explains that Discord Desktop must be running and signed in and that the app communicates with it locally
-- **AND** it states that the user does not need to provide a Discord password, OAuth sign-in, Bot Token, or Client Secret
+- **THEN** the guide says that the Discord app on this computer must be open and signed in, and that the app never asks for a password
+- **AND** it shows whether Discord is connected right now, and changes when that changes
+- **AND** the user can continue without a connection
 
 #### Scenario: Explain privacy defaults
 
 - **WHEN** the user reads the privacy step
-- **THEN** the guide explains that window-title sharing is not enabled by default and that the user can pause activity sharing with the Share switch
+- **THEN** the guide lists what friends see, says that titles are not shown unless the user turns them on, and that the Share switch stops everything
+
+#### Scenario: Keyboard
+
+- **WHEN** the user goes through the guide with the keyboard, also back to the first step
+- **THEN** focus stays inside the guide and is never lost, and returns to where it was when the guide closes
 
 #### Scenario: Skip the guide
 

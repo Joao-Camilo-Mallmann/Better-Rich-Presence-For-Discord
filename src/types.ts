@@ -133,16 +133,6 @@ export interface ClaudeCodeStatus {
   pinned_session_id: string | null;
 }
 
-export interface DiscordProfile {
-  displayName: string;
-  username: string;
-  avatarUrl: string;
-  status: "online" | "idle" | "dnd" | "offline";
-  themePrimary: string;
-  themeSecondary: string;
-  isGradient: boolean;
-}
-
 /** Emitted by the backend when priority mode overrides the foreground window */
 export interface PriorityInfo {
   active: boolean;

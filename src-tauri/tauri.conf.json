@@ -13,11 +13,12 @@
     "windows": [
       {
         "title": "Better Rich Presence",
-        "width": 420,
+        "width": 1000,
         "height": 720,
         "minWidth": 360,
         "minHeight": 550,
         "center": true,
+        "preventOverflow": true,
         "resizable": true,
         "visible": false,
         "dragDropEnabled": false
