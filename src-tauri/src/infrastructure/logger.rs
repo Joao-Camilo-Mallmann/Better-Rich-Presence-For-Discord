@@ -9,6 +9,7 @@
 use crate::domain::text::sanitize_log_text;
 use log::{Level, LevelFilter, Log, Metadata, Record};
 use std::borrow::Cow;
+use std::io::Write;
 use std::sync::OnceLock;
 use tauri::Emitter;
 
@@ -370,7 +371,8 @@ impl Log for AppLogger {
             &message,
             self.use_color,
         );
-        println!("{line}");
+        // `println!` panics when the terminal that started the app is gone.
+        let _ = writeln!(std::io::stdout(), "{line}");
 
         if let Some(app) = APP_HANDLE.get() {
             let _ = app.emit(

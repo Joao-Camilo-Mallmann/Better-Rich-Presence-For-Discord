@@ -304,7 +304,9 @@
 cd Better-Rich-Presence-For-Discord
 bun install
 bun run tauri dev</code></pre>
-    <p>To produce the <code>.deb</code>, <code>.rpm</code>, and <code>.AppImage</code> packages:</p>
+    <p>
+      A package you build only connects to Discord with an Application ID of your own, set in <code>DISCORD_CLIENT_ID</code> before the build. The <a href="https://github.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord#discord-application-id" target="_blank" rel="noopener noreferrer">README</a> explains how to get one. Then produce the <code>.deb</code>, <code>.rpm</code>, and <code>.AppImage</code> packages:
+    </p>
 <pre tabindex="0"><code>bun run tauri build --config src-tauri/tauri.linux.conf.json</code></pre>
 
     <h2 id="troubleshooting">Troubleshooting</h2>

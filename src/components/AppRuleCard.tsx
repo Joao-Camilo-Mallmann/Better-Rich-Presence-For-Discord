@@ -107,7 +107,8 @@ export function AppRuleCard({
       ? livePresence
       : null;
   let preview = ownText;
-  if (draft.isEdited && !expanded) preview = "Changes not saved yet";
+  const isUnsaved = draft.isEdited && !expanded;
+  if (isUnsaved) preview = "Changes not saved yet";
   else if (!rule.enabled) preview = "Hidden from Discord";
   else if (isClaudeCode) preview = claudeCodeLine;
   else if (hasDefaultRuleText(rule)) preview = live?.state || "Automatic text";
@@ -249,7 +250,7 @@ export function AppRuleCard({
             onClick={expanded ? foldEditor : () => setExpanded(true)}
             aria-expanded={expanded}
             aria-controls={formId}
-            aria-label={`Edit ${rule.display_name}`}
+            aria-label={`Edit ${rule.display_name}${isUnsaved ? ", changes not saved yet" : ""}`}
             aria-keyshortcuts={canReorder ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
             className="flex items-center gap-3 flex-1 min-w-0 text-left rounded-md px-1 py-0.5 hover:bg-white/5 transition-colors"
           >

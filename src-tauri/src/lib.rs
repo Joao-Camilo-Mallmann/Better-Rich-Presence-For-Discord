@@ -21,6 +21,7 @@ use crate::domain::catalog::AppCatalog;
 use crate::domain::rule::{
     default_app_rules, ensure_claude_code_rule, repair_catalog_names, AppRule,
 };
+use crate::domain::settings::Settings;
 use crate::domain::update::{next_check_delay, CheckOutcome, STARTUP_CHECK_DELAY};
 use crate::infrastructure::activity::activity_source;
 use crate::infrastructure::catalog::load_catalog;
@@ -118,7 +119,7 @@ fn start(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle();
     let catalog = Arc::new(load_catalog());
     let store = Arc::new(TauriConfigStore(handle.clone()));
-    let settings = store.load_settings();
+    let settings = load_settings(&store);
     let rules = load_rules(&store, &catalog);
     let hook_token = load_hook_token(&store);
 
@@ -171,6 +172,19 @@ fn start(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         tauri::async_runtime::spawn(run_update_checks(updates, state));
     }
     Ok(())
+}
+
+/// The saved settings. Called before `load_rules`, which saves a first app list.
+fn load_settings(store: &TauriConfigStore) -> Settings {
+    store.load_settings().unwrap_or_else(|| {
+        let has_app_list = store.has_rules();
+        let settings = Settings::when_none_saved(has_app_list);
+        if !has_app_list {
+            // Otherwise a guide left halfway would not open again.
+            let _ = store.save_settings(&settings);
+        }
+        settings
+    })
 }
 
 /// The saved rules, with the Claude Code entry and corrected catalog names.

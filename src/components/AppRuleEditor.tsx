@@ -2,7 +2,7 @@ import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { findByExecutable } from "../apps/catalog";
 import { hasDefaultRuleText, usesMoreOptions } from "../apps/ruleText";
-import type { RuleDraft, TextChoice } from "../hooks/useRuleDraft";
+import type { Line, RuleDraft, TextChoice } from "../hooks/useRuleDraft";
 import { useRulePreview } from "../hooks/useRulePreview";
 import { AppRule } from "../types";
 import { PresenceActivity } from "./PresenceActivity";
@@ -49,7 +49,6 @@ const columnCls = "min-w-0 flex flex-col gap-3 @[600px]:flex-1";
 const verbatim = { spellCheck: false, autoCorrect: "off", autoCapitalize: "none" };
 
 type TextField = "display_name" | "details" | "state" | "large_image" | "client_id";
-type Line = "details" | "state";
 
 /** The form under an app's row: what friends see, and the text that changes it. */
 export function AppRuleEditor({
@@ -61,14 +60,11 @@ export function AppRuleEditor({
   onClose,
   onDelete,
 }: AppRuleEditorProps) {
-  const { values, text, setText, edited, isEdited, patch } = draft;
+  const { values, text, setText, activeLine, setActiveLine, edited, isEdited, patch } = draft;
   const [showMore, setShowMore] = useState(
     () => usesMoreOptions(edited) || edited.display_name !== rule.display_name,
   );
   const [isTypingImage, setIsTypingImage] = useState(false);
-  // The line a placeholder is added to: the one last typed in or clicked, Second line
-  // until then. Focus alone does not count: Tab passes Second line on its way.
-  const [activeLine, setActiveLine] = useState<Line | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const detailsRef = useRef<HTMLInputElement>(null);
   const stateRef = useRef<HTMLInputElement>(null);

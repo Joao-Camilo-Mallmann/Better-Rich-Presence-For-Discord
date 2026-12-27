@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Pull requests go to dev, which is not the default branch.
+reviews:
+  auto_review:
+    enabled: true
+    base_branches:
+      - "^dev$"
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 0

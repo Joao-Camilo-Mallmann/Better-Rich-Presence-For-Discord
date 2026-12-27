@@ -304,3 +304,30 @@ fn test_browsers_that_cannot_signal_private_windows_never_show_page_titles() {
         );
     }
 }
+
+#[test]
+fn an_editor_title_never_shows_the_computer_or_a_folder_path() {
+    for (process, title) in [
+        // The default title of Emacs.
+        ("emacs.exe", "emacs@DEVBOX"),
+        ("emacs.exe", "emacs@devbox.example.lan"),
+        (
+            "atom.exe",
+            "main.rs — C:\\Users\\someone\\clients\\acme — Atom",
+        ),
+        ("atom.exe", "main.rs — ~/clients/acme — Atom"),
+        (
+            "code.exe",
+            "main.rs - /home/someone/acme - Visual Studio Code",
+        ),
+    ] {
+        let data = window_presence(process, title);
+        let text = format!("{} {}", data.details, data.state).to_lowercase();
+        for private in ["devbox", "someone", "clients", "acme"] {
+            assert!(!text.contains(private), "{title}: {text}");
+        }
+    }
+    // A known file type keeps its name, whatever else it holds.
+    let data = window_presence("code.exe", "logo@2x.ts - site - Visual Studio Code");
+    assert_eq!(data.state, "Editing logo@2x.ts (TypeScript)");
+}
