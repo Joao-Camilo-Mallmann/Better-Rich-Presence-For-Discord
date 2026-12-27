@@ -142,8 +142,9 @@ impl AppState {
         {
             let mut inner = self.write();
             let was_sharing = inner.settings.global_enabled;
-            inner.settings = settings.clone();
+            // Saved first: a change that cannot be saved is dropped as a whole.
             self.config.save_settings(&settings)?;
+            inner.settings = settings.clone();
             // Turning sharing on is the engine's part: it knows what may be shown.
             if was_sharing && !settings.global_enabled {
                 self.discord.send(EngineCommand::ClearActivity);

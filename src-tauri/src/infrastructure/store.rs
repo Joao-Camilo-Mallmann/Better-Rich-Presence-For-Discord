@@ -22,6 +22,7 @@ impl TauriConfigStore {
         serde_json::from_value(value).ok()
     }
 
+    /// Writes a value, or leaves the old one in place when that fails.
     fn save<T: Serialize + ?Sized>(
         &self,
         (file, key): (&str, &str),
@@ -33,8 +34,19 @@ impl TauriConfigStore {
             .0
             .store(file)
             .map_err(|e| AppError::Store(e.to_string()))?;
+        let before = store.get(key);
         store.set(key, value);
-        store.save().map_err(|e| AppError::Store(e.to_string()))
+        store.save().map_err(|e| {
+            // The store writes what it holds once more when the app closes. The
+            // user was told that nothing changed, so the change must not be in it.
+            match before {
+                Some(value) => store.set(key, value),
+                None => {
+                    store.delete(key);
+                }
+            }
+            AppError::Store(e.to_string())
+        })
     }
 
     /// The saved settings, or the defaults.
@@ -67,22 +79,7 @@ impl TauriConfigStore {
 
 impl ConfigStore for TauriConfigStore {
     fn save_rules(&self, rules: &[AppRule]) -> Result<(), AppError> {
-        let (file, key) = RULES;
-        let store = self
-            .0
-            .store(file)
-            .map_err(|e| AppError::Store(e.to_string()))?;
-        let before = store.get(key);
-        self.save(RULES, rules).inspect_err(|_| {
-            // The store writes what it holds once more when the app closes. The
-            // user was told that nothing changed, so the edit must not be in it.
-            match before {
-                Some(rules) => store.set(key, rules),
-                None => {
-                    store.delete(key);
-                }
-            }
-        })
+        self.save(RULES, rules)
     }
 
     fn save_settings(&self, settings: &Settings) -> Result<(), AppError> {

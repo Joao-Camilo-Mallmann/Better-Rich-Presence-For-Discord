@@ -39,6 +39,8 @@ export interface RulePreview {
   shares_title: boolean | null;
   /** Whether Discord shows this game by itself, so the rule is not used. */
   left_to_discord: boolean;
+  /** Whether a game uses this file name too. */
+  may_be_a_game: boolean;
 }
 
 export interface ConnectionInfo {
@@ -135,7 +137,6 @@ export interface DiscordProfile {
   displayName: string;
   username: string;
   avatarUrl: string;
-  customStatus: string;
   status: "online" | "idle" | "dnd" | "offline";
   themePrimary: string;
   themeSecondary: string;

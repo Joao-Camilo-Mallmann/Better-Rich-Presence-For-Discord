@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+/* Files that ship with the app: its security rules allow no other server. */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/space-grotesk/wght.css";
 @import "tailwindcss";
 
 @theme {
@@ -23,8 +25,8 @@
   --color-hairline: var(--hairline);
 
   /* ── Fonts ── */
-  --font-display: "Space Grotesk", sans-serif;
-  --font-body: "Inter", sans-serif;
+  --font-display: "Space Grotesk Variable", sans-serif;
+  --font-body: "Inter Variable", sans-serif;
 
   /* ── Border Radii ── */
   --radius-xs: 6px;

@@ -22,6 +22,7 @@ export function editableRule(rule: AppRule): AppRule {
     state: hasDefaultRuleText(rule) ? "" : rule.state,
     // Empty means the app's icon too.
     large_image: rule.large_image === "auto" ? "" : rule.large_image,
+    client_id: rule.client_id || undefined,
   };
 }
 

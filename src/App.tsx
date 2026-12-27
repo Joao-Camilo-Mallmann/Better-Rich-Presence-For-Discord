@@ -11,6 +11,7 @@ import { useWindowMaximized } from "./hooks/useWindowMaximized";
 import { Apps } from "./pages/Apps";
 import { Dashboard } from "./pages/Dashboard";
 import { Settings } from "./pages/Settings";
+import type { Settings as SettingsType } from "./types";
 
 const appWindow = getCurrentWindow();
 
@@ -35,6 +36,8 @@ function App() {
   const isMaximized = useWindowMaximized();
   const [view, setViewState] = useState<View>("now");
   const [isFirstRunGuideOpen, setIsFirstRunGuideOpen] = useState(false);
+  // Kept with the settings it was about: any later change of them outdates it.
+  const [failedSave, setFailedSave] = useState<{ message: string; settings: SettingsType }>();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const mainRef = useRef<HTMLElement>(null);
 
@@ -48,19 +51,29 @@ function App() {
   const sharing = settings?.global_enabled ?? true;
   const bandState = getBandState(sharing, presenceState, connectionInfo);
 
-  const handleSharingChange = async (checked: boolean) => {
-    if (settings) {
-      await updateSettings({ ...settings, global_enabled: checked });
+  /** Saves a control that has no save button, and says so when that fails. */
+  const saveNow = async (change: Partial<SettingsType>, message: string) => {
+    if (!settings) return;
+    try {
+      await updateSettings({ ...settings, ...change });
+    } catch {
+      // `updateSettings` already logged it and restored the previous settings.
+      setFailedSave({ message, settings });
     }
   };
 
-  const handlePriorityModeChange = async (priorityMode: boolean) => {
-    if (!settings || settings.priority_mode_enabled === priorityMode) return;
-    try {
-      await updateSettings({ ...settings, priority_mode_enabled: priorityMode });
-    } catch {
-      // `updateSettings` already logged it and restored the previous mode.
-    }
+  const handleSharingChange = (checked: boolean) =>
+    saveNow(
+      { global_enabled: checked },
+      `Couldn't save that. Sharing is still ${checked ? "off" : "on"}. Try again.`,
+    );
+
+  const handlePriorityModeChange = (priorityMode: boolean) => {
+    if (settings?.priority_mode_enabled === priorityMode) return;
+    saveNow(
+      { priority_mode_enabled: priorityMode },
+      "Couldn't save that. Nothing was changed. Try again.",
+    );
   };
 
   const handleFirstRunGuideComplete = async () => {
@@ -172,6 +185,16 @@ function App() {
         onSharingChange={handleSharingChange}
       />
 
+      {failedSave && failedSave.settings === settings && (
+        <p
+          role="alert"
+          className="shrink-0 px-4 py-2 text-[13px] leading-snug font-semibold text-ink-dark bg-danger"
+          style={{ borderBottom: "3px solid var(--neo-border-color)" }}
+        >
+          {failedSave.message}
+        </p>
+      )}
+
       {/* ── Update banner: only while a newer version is on offer ── */}
       <UpdateBanner
         status={update.status}
@@ -209,7 +232,11 @@ function App() {
         </div>
 
         {/* ── Views: all mounted, only the selected one visible ── */}
-        <main ref={mainRef} className="flex-1 overflow-y-auto">
+        {/* The Settings view has a save bar at the bottom: focus scrolls clear of it. */}
+        <main
+          ref={mainRef}
+          className={`flex-1 overflow-y-auto ${view === "settings" ? "scroll-pb-32" : ""}`}
+        >
           <div className={`${COLUMN} pt-2 pb-6`}>
             <section
               id="panel-now"

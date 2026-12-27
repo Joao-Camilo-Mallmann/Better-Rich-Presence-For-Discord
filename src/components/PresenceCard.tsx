@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { DiscordProfile, PresenceData } from "../types";
 import { PresenceActivity } from "./PresenceActivity";
 
+/** Until Discord says who the user is. */
 const defaultProfile: DiscordProfile = {
-  displayName: "Better RPC User",
-  username: "better_rpc",
+  displayName: "You",
+  username: "you",
   avatarUrl: "",
-  customStatus: "🚀 Personalizing my presence",
   status: "online",
   themePrimary: "#5865f2",
   themeSecondary: "#2c327d",
@@ -167,17 +167,6 @@ export function PresenceCard({
             >
               Playing <span className="font-bold text-white">{presence.details}</span>
             </span>
-          )}
-          {profile.customStatus && (
-            <div
-              className="text-[12px] text-zinc-200 mt-2 px-2 py-1.5 italic text-left neo-border-2"
-              style={{
-                backgroundColor: "rgba(255,255,255,0.05)",
-                borderRadius: "4px",
-              }}
-            >
-              {profile.customStatus}
-            </div>
           )}
         </div>
         <div className="h-[3px] bg-[var(--neo-border-color)] my-0.5" />

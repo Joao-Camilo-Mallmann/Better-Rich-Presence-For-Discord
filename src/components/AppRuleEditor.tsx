@@ -1,7 +1,8 @@
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { findByExecutable } from "../apps/catalog";
-import { editableRule, hasDefaultRuleText, usesMoreOptions } from "../apps/ruleText";
+import { hasDefaultRuleText, usesMoreOptions } from "../apps/ruleText";
+import type { RuleDraft, TextChoice } from "../hooks/useRuleDraft";
 import { useRulePreview } from "../hooks/useRulePreview";
 import { AppRule } from "../types";
 import { PresenceActivity } from "./PresenceActivity";
@@ -11,6 +12,7 @@ import { Toggle } from "./Toggle";
 interface AppRuleEditorProps {
   id: string;
   rule: AppRule;
+  draft: RuleDraft;
   /** Said when the app was just added. */
   addedNote?: string;
   /** Says whether the change was saved. */
@@ -18,8 +20,6 @@ interface AppRuleEditorProps {
   onClose: () => void;
   onDelete: () => void;
 }
-
-type TextChoice = "automatic" | "own";
 
 const TEXT_CHOICES: SegmentedOption<TextChoice>[] = [
   { value: "automatic", label: "Automatic" },
@@ -54,37 +54,30 @@ type Line = "details" | "state";
 export function AppRuleEditor({
   id,
   rule,
+  draft,
   addedNote,
   onSave,
   onClose,
   onDelete,
 }: AppRuleEditorProps) {
-  const [draft, setDraft] = useState<AppRule>(() => editableRule(rule));
-  const [text, setText] = useState<TextChoice>(() =>
-    hasDefaultRuleText(rule) ? "automatic" : "own",
+  const { values, text, setText, edited, isEdited, patch } = draft;
+  const [showMore, setShowMore] = useState(
+    () => usesMoreOptions(edited) || edited.display_name !== rule.display_name,
   );
-  const [showMore, setShowMore] = useState(() => usesMoreOptions(rule));
   const [isTypingImage, setIsTypingImage] = useState(false);
-  // The line a placeholder is added to: the one edited last, Second line until then.
+  // The line a placeholder is added to: the one last typed in or clicked, Second line
+  // until then. Focus alone does not count: Tab passes Second line on its way.
   const [activeLine, setActiveLine] = useState<Line | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const detailsRef = useRef<HTMLInputElement>(null);
   const stateRef = useRef<HTMLInputElement>(null);
   const fieldId = useId();
 
-  const edited: AppRule = {
-    ...draft,
-    // Empty lines mean automatic text. The draft keeps what was typed.
-    ...(text === "automatic" && { details: "", state: "" }),
-    // The switch in the row saves by itself and may have changed meanwhile.
-    enabled: rule.enabled,
-  };
   // An image address is only loaded once it is complete.
   const preview = useRulePreview(
     isTypingImage ? { ...edited, large_image: rule.large_image } : edited,
   );
   const hasNoText = hasDefaultRuleText(edited);
-  const isEdited = JSON.stringify(edited) !== JSON.stringify(editableRule(rule));
   const category = findByExecutable(rule.process_name)?.category;
   const sharesTitle = preview?.shares_title ?? null;
   const placeholder = preview?.placeholder ?? null;
@@ -96,8 +89,6 @@ export function AppRuleEditor({
     if (isComplete) formRef.current?.closest("li")?.scrollIntoView({ block: "nearest" });
   }, [isComplete]);
 
-  const patch = (partial: Partial<AppRule>) => setDraft({ ...draft, ...partial });
-
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!isEdited || (await onSave(edited))) onClose();
@@ -107,7 +98,7 @@ export function AppRuleEditor({
   const insertPlaceholder = (token: string) => {
     const line = activeLine ?? "state";
     const input = line === "state" ? stateRef.current : detailsRef.current;
-    const value = draft[line];
+    const value = values[line];
     // Before the line was ever edited, its caret means nothing: append.
     const start = activeLine && input ? (input.selectionStart ?? value.length) : value.length;
     const end = activeLine && input ? (input.selectionEnd ?? value.length) : value.length;
@@ -137,7 +128,7 @@ export function AppRuleEditor({
         autoComplete="off"
         className="neo-input w-full text-[13px] py-1.5"
         style={{ borderRadius: "6px" }}
-        value={draft[field] ?? ""}
+        value={values[field] ?? ""}
         onChange={(event) => patch({ [field]: event.target.value })}
         aria-describedby={hint ? `${fieldId}-${field}-hint` : undefined}
         {...input}
@@ -149,6 +140,22 @@ export function AppRuleEditor({
       )}
     </div>
   );
+
+  const renderLine = (
+    label: string,
+    line: Line,
+    ref: React.RefObject<HTMLInputElement | null>,
+    placeholder: string | undefined,
+  ) =>
+    renderField(label, line, {
+      ref,
+      placeholder,
+      onChange: (event) => {
+        patch({ [line]: event.target.value });
+        setActiveLine(line);
+      },
+      onPointerDown: () => setActiveLine(line),
+    });
 
   return (
     <form
@@ -189,6 +196,12 @@ export function AppRuleEditor({
             </div>
           )}
 
+          {preview?.may_be_a_game && (
+            <p className={hintCls}>
+              Some games use this file name. While you play one, Discord shows the game instead.
+            </p>
+          )}
+
           <div className="flex flex-col gap-1">
             <span className={labelCls} aria-hidden="true">
               Text
@@ -211,7 +224,7 @@ export function AppRuleEditor({
               </div>
               <Toggle
                 label={shareTitleLabel(category)}
-                checked={draft.share_window_title ?? sharesTitle}
+                checked={values.share_window_title ?? sharesTitle}
                 onChange={(share_window_title) => patch({ share_window_title })}
               />
             </div>
@@ -225,16 +238,13 @@ export function AppRuleEditor({
 
           {text === "own" && (
             <>
-              {renderField("First line", "details", {
-                ref: detailsRef,
-                placeholder: draft.display_name,
-                onFocus: () => setActiveLine("details"),
-              })}
-              {renderField("Second line", "state", {
-                ref: stateRef,
-                placeholder: hasNoText ? preview?.presence.state : "Optional",
-                onFocus: () => setActiveLine("state"),
-              })}
+              {renderLine("First line", "details", detailsRef, values.display_name)}
+              {renderLine(
+                "Second line",
+                "state",
+                stateRef,
+                hasNoText ? preview?.presence.state : "Optional",
+              )}
               {placeholder && (
                 <div className="flex items-center gap-3">
                   <button

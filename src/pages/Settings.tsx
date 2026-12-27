@@ -258,7 +258,7 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
       setTimeout(() => setJustSaved(false), 1500);
     } catch (e) {
       console.error("Failed to save settings:", e);
-      setSaveError("Could not save settings. Check the Application ID and try again.");
+      setSaveError("Couldn't save your settings. Nothing was changed. Try again.");
     }
     setIsSaving(false);
   };
@@ -515,7 +515,7 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
         style={{ borderTop: "3px solid var(--neo-border-color)" }}
       >
         {saveError && (
-          <p role="alert" className="pb-2 text-[12px] font-semibold text-red-600">
+          <p role="alert" className="mb-2 px-3 py-2 text-[13px] leading-snug font-semibold text-ink-dark bg-danger neo-border-2">
             {saveError}
           </p>
         )}

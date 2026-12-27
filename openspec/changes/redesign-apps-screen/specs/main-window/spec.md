@@ -33,7 +33,7 @@ Positions, move controls and dragging SHALL be offered only where order has an e
 
 #### Scenario: Click still opens the editor
 - **WHEN** the user clicks an app's row without moving the pointer
-- **THEN** the editor opens or closes and the order does not change
+- **THEN** the editor opens, or closes and keeps what was typed, and the order does not change
 
 #### Scenario: Editor never starts a drag
 - **WHEN** the editor of an app is open and the user presses in one of its fields, its buttons or its text and moves the pointer
@@ -66,7 +66,7 @@ Positions, move controls and dragging SHALL be offered only where order has an e
 ### Requirement: App editing
 The editor of an app SHALL start with a preview of what friends see for the text being edited, drawn like an activity on Discord and kept up to date with every change. The backend SHALL make the preview with the same rules as the presence it publishes, from an invented window title, never from a real one. Without a preview, editing SHALL still work.
 
-Below it, the choice "Text" SHALL offer "Automatic" and "My own". "My own" SHALL show the fields First line and Second line, empty where the text is still the default. Switching to "Automatic" SHALL keep what was typed until the editor closes, and saving it SHALL save both lines empty. With "My own", one button SHALL add the placeholder that is useful for the app at the cursor of the line last edited (Second line when neither was edited): "Add file name" (`{file}`) for editors, "Add window title" (`{title}`) for other apps, and none where the title would always be left out.
+Below it, the choice "Text" SHALL offer "Automatic" and "My own". "My own" SHALL show the fields First line and Second line, empty where the text is still the default. Switching to "Automatic" SHALL keep what was typed until the user saves or cancels, and saving it SHALL save both lines empty. With "My own", one button SHALL add the placeholder that is useful for the app at the cursor of the line last edited (Second line when neither was edited): "Add file name" (`{file}`) for editors, "Add window title" (`{title}`) for other apps, and none where the title would always be left out.
 
 Name, Image, Discord application ID and the process the app matches SHALL be under "More options", and the application ID SHALL be marked optional. "More options" SHALL start open when Image or the application ID is in use. An empty Image SHALL mean the app's icon. An image address SHALL not be loaded before the user has left its field. Remove SHALL always be available; Save and Cancel SHALL take the place of Done once something was changed. Opening an editor SHALL bring its card into view. All labels SHALL be in English.
 
@@ -107,7 +107,7 @@ Name, Image, Discord application ID and the process the app matches SHALL be und
 - **THEN** the editor says the app is hidden and still offers Done, not Save
 
 #### Scenario: Game that Discord shows by itself
-- **WHEN** "Let Discord show my games" is on and the user opens the editor of a game Discord recognizes
+- **WHEN** "Let Discord show my games" is on and the user opens the editor of a program whose file name alone tells that it is a game
 - **THEN** the editor says that Discord shows the game by itself and names the setting, and offers only Remove and Done
 
 #### Scenario: Picked app with advanced fields in use

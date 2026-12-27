@@ -37,6 +37,9 @@ impl ConfigStore for MemoryStore {
     }
 
     fn save_settings(&self, settings: &Settings) -> Result<(), AppError> {
+        if self.fails.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(AppError::System("disk full".into()));
+        }
         *self.settings.lock().unwrap() = Some(settings.clone());
         Ok(())
     }
@@ -177,6 +180,33 @@ fn nothing_is_sent_while_sharing_is_off() {
     // The engine sends again; it knows what may be shown.
     f.state.update_settings(own_id()).unwrap();
     assert!(f.discord.try_recv().is_err());
+    assert!(!f.state.is_sent());
+}
+
+#[test]
+fn sharing_that_could_not_be_saved_as_off_can_be_turned_off_again() {
+    let f = fixture(Vec::new(), own_id());
+    assert!(f.state.send_presence(7, &presence("Firefox")));
+    f.discord.try_recv().unwrap();
+    let off = Settings {
+        global_enabled: false,
+        ..own_id()
+    };
+
+    f.store
+        .fails
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    assert!(f.state.update_settings(off.clone()).is_err());
+    // Nothing changed: sharing is on, and Discord still has the presence.
+    assert!(f.state.settings().global_enabled);
+    assert!(f.state.is_sent());
+    assert!(f.discord.try_recv().is_err());
+
+    f.store
+        .fails
+        .store(false, std::sync::atomic::Ordering::Relaxed);
+    f.state.update_settings(off).unwrap();
+    assert_eq!(f.discord.try_recv(), Ok(EngineCommand::ClearActivity));
     assert!(!f.state.is_sent());
 }
 

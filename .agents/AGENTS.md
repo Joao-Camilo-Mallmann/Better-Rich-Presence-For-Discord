@@ -52,6 +52,7 @@ Security is of the utmost importance in this project and overrides convenience a
 - Do not add `memo`, `useMemo`, or `useCallback` for performance; the compiler handles it. Existing calls may stay.
 - Follow the Rules of React: no mutation of props, state, or values used in render; hooks only at the top level.
 - The compiler silently skips any function it cannot compile, which drops its memoization. Compiler 1.0 cannot compile `try { … } finally { … }` or conditional / logical expressions (`?:`, `&&`, `||`, `??`, `?.`) inside a `try` block: move the `finally` body after the `try/catch`, and compute conditions before the `try`.
+- Fonts ship with the app (`@fontsource-variable/inter` and `@fontsource-variable/space-grotesk`, imported in `src/globals.css`). The security rules in `tauri.conf.json` block styles and fonts from other servers, and only in the installed app, so a remote one looks fine in `tauri dev`; `tests/integrity/window_files.rs` keeps them out.
 - Run `bun run compiler:check` after frontend changes; it fails and lists the file and line of any skipped function.
 
 ## Settings Numeric Controls

@@ -6,9 +6,9 @@ import { usePresence } from "../hooks/usePresence";
 
 /** One line of guidance for states where the preview is not what Discord shows. */
 const GUIDANCE: Partial<Record<BandState, string>> = {
-  off: "Sharing is off, so Discord shows nothing. Turn on Share above to show this card.",
+  off: "Sharing is off, so friends see nothing. Turn on Share above to show this card.",
   disconnected:
-    "Open the Discord desktop app. Better RPC connects to it on its own.",
+    "Discord isn't connected, so friends see nothing. Open the Discord desktop app and Better RPC connects on its own.",
 };
 
 interface DashboardProps {
@@ -39,7 +39,7 @@ function GamePause() {
 export function Dashboard({ bandState }: DashboardProps) {
   const { presence, priorityInfo, discordUser } = usePresence();
   const guidance = GUIDANCE[bandState];
-  const dimmed = bandState === "off";
+  const dimmed = guidance !== undefined;
 
   if (bandState === "paused") {
     return (
@@ -73,7 +73,6 @@ export function Dashboard({ bandState }: DashboardProps) {
                   displayName: discordUser.username,
                   username: discordUser.username,
                   avatarUrl: discordUser.avatar_url,
-                  customStatus: "",
                   status: "online",
                   themePrimary: "#5865f2",
                   themeSecondary: "#2c327d",
