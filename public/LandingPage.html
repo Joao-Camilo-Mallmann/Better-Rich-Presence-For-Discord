@@ -129,7 +129,7 @@
           "name": "How does the Claude Code integration work, and is it private?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "In Settings, click Connect to register local HTTP lifecycle hooks in ~/.claude/settings.json pointing strictly to 127.0.0.1:47892. Better Rich Presence displays only the current action, project folder name, and optional chat title on Discord—never full file paths, shell arguments, or prompt contents."
+            "text": "In Settings, click Connect to register local HTTP lifecycle hooks in ~/.claude/settings.json pointing strictly to 127.0.0.1:47892. Better Rich Presence displays only the current action, filename, project folder name, and chat title (which you can turn off) on Discord; the picture's tooltip adds the model, git branch, and number of chats. Full file paths, shell arguments, and prompt contents are never sent."
           }
         },
         {
@@ -145,7 +145,7 @@
           "name": "How much RAM and CPU does it actually use?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Because the background core is written in Rust with Tauri 2 instead of Electron, Better Rich Presence typically runs under 20 MB of RAM and under 0.2% CPU, with a ~4 MB binary that starts in under a second."
+            "text": "Because the background core is written in Rust with Tauri 2 instead of Electron, Better Rich Presence typically runs under 20 MB of RAM and under 0.2% CPU, is about 20 MB to download, and starts in under a second."
           }
         },
         {
@@ -2169,7 +2169,7 @@
               <ul class="shot-card__list">
                 <li>Move an app up or switch it off with one click</li>
                 <li>Add any installed or running app in seconds</li>
-                <li>Automatically yields when Discord detects a game</li>
+                <li>Steps aside while you play a game Discord shows by itself</li>
               </ul>
             </div>
           </article>
@@ -2301,7 +2301,7 @@
                 <h3 class="claude-panel__title">Native Claude Code Lifecycle Hooks</h3>
               </div>
               <p class="dev-panel__copy" style="margin-bottom: 0;">
-                Toggle Claude Code hooks on in Settings and Better Rich Presence listens locally on loopback for live agent events—even when another window is in focus.
+                Toggle Claude Code hooks on in Settings and Better Rich Presence listens locally on loopback for live agent events. Your session shows while a terminal or the Claude app is in focus, or by its place in your list.
               </p>
               <ul class="claude-facts">
                 <li>
@@ -2310,7 +2310,7 @@
                 </li>
                 <li>
                   <strong>Privacy-first</strong>
-                  Shows active action, filename, and project folder—never full paths, shell args, or prompts.
+                  Shows the action, filename, project folder, chat title, model, and git branch—never full paths, shell args, or prompts.
                 </li>
                 <li>
                   <strong>One-click setup</strong>
@@ -2327,7 +2327,7 @@
               <pre><code><span class="tok-dim">// Added automatically by Settings → Connect</span>
 {
   <span class="tok-key">"listener"</span>: <span class="tok-str">"http://127.0.0.1:47892/hooks/claude-code"</span>,
-  <span class="tok-key">"shows"</span>:    [<span class="tok-str">"action"</span>, <span class="tok-str">"project"</span>, <span class="tok-str">"optional chat title"</span>],
+  <span class="tok-key">"shows"</span>:    [<span class="tok-str">"action"</span>, <span class="tok-str">"project"</span>, <span class="tok-str">"optional chat title"</span>, <span class="tok-str">"model"</span>, <span class="tok-str">"git branch"</span>],
   <span class="tok-key">"redacts"</span>:  [<span class="tok-str">"full paths"</span>, <span class="tok-str">"shell args"</span>, <span class="tok-str">"prompts"</span>]
 }</code></pre>
             </div>
@@ -2383,14 +2383,14 @@
           </article>
 
           <article class="stat-card">
-            <span class="stat-card__label">Binary Size</span>
-            <div class="stat-card__value">~4 MB</div>
-            <span class="stat-card__badge">~20× smaller</span>
-            <p class="stat-card__note">Tiny native binary using your operating system's WebView.</p>
-            <div class="bar-compare" role="img" aria-label="Binary size comparison: Better Rich Presence about 4 MB versus Electron about 80 MB">
+            <span class="stat-card__label">Download Size</span>
+            <div class="stat-card__value">~20 MB</div>
+            <span class="stat-card__badge">~4× smaller</span>
+            <p class="stat-card__note">Windows installer, .deb and .rpm. Most of it is icons: the app uses your operating system's WebView. The AppImage brings its own and is 95 MB.</p>
+            <div class="bar-compare" role="img" aria-label="Download size comparison: Better Rich Presence about 20 MB versus Electron about 80 MB">
               <div class="bar-row">
-                <div class="bar-row__meta"><span>Better RPC</span><span>~4 MB</span></div>
-                <div class="bar-track"><div class="bar-fill bar-fill--rpc" style="width: 8%;"></div></div>
+                <div class="bar-row__meta"><span>Better RPC</span><span>~20 MB</span></div>
+                <div class="bar-track"><div class="bar-fill bar-fill--rpc" style="width: 25%;"></div></div>
               </div>
               <div class="bar-row">
                 <div class="bar-row__meta"><span>Electron RPC</span><span>~80 MB</span></div>
@@ -2524,7 +2524,7 @@
 
           <article class="faq-item">
             <h3 class="faq-item__q">How does the Claude Code integration work, and is it private?</h3>
-            <p class="faq-item__a">In Settings, click Connect to register local HTTP lifecycle hooks in ~/.claude/settings.json pointing strictly to 127.0.0.1:47892. Better Rich Presence displays only the current action, project folder name, and optional chat title on Discord—never full file paths, shell arguments, or prompt contents.</p>
+            <p class="faq-item__a">In Settings, click Connect to register local HTTP lifecycle hooks in ~/.claude/settings.json pointing strictly to 127.0.0.1:47892. Better Rich Presence displays only the current action, filename, project folder name, and chat title (which you can turn off) on Discord; the picture's tooltip adds the model, git branch, and number of chats. Full file paths, shell arguments, and prompt contents are never sent.</p>
           </article>
 
           <article class="faq-item">
@@ -2534,7 +2534,7 @@
 
           <article class="faq-item">
             <h3 class="faq-item__q">How much RAM and CPU does it actually use?</h3>
-            <p class="faq-item__a">Because the background core is written in Rust with Tauri 2 instead of Electron, Better Rich Presence typically runs under 20 MB of RAM and under 0.2% CPU, with a ~4 MB binary that starts in under a second.</p>
+            <p class="faq-item__a">Because the background core is written in Rust with Tauri 2 instead of Electron, Better Rich Presence typically runs under 20 MB of RAM and under 0.2% CPU, is about 20 MB to download, and starts in under a second.</p>
           </article>
 
           <article class="faq-item">

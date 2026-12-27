@@ -123,7 +123,7 @@
           "name": "Does Better Rich Presence show my prompts or file paths on Discord?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. It shows only the current action, the project folder name, and an optional chat title. Full file paths, shell arguments, and prompt text are never sent to Discord."
+            "text": "No. It shows only the current action, the filename, the project folder name, and the chat title, which you can turn off. The picture's tooltip adds the model, git branch, and number of chats. Full file paths, shell arguments, and prompt text are never sent to Discord."
           }
         },
         {
@@ -232,7 +232,7 @@
       Open Better Rich Presence and switch to the <strong>Settings</strong> tab. In the <strong>Claude Code</strong> section, click <strong>Connect</strong>. You do not edit any JSON by hand: the app adds its hooks to <code>~/.claude/settings.json</code> (or <code>$CLAUDE_CONFIG_DIR/settings.json</code> if you set that variable) without overwriting the rest of the file.
     </p>
     <p>
-      Once connected, the section shows a <strong>Live</strong> state, the config file it changed, and the listener address. The button turns into <strong>Disconnect</strong>, which removes the integration cleanly whenever you want.
+      Once connected, the section reads <strong>Connected</strong>, or <strong>Live</strong> during a session, and shows the config file it changed, and the listener address. The button turns into <strong>Disconnect</strong>, which removes the integration cleanly whenever you want.
     </p>
     <figure class="figure figure--tall">
       <img src="/img/app/settings.webp" width="528" height="979"
@@ -273,15 +273,15 @@
         </thead>
         <tbody>
           <tr>
-            <td>The active action</td>
+            <td>The active action, with the filename</td>
             <td>Full file paths</td>
           </tr>
           <tr>
-            <td>The project folder name</td>
+            <td>The project folder name, and the model, git branch, and number of chats in the picture's tooltip</td>
             <td>Shell arguments</td>
           </tr>
           <tr>
-            <td>An explicit chat title, if you turn it on</td>
+            <td>An explicit chat title, unless you turn it off</td>
             <td>Prompt text</td>
           </tr>
         </tbody>
@@ -339,11 +339,11 @@
           </tr>
           <tr>
             <td>Band says Paused for a game</td>
-            <td>Discord detected a game and the app yields to it. Nothing to fix.</td>
+            <td>You are playing a game that Discord shows by itself, so the app shows nothing until you close it. Nothing to fix.</td>
           </tr>
           <tr>
             <td>Claude Code does not appear</td>
-            <td>Confirm Settings shows Live, <strong>Show active sessions</strong> is on, and no app ranked above Claude Code is open with My list first. With App I'm using, focus the Claude desktop app or your terminal.</td>
+            <td>Confirm Settings shows Connected or Live, <strong>Show active sessions</strong> is on, and no app ranked above Claude Code is open with My list first. With App I'm using, focus the Claude desktop app or your terminal.</td>
           </tr>
           <tr>
             <td>The chat title is missing</td>
@@ -370,7 +370,7 @@
     <div class="faq">
       <div class="faq__item">
         <h3>Does Better Rich Presence show my prompts or file paths on Discord?</h3>
-        <p>No. It shows only the current action, the project folder name, and an optional chat title. Full file paths, shell arguments, and prompt text are never sent to Discord.</p>
+        <p>No. It shows only the current action, the filename, the project folder name, and the chat title, which you can turn off. The picture's tooltip adds the model, git branch, and number of chats. Full file paths, shell arguments, and prompt text are never sent to Discord.</p>
       </div>
       <div class="faq__item">
         <h3>Do I have to edit Claude Code settings by hand?</h3>

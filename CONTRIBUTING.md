@@ -16,7 +16,7 @@ Open an issue first if you are unsure whether a change fits. For a new app or ic
 
 Prerequisites:
 
-- [Bun](https://bun.sh/) (or Node.js 18+)
+- [Bun](https://bun.sh/) (or Node.js 20.19+ or 22.12+)
 - [Rust](https://www.rust-lang.org/tools/install)
 - **Windows:** [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**
 - **Linux:** the Tauri v2 system libraries (`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, and others) listed in the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)
@@ -41,7 +41,7 @@ Production builds are described in the [README](README.md#build-from-source). Di
 | `id` | Unique lowercase identifier, for example `epicgames`. |
 | `name` | Display name shown in the app and in Discord, for example `Epic Games Launcher`. |
 | `executables` | Process names to match, lowercase. Include the Windows name (`code.exe`) and the Linux name (`code`). Matching ignores case and a trailing `.exe`. Each name belongs to **one** entry: `cargo test` fails when two entries list the same one. Leave the list empty (`[]`) for an app that cannot be told apart from the program that runs it, such as a web app in a browser; it can still be picked as a rule's image. One rule covers all executables of an entry. |
-| `category` | One of the categories already in the file: `editor`, `developer`, `browser`, `media`, `communication`, `design`, `productivity`, `database`, `security`, `data`, `terminal`, `remote`, `mail`, `gaming`, `generic`. It decides the presence text and whether the window title may be shown. Use `terminal` for terminal emulators and shells, `remote` for SSH, file-transfer and remote-desktop clients, `gaming` for game stores and launchers (never for games: Discord shows those itself), and `mail` for mail clients: `terminal`, `remote`, `mail`, `communication` and `security` never show the window title. |
+| `category` | One of the categories already in the file: `editor`, `developer`, `browser`, `media`, `communication`, `design`, `productivity`, `database`, `security`, `data`, `terminal`, `remote`, `mail`, `gaming`, `generic`. It decides the presence text and whether the window title may be shown. Use `terminal` for terminal emulators and shells, `remote` for SSH, file-transfer and remote-desktop clients, `gaming` for game stores and launchers (never for games: Discord shows those itself), and `mail` for mail clients: `terminal`, `remote`, `mail`, `communication`, `gaming` and `security` never show the window title. |
 | `icon_url` | URL of the PNG in `public/assets/icons/` (optional, but strongly recommended). |
 
 Do not add a `client_id`: every entry uses the Application ID the app is built with.

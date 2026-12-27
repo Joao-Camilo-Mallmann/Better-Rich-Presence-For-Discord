@@ -153,7 +153,7 @@ Better Rich Presence integrates directly with Claude Code using native HTTP life
 
 - **One-click setup:** Connect or disconnect directly from **Settings**, which non-destructively updates `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR/settings.json`).
 - **Local HTTP receiver:** Listens strictly on `127.0.0.1:47892` for hook events without blocking Claude Code.
-- **Privacy-safe formatting:** Displays only the active action, filename, and project folder name—never full paths, shell arguments, or prompt text.
+- **Privacy-safe formatting:** Displays only the active action, filename, project folder name, and chat title (which you can turn off). The picture's tooltip adds the model, git branch, and number of chats. Full paths, shell arguments, and prompt text are never sent.
 
 ---
 
@@ -212,14 +212,14 @@ Not unless you turn it on. By default Discord gets the app name and a generic ac
 
 - A title with an email address, a link, a file path, or an IP address is left out.
 - Terminals, SSH and remote-desktop tools, mail clients, chat apps, and security apps never show their title.
-- Private windows of Firefox, LibreWolf, Zen, and Edge show no presence.
+- Private windows of Firefox, LibreWolf, Zen, and Edge show no presence. If you added the browser to your list, it shows without the page title.
 - Chrome, Brave, and other browsers that give a private window the same title as a normal one never show page titles.
 
 Code editors still show the open filename and the project folder.
 
 ### Is the Claude Code integration private?
 
-Yes. The hooks post only to `127.0.0.1:47892` on your own machine. Discord shows the current action, the filename, the project folder name, and (optionally) the chat title. Full paths, shell arguments, and prompt text are never shown. See [Claude Code Integration](#claude-code-integration).
+Yes. The hooks post only to `127.0.0.1:47892` on your own machine. Discord shows the current action, the filename, the project folder name, and the chat title, which you can turn off. The picture's tooltip adds the model, git branch, and number of chats. Full paths, shell arguments, and prompt text are never shown. See [Claude Code Integration](#claude-code-integration).
 
 ### How do updates work?
 
@@ -239,7 +239,7 @@ Yes. Pick any installed or running app in the **Apps** tab for yourself, or open
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) (or Node.js 18+)
+- [Bun](https://bun.sh/) (or Node.js 20.19+ or 22.12+)
 - [Rust](https://www.rust-lang.org/tools/install)
 - **Windows:** [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**
 - **Linux:** Tauri v2 system libraries (`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, etc., per the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/))

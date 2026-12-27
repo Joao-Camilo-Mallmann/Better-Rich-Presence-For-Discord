@@ -275,7 +275,7 @@
       Pick the <code>.deb</code>, <code>.rpm</code>, or <code>.AppImage</code> package. Detection supports X11, GNOME Wayland, Hyprland, and Sway, with a process-scan fallback. Compositor details are in the <a href="/guides/discord-rich-presence-linux/">Linux guide</a>.
     </p>
     <h3>Build from source (optional)</h3>
-    <p>The project is MIT licensed. You need Bun (or Node.js 18+) and Rust, plus the Tauri prerequisites for your OS.</p>
+    <p>The project is MIT licensed. You need Bun (or Node.js 20.19+ or 22.12+) and Rust, plus the Tauri prerequisites for your OS.</p>
 <pre tabindex="0"><code>git clone https://github.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord.git
 cd Better-Rich-Presence-For-Discord
 bun install
@@ -366,7 +366,7 @@ bun run tauri dev</code></pre>
           </tr>
           <tr>
             <td>Paused for a game</td>
-            <td>Discord detected a game, and the app yields to it.</td>
+            <td>You are playing a game that Discord shows by itself, so the app shows nothing until you close it.</td>
             <td>Nothing. Your game owns the presence for now.</td>
           </tr>
           <tr>

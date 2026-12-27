@@ -9,7 +9,7 @@ Two diagrams explain the app: how the window you use becomes a Discord status, a
 **Example: you switch from Chrome to VS Code** (**App I'm using**, default timing)
 
 1. Within 2 seconds, the next poll sees VS Code and the watcher reports a new window.
-2. The engine picks what to show. The first match wins: your away message, a Claude Code session, the window's app, or nothing.
+2. The engine picks what to show. The first match wins: a game you play (Discord shows it, so nothing is sent), your away message, a Claude Code session, the window's app, or nothing.
 3. VS Code has to stay the current window for 3 seconds, so quick switches do not flicker.
 4. The engine decides again and writes the card: app, project, file, and icon.
 5. If Share is on, the card goes to Discord. Discord takes one update every 15 seconds, so a newer card may have to wait, and only the newest one does.
@@ -31,7 +31,7 @@ Paths are relative to `src-tauri/src/`.
 | To change | Look in |
 | --- | --- |
 | How the current window is detected | `infrastructure/activity/` |
-| What wins: away, Claude Code, or the window | `domain/decision.rs` |
+| What wins: a game, away, Claude Code, or the window | `domain/decision.rs` |
 | Which rule applies to an app | `domain/rule_match.rs` |
 | When a window title may be shown | `domain/title_privacy.rs` |
 | The preview while an app is edited | `domain/rule_preview.rs` |
