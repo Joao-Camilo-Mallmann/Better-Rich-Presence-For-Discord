@@ -133,7 +133,7 @@ impl AppState {
     }
 
     pub fn update_settings(&self, settings: Settings) -> Result<(), AppError> {
-        if settings.use_custom_discord_application_id
+        if settings.uses_custom_application_id()
             && parse_discord_application_id(&settings.discord_application_id).is_none()
         {
             return Err(AppError::System("Invalid Discord Application ID".into()));

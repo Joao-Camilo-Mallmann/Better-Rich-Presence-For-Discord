@@ -44,12 +44,13 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
       - name: Build test AppImage without a shared Discord Application ID
-        run: bun run tauri build --bundles appimage
+        # Only a debug build lets the tester enter their own ID in Settings.
+        run: bun run tauri build --debug --bundles appimage
 
       - name: Upload test-only AppImage
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: better-rich-presence-linux-appimage-custom-id-image-fix
-          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          path: src-tauri/target/debug/bundle/appimage/*.AppImage
           if-no-files-found: error
           retention-days: 14
