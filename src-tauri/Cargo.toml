@@ -17,6 +17,8 @@ tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-store = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-updater = "2.14"
+# Pinned: the restart after an update relies on when this version frees its lock.
+tauri-plugin-single-instance = "=2.5.5"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["sync", "time", "macros", "rt", "net", "io-util"] }

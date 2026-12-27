@@ -30,6 +30,8 @@ bun run tauri dev
 
 To see presence on Discord, set `DISCORD_CLIENT_ID` to the Application ID of your own [Discord application](https://discord.com/developers/applications) before `bun run tauri dev` (see [Discord Application ID](README.md#discord-application-id)). You can also copy `.env.example` to `.env` and put the ID there; git ignores `.env` and the build reads it when the variable is not set. Without it the app runs but does not connect to Discord, unless you enter your ID under **Settings > Discord**, which only development builds offer. Never commit an Application ID.
 
+Only one copy of the app runs at a time, and a development build has the same identifier as an installed copy. While the installed one runs, `bun run tauri dev` shows its window and ends. Quit it from the tray first. To run both, save `{ "identifier": "better-rich-presence-dev" }` in a JSON file outside the repository and use `bun run tauri dev --config <file>`; that build then has its own settings.
+
 Production builds are described in the [README](README.md#build-from-source). Discord must be running for presence to show up.
 
 ## Add an app to `apps.json`
