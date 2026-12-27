@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body { position: relative; background: #35ed7e; font-family: "Inter", sans-serif; color: #000; }
+  .frame { position: absolute; inset: 0; border: 6px solid #000; z-index: 9; }
+
+  /* Top: the words, over the whole width */
+  h1 {
+    position: absolute; left: 40px; top: 76px;
+    font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 221px; line-height: .86;
+    letter-spacing: -.055em; text-transform: uppercase; white-space: nowrap;
+  }
+  .brand { position: absolute; left: 50px; top: 34px; display: flex; align-items: center; gap: 12px;
+    font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 24px; text-transform: uppercase; letter-spacing: .02em; }
+  .brand img { width: 40px; height: 40px; }
+  .version { position: absolute; left: 46px; bottom: 38px;
+    font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 112px; line-height: .8; letter-spacing: -.05em; }
+  p { position: absolute; left: 50px; top: 316px; width: 270px; font-weight: 700; font-size: 27px; line-height: 1.26; }
+
+  /* Bottom: the new window, cut by the edge */
+  .now { position: absolute; left: 350px; top: 316px; width: 880px; border: 3px solid #000; box-shadow: 14px 14px 0 #000; }
+  .now img { display: block; width: 100%; }
+</style>
+</head>
+<body>
+  <div class="brand"><img src="../../public/logo.png" alt="" />Better Rich Presence</div>
+  <div class="version">1.2.0</div>
+  <h1>More room</h1>
+  <p>See what friends see while you change it.</p>
+  <div class="now"><img src="../../public/img/app/desktop.webp" alt="" /></div>
+  <div class="frame"></div>
+</body>
+</html>

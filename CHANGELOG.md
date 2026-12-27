@@ -1,5 +1,65 @@
 # Changelog
 
+## 1.2.0
+
+More room, an easier way to choose your apps, and games left to Discord. Everything that changed since [v1.1.1](https://github.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/releases/tag/v1.1.1).
+
+### New
+
+- **Desktop layout.** The window opens at 1000×720 instead of 420×720. What friends see stays on the left while you change Apps or Settings on the right. A small window still works, with three tabs.
+- **Discord shows your games.** While you play a game Discord recognizes, Better Rich Presence sends nothing, so friends see the game itself. Your status comes back when you close it. You can turn this off with **Let Discord show my games** in Settings.
+- **Add apps that are not running.** "Add app" listed only running programs. It now also finds the apps installed on Windows and Linux, puts the ones you have open first, and leaves out background programs. Programs the app does not know are folded at the end.
+- **Live preview for every app.** The card of an app shows what friends will see while you edit it. Choose **Automatic** text or write **My own**.
+- **70 more apps.** Spotify, Steam, WhatsApp, Telegram, Signal, Deezer, Godot, Ollama and others, 69 of them with their logo. The catalog now has 364 entries.
+- **First-run guide.** Three short steps show what friends see, whether Discord is connected, and what is shared. Open it again in Settings → Help.
+
+### Improved
+
+- **Clearer Apps screen.** The two modes are now called **App I'm using** (before: Dynamic) and **My list first** (before: Priority list), each explained in one sentence.
+- **Better automatic text.** An app without text of its own says what it is for, such as "Playing media" or "Browsing the web", instead of "Working". With titles turned on, Spotify shows the artist and the song.
+- **Cleaner tray menu.** Actions on top, then your state and the lines friends see, then Quit.
+- **Your text is safe.** Text you typed for an app stays when its card closes or you search the list. A change that cannot be saved is reported instead of looking saved.
+- **Steadier controls.** Buttons no longer move under the pointer, and number fields have their own up and down buttons that respect the limits.
+- **Better keyboard use.** Focus stays in the list after you move or remove an app, is visible in number fields, and is no longer covered by the Save bar.
+
+### Fixed
+
+- **Wrong app names.** Chrome could show up as "Looker Studio (web)" and Excel as "Excel (Data Analysis)". Every program now belongs to one app, and entries saved with a wrong name are repaired if you had not changed their text.
+- **Edge settings had no effect.** An entry for Edge in your list never matched the browser. One entry now covers every program of an app, such as both versions of Teams.
+- **Wrong status after Discord restarts.** If Discord restarted while a hidden app was in front, your status said "Browsing the PC" instead of nothing.
+- **Wrong status after a break.** Coming back from "Away" could show a hidden app as "Browsing the PC" or bring back an app you had already left.
+- **Turning Share on could reveal a hidden app.** It sent a general status while the current app was hidden.
+- **Share could stay on by mistake.** If the setting could not be saved, turning Share off could leave your last status on Discord. The window now says that sharing is still on.
+- **Double clicks hit the wrong app.** Double-clicking a button in the list could switch off the app that moved under the pointer.
+- **Missing fonts.** The app's own security rules blocked its fonts, so the installed app used a system font. The fonts now ship with it.
+- **Crash on some program names.** A short name with letters outside the English alphabet could crash the app.
+- **A status could get stuck.** When Discord refused a status, for example an "Away" message of a single symbol such as ☕, the app stopped updating until you restarted it. An app you hid afterwards stayed visible to friends.
+- **Private names from code editors.** Some editors put the computer's name or a folder path in their title, and friends could see it. It is now left out.
+- **Microsoft Store apps.** On Windows they all showed under the name of one Windows program, and switching one off did nothing.
+- **"What friends see" is true.** It no longer shows "Browsing the PC" while a hidden app is in front, or a made-up profile while Discord is closed.
+- **Busy after sleep.** After the computer slept, the app could check the open window thousands of times at once.
+
+### Project
+
+- **Simpler backend.** The Rust code is split into clear layers, and the part that decides what Discord shows was rewritten with tests for every rule. `cargo test` now runs 420 checks.
+- **How it works.** Two diagrams explain the path from the focused window to Discord and the parts of the code ([HowItWorks.md](docs/HowItWorks.md)). [Games.md](docs/Games.md) explains how games are recognized.
+- **Your own Application ID in development builds.** Contributors can enter their Discord Application ID in Settings. Released builds always use the ID they were built with. With an ID of your own, apps show under their own name.
+- **Corrected documents.** The README, guides and website had wrong statements about privacy, download size and setup. They also have new pictures with sample data.
+- **Safer builds.** The Linux build stops when the Discord ID is missing, formatting is checked on its own, and `Cargo.lock` has the current security updates.
+- **Website.** The site is published only with a release.
+
+### Upgrading from 1.1.1
+
+1.2.0 arrives through the in-app update. Your apps, their order, your texts and your settings are kept.
+
+- An app whose second line was empty or "Working", and whose first line you never changed, now uses the automatic text.
+- Games that Discord recognizes are no longer shown by Better Rich Presence, also when they are in your list. Turn off **Let Discord show my games** to get the old behavior back.
+
+### Contributors
+
+- [@Joao-Camilo-Mallmann](https://github.com/Joao-Camilo-Mallmann)
+- [@SoufianoDev](https://github.com/SoufianoDev)
+
 ## 1.1.1
 
 This release fixes security and privacy issues. Everything that changed since [v1.1.0](https://github.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord/releases/tag/v1.1.0).

@@ -328,6 +328,7 @@ Thanks to everyone who has committed to and helped build Better Rich Presence:
 </a>
 
 - [@Joao-Camilo-Mallmann](https://github.com/Joao-Camilo-Mallmann)
+- [@SoufianoDev](https://github.com/SoufianoDev)
 
 Your pull request adds you here. Each release in the [changelog](CHANGELOG.md) also lists who contributed to it.
 
