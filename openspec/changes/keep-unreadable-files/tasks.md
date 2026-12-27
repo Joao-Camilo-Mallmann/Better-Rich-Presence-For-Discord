@@ -8,7 +8,7 @@
 
 - [x] 2.1 `TauriConfigStore::open` tries both files again and keeps a damaged one under a free name
 - [x] 2.2 Every write to a file without a copy is refused, also on exit
-- [x] 2.3 No first-run guide for unreadable settings, and sharing off while they cannot be saved
+- [x] 2.3 No first-run guide when either file is unreadable, and sharing off while settings cannot be saved
 - [x] 2.4 `get_startup_notices`, and the window opens on a minimized start when there is one
 
 ## 3. Frontend

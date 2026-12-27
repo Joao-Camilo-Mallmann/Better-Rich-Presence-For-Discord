@@ -28,6 +28,7 @@ use crate::domain::connection::DiscordUser;
 use crate::domain::presence::PresenceData;
 use crate::domain::text::{truncate_discord_text, MAX_DISCORD_TEXT_BYTES};
 use discord_presence::models::rich_presence::DisplayType;
+use discord_presence::models::EventData;
 use log::{debug, error, info, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::Receiver;
@@ -43,6 +44,13 @@ const FORCED_RESTART_INTERVAL: Duration = Duration::from_secs(60);
 /// connection to come up while Discord was already connected.
 const CLIENT_SWITCH_POLL_INTERVAL: Duration = Duration::from_millis(50);
 const CLIENT_SWITCH_WAIT_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// How long Discord may take to confirm an activity. The crate waits forever, also
+/// when Discord refused the activity or closed before it answered.
+const ANSWER_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// Discord refuses an activity with a longer image link.
+const MAX_IMAGE_LINK_CHARS: usize = 256;
 
 // ---------------------------------------------------------------------------
 // OutageClock — pure safety-net timer for continuous outages
@@ -144,7 +152,7 @@ impl RpcThread {
                 shared_ready.outage_logged.store(false, Ordering::Release);
 
                 info!("RPC ready");
-                if let discord_presence::models::EventData::Ready(ref ready_event) = ctx.event {
+                if let EventData::Ready(ref ready_event) = ctx.event {
                     if let Some(ref user) = ready_event.user {
                         let user_id = user.id.clone().unwrap_or_default();
                         let username = user.username.clone().unwrap_or_default();
@@ -206,8 +214,12 @@ impl RpcThread {
         let shared_err = Arc::clone(&self.shared);
         let events_err = Arc::clone(&self.events);
         client
-            .on_error(move |_ctx| {
+            .on_error(move |ctx| {
                 if shared_err.generation.load(Ordering::Acquire) != generation {
+                    return;
+                }
+                if is_refusal(&ctx.event) {
+                    warn!("Discord refused a request");
                     return;
                 }
                 if shared_err.connected.swap(false, Ordering::AcqRel) {
@@ -279,9 +291,9 @@ impl RpcThread {
                     EngineCommand::SetActivity { client_id, data } => {
                         let was_connected = shared.connected.load(Ordering::Acquire);
                         if current_client_id != Some(client_id) || client.is_none() {
-                            if let Some(mut old_client) = client.take() {
+                            if let Some(old_client) = client.take() {
                                 if was_connected {
-                                    let _ = old_client.clear_activity();
+                                    clear_activity(&old_client);
                                 }
                                 client = Some(self.restart_client(old_client, client_id));
                             } else {
@@ -296,7 +308,7 @@ impl RpcThread {
                         }
 
                         if shared.connected.load(Ordering::Acquire) {
-                            if let Some(client) = client.as_mut() {
+                            if let Some(client) = client.as_ref() {
                                 Self::apply_activity(client, &data);
                             }
                         } else {
@@ -304,19 +316,17 @@ impl RpcThread {
                         }
                     }
                     EngineCommand::ClearActivity => {
-                        if let Some(client) = client.as_mut() {
+                        if let Some(client) = client.as_ref() {
                             if shared.connected.load(Ordering::Acquire) {
                                 info!("Clearing activity");
-                                if let Err(e) = client.clear_activity() {
-                                    warn!("Failed to clear activity: {}", e);
-                                }
+                                clear_activity(client);
                             }
                         }
                     }
                     EngineCommand::StopClient => {
-                        if let Some(mut client) = client.take() {
+                        if let Some(client) = client.take() {
                             if shared.connected.load(Ordering::Acquire) {
-                                let _ = client.clear_activity();
+                                clear_activity(&client);
                             }
                             Self::shutdown_client(client, &shared);
                         }
@@ -325,9 +335,9 @@ impl RpcThread {
                     }
                     EngineCommand::Disconnect => {
                         info!("Disconnect requested — shutting down");
-                        if let Some(mut client) = client.take() {
+                        if let Some(client) = client.take() {
                             if shared.connected.load(Ordering::Acquire) {
-                                let _ = client.clear_activity();
+                                clear_activity(&client);
                             }
                             Self::shutdown_client(client, &shared);
                         }
@@ -359,9 +369,9 @@ impl RpcThread {
                 }
                 Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
                     info!("Command channel closed — shutting down RPC thread");
-                    if let Some(mut client) = client.take() {
+                    if let Some(client) = client.take() {
                         if shared.connected.load(Ordering::Acquire) {
-                            let _ = client.clear_activity();
+                            clear_activity(&client);
                         }
                         Self::shutdown_client(client, &shared);
                     }
@@ -375,23 +385,14 @@ impl RpcThread {
     ///
     /// A failure does not touch the connection state: the crate's callbacks own
     /// it, and flipping it here would hide the lost-connection transition from them.
-    fn apply_activity(client: &mut discord_presence::Client, data: &PresenceData) {
-        // Discord accepts text of 2 to 128 bytes.
-        let format_string = |s: &str| -> String {
-            match s.trim() {
-                "" => String::new(),
-                short if short.len() < 2 => format!("{short}  "),
-                text => truncate_discord_text(text, MAX_DISCORD_TEXT_BYTES),
-            }
-        };
-
-        let details = format_string(&data.details);
-        let state = format_string(&data.state);
+    fn apply_activity(client: &discord_presence::Client, data: &PresenceData) {
+        let details = discord_text(&data.details);
+        let state = discord_text(&data.state);
         // The engine already resolved these to URLs Discord can render.
-        let large_image = data.large_image.trim().to_string();
-        let large_text = format_string(&data.large_text);
-        let small_image = data.small_image.trim().to_string();
-        let small_text = format_string(&data.small_text);
+        let large_image = discord_image(&data.large_image).map(str::to_string);
+        let large_text = discord_text(&data.large_text);
+        let small_image = discord_image(&data.small_image).map(str::to_string);
+        let small_text = discord_text(&data.small_text);
         let timestamp = data.timestamp;
 
         let app_label = if !large_text.is_empty() {
@@ -407,46 +408,98 @@ impl RpcThread {
             app_label,
             details,
             state,
-            short_icon_label(&large_image)
+            short_icon_label(large_image.as_deref().unwrap_or_default())
         );
 
-        match client.set_activity(|mut act| {
-            // Discord ignores a `name` override and always titles the activity with
-            // the Discord application's name, so the member list shows `details`.
-            act = act.status_display(DisplayType::Details);
-            if !details.is_empty() {
-                act = act.details(&details);
-            }
-            if !state.is_empty() {
-                act = act.state(&state);
-            }
+        let request = move |client: &mut discord_presence::Client| {
+            client.set_activity(|mut act| {
+                // Discord ignores a `name` override and always titles the activity with
+                // the Discord application's name, so the member list shows `details`.
+                act = act.status_display(DisplayType::Details);
+                if !details.is_empty() {
+                    act = act.details(&details);
+                }
+                if !state.is_empty() {
+                    act = act.state(&state);
+                }
 
-            act = act.assets(|mut assets| {
-                if !large_image.is_empty() {
-                    assets = assets.large_image(&large_image);
-                }
-                if !large_text.is_empty() {
-                    assets = assets.large_text(&large_text);
-                }
-                if !small_image.is_empty() {
-                    assets = assets.small_image(&small_image);
-                }
-                if !small_text.is_empty() {
-                    assets = assets.small_text(&small_text);
-                }
-                assets
-            });
+                act = act.assets(|mut assets| {
+                    if let Some(link) = &large_image {
+                        assets = assets.large_image(link);
+                    }
+                    if !large_text.is_empty() {
+                        assets = assets.large_text(&large_text);
+                    }
+                    if let Some(link) = &small_image {
+                        assets = assets.small_image(link);
+                    }
+                    if !small_text.is_empty() {
+                        assets = assets.small_text(&small_text);
+                    }
+                    assets
+                });
 
-            if timestamp > 0 {
-                act = act.timestamps(|ts| ts.start(timestamp as u64));
-            }
+                if timestamp > 0 {
+                    act = act.timestamps(|ts| ts.start(timestamp as u64));
+                }
 
-            act
-        }) {
-            Ok(_) => {}
-            Err(e) => error!("Failed to set activity: {}", e),
+                act
+            })
+        };
+        match answer_within(ANSWER_TIMEOUT, client, request) {
+            Some(Ok(_)) => {}
+            Some(Err(e)) => error!("Failed to set activity: {}", e),
+            None => warn!("Discord did not confirm the activity"),
         }
     }
+}
+
+fn clear_activity(client: &discord_presence::Client) {
+    match answer_within(ANSWER_TIMEOUT, client, |client| client.clear_activity()) {
+        Some(Ok(_)) => {}
+        Some(Err(e)) => warn!("Failed to clear activity: {}", e),
+        None => warn!("Discord did not confirm that the activity was cleared"),
+    }
+}
+
+/// Sends a request on a copy of the client and gives up waiting after `timeout`, so
+/// that the RPC thread goes on. A copy that was given up takes the next answer from
+/// Discord: the request after it is sent at once too, but waits the whole time.
+fn answer_within<C: Clone + Send + 'static, T: Send + 'static>(
+    timeout: Duration,
+    client: &C,
+    request: impl FnOnce(&mut C) -> T + Send + 'static,
+) -> Option<T> {
+    let mut copy = client.clone();
+    let (done, answer) = std::sync::mpsc::channel();
+    thread::spawn(move || {
+        let result = request(&mut copy);
+        // Shutting a client down waits for its thread only when no copy is left.
+        drop(copy);
+        let _ = done.send(result);
+    });
+    answer.recv_timeout(timeout).ok()
+}
+
+/// Text as Discord accepts it: empty, or 2 characters to 128 bytes.
+fn discord_text(text: &str) -> String {
+    match text.trim() {
+        "" => String::new(),
+        short if short.chars().count() < 2 => format!("{short}  "),
+        text => truncate_discord_text(text, MAX_DISCORD_TEXT_BYTES),
+    }
+}
+
+/// The link of an image, or `None` when there is none that Discord accepts.
+fn discord_image(link: &str) -> Option<&str> {
+    Some(link.trim())
+        .filter(|link| !link.is_empty() && link.chars().count() <= MAX_IMAGE_LINK_CHARS)
+}
+
+/// Whether an error is Discord's answer to a request, which leaves the connection as
+/// it is. Only those have a code; the crate reports a failed connection without one.
+fn is_refusal(event: &EventData) -> bool {
+    matches!(event, EventData::Error(error) if error.code.is_some())
 }
 
 fn handle_connection_lost(shared: &ConnectionState, events: &DiscordEvents) {
@@ -470,6 +523,57 @@ fn short_icon_label(url: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refused_request_is_not_a_lost_connection() {
+        let error = |code| {
+            EventData::Error(discord_presence::models::ErrorEvent {
+                code,
+                message: Some("sample".to_string()),
+            })
+        };
+        assert!(is_refusal(&error(Some(4000))));
+        assert!(!is_refusal(&error(None)));
+        assert!(!is_refusal(&EventData::None));
+    }
+
+    #[test]
+    fn a_request_without_an_answer_is_given_up() {
+        let started = Instant::now();
+        let timeout = Duration::from_millis(50);
+        let answer = answer_within(timeout, &(), |()| thread::sleep(Duration::from_secs(30)));
+        assert_eq!(answer, None);
+        assert!(started.elapsed() < Duration::from_secs(10));
+    }
+
+    #[test]
+    fn an_answer_comes_after_the_copy_of_the_client_is_gone() {
+        // Stopping a client waits for its thread only when no copy is left.
+        let client = Arc::new(7);
+        for _ in 0..200 {
+            let answer = answer_within(Duration::from_secs(10), &client, |client| **client);
+            assert_eq!(answer, Some(7));
+            assert_eq!(Arc::strong_count(&client), 1);
+        }
+    }
+
+    #[test]
+    fn text_has_at_least_two_characters_whatever_their_size() {
+        assert_eq!(discord_text("  "), "");
+        for short in ["A", "é", "日", "☕"] {
+            assert!(discord_text(short).chars().count() >= 2, "{short}");
+        }
+        assert_eq!(discord_text(" ab "), "ab");
+        assert!(discord_text(&"é".repeat(300)).len() <= MAX_DISCORD_TEXT_BYTES);
+    }
+
+    #[test]
+    fn an_image_link_that_discord_refuses_is_left_out() {
+        let link = format!("https://example.com/{}", "a".repeat(236));
+        assert_eq!(discord_image(&link), Some(link.as_str()));
+        assert_eq!(discord_image(&format!("{link}a")), None);
+        assert_eq!(discord_image("  "), None);
+    }
 
     #[test]
     fn outage_clock_not_due_while_connected() {

@@ -14,6 +14,16 @@ The application SHALL show a first-run setup guide on a new installation after s
 - **WHEN** the application loads settings saved by a version that predates the onboarding setting
 - **THEN** the guide is treated as already completed and is not shown automatically
 
+#### Scenario: Existing installation that never saved settings
+
+- **WHEN** the application finds a saved app list but no saved settings, as 1.1.1 leaves them when no setting was changed
+- **THEN** the guide is treated as already completed and is not shown automatically
+
+#### Scenario: Guide left halfway
+
+- **WHEN** a new user closes the application before completing or skipping the guide
+- **THEN** the guide is shown again at the next start
+
 #### Scenario: Explain local Discord connection
 
 - **WHEN** the user reads the Discord step
@@ -34,20 +44,25 @@ The application SHALL show a first-run setup guide on a new installation after s
 #### Scenario: Skip the guide
 
 - **WHEN** the user chooses Skip guide or presses Escape
-- **THEN** the completion state is saved
-- **AND** the guide closes only after the save succeeds
+- **THEN** the guide closes at once
+- **AND** the completion state is saved
 
 #### Scenario: Complete the guide
 
 - **WHEN** the user reaches the final step and chooses Get started
-- **THEN** the completion state is saved
-- **AND** the guide closes only after the save succeeds
+- **THEN** the guide closes at once
+- **AND** the completion state is saved
 
 #### Scenario: Saving completion fails
 
 - **WHEN** saving the completion state fails
-- **THEN** the guide remains open and displays an error
-- **AND** the user can retry
+- **THEN** the guide stays closed and the app can be used
+- **AND** the guide is shown again at the next start
+
+#### Scenario: Window buttons while the guide is open
+
+- **WHEN** the guide is open and the user drags the title bar or presses Minimize, Maximize or Close
+- **THEN** the window moves, or does what the button says, and the guide stays open
 
 #### Scenario: Reopen the guide
 

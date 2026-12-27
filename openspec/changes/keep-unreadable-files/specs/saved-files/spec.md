@@ -44,8 +44,8 @@ The window SHALL tell the user in plain words which of the two, settings or app 
 - **WHEN** a file was left as it is
 - **THEN** the notice says that changes cannot be saved now, and to quit from the tray menu and open the app again
 
-#### Scenario: Settings lost, not a new user
-- **WHEN** `settings.json` exists but could not be read
+#### Scenario: Not a new user
+- **WHEN** `settings.json` or `rules.json` exists but could not be read
 - **THEN** the first-run guide is not shown, neither now nor at the next start
 
 ### Requirement: New and normal starts are unchanged

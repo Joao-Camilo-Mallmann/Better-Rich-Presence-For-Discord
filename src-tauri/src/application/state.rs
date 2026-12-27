@@ -163,16 +163,17 @@ impl AppState {
         self.read().presence.clone()
     }
 
-    /// Records the presence and tells the window when it changed.
-    pub fn set_presence(&self, presence: &PresenceData) {
+    /// Records the presence, or that friends see nothing, and tells the window
+    /// when it changed.
+    pub fn set_presence(&self, presence: Option<&PresenceData>) {
         {
             let mut inner = self.write();
-            if inner.presence.as_ref() == Some(presence) {
+            if inner.presence.as_ref() == presence {
                 return;
             }
-            inner.presence = Some(presence.clone());
+            inner.presence = presence.cloned();
         }
-        self.notify(UiEvent::PresenceUpdated(presence.clone()));
+        self.notify(UiEvent::PresenceUpdated(presence.cloned()));
     }
 
     /// Sends a presence to Discord while sharing is on. Checking and sending
@@ -201,7 +202,8 @@ impl AppState {
                 inner.settings.global_enabled,
                 inner.connection.connected,
                 &format!("{:?}", inner.connection.state),
-                inner.presence.as_ref(),
+                // Turning sharing on comes before the engine sends anything.
+                inner.presence.as_ref().filter(|_| inner.sent),
             )
         };
         self.notify(UiEvent::Tray(snapshot));

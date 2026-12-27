@@ -55,7 +55,8 @@ function useDiscoveredApps() {
         setFailed(found.installed_error !== null);
       } catch (error) {
         console.error("Failed to look for installed apps:", error);
-        if (mounted) setFailed(true);
+        // After a complete list, a failed refresh leaves that list on screen.
+        if (mounted && !complete) setFailed(true);
       }
       // No `finally`: the React Compiler cannot compile try/finally yet.
       if (mounted) setSearching(false);
@@ -218,8 +219,8 @@ export function AppPicker({ onClose, onAdd, onOpen, existingRules }: AppPickerPr
     <dialog
       ref={dialogRef}
       aria-labelledby="app-picker-title"
-      className="m-auto w-[calc(100%-32px)] max-w-[460px] wide:max-w-[720px] h-[min(560px,calc(100%-32px))] wide:h-[min(720px,calc(100%-32px))] max-h-none flex flex-col overflow-hidden bg-surface-indigo text-ink neo-card neo-shadow-heavy backdrop:bg-black/70"
-      style={{ borderRadius: "12px", animation: "neo-bounce-in 0.15s ease-out" }}
+      className="m-auto motion-safe:animate-[neo-bounce-in_0.15s_ease-out] w-[calc(100%-32px)] max-w-[460px] wide:max-w-[720px] h-[min(560px,calc(100%-32px))] wide:h-[min(720px,calc(100%-32px))] max-h-none flex flex-col overflow-hidden bg-surface-indigo text-ink neo-card neo-shadow-heavy backdrop:bg-black/70"
+      style={{ borderRadius: "12px" }}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

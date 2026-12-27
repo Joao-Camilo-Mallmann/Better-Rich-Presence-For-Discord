@@ -44,7 +44,7 @@ The store of that file is replaced by one whose serializer always fails. That st
 An event would be sent before the page listens. The texts stay available for as long as the app runs, and the user can close them. Login starts are minimized, and the next start is normal again, so a hidden window would never tell most users: it opens for this one case.
 
 ### 7. No first-run guide
-Lost settings look like a new installation. The guide would cover the notice, and with a locked file it could not be closed, because closing it saves the settings.
+Without saved settings, an app list is what tells an existing user from a new one (`first-run-onboarding`). A damaged app list is moved away, and a locked one looks empty, so either file being unreadable counts as an existing installation too. The guide would cover the notice.
 
 ### 8. Sharing is off while settings cannot be saved
 A change of the settings that cannot be saved is dropped, so a user could not turn Share off until the next start, and the default is on. Without knowing what the user had chosen, the app shows nothing. After damaged settings the switch works, so the default stays.

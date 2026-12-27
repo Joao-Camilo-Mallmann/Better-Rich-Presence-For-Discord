@@ -228,7 +228,6 @@ fn a_locked_file_is_left_alone(file: &str) {
     // The other file can be saved. The user hears that this one cannot.
     assert_eq!(settings_saved, file == "rules.json");
     assert_eq!(rules_saved, file == "settings.json");
-    // The guide closes only when the settings can be saved.
     assert!(guide_done);
     // Share could not be turned off while the settings cannot be saved.
     assert_eq!(sharing, file == "rules.json");
@@ -274,6 +273,34 @@ fn an_earlier_copy_is_not_replaced() {
     }
     assert_eq!(folder.read("rules.unreadable-1.json"), "first");
     assert_eq!(folder.read("rules.unreadable-2.json"), "second");
+}
+
+/// 1.1.1 saved no settings until one was changed, only the token next to them.
+#[test]
+fn a_damaged_app_list_without_settings_is_not_a_new_user() {
+    let folder = Folder::new();
+    folder.write("settings.json", "{}");
+    folder.write("rules.json", "damaged");
+    for notices in [1, 0] {
+        let app = start(&folder);
+        assert_eq!(app.store.notices().len(), notices);
+        assert!(app.settings.onboarding_completed);
+        app.close();
+    }
+}
+
+#[test]
+fn both_files_damaged_is_not_a_new_user() {
+    let folder = Folder::new();
+    folder.write("settings.json", "damaged");
+    folder.write("rules.json", "damaged");
+    for notices in [2, 0] {
+        let app = start(&folder);
+        assert_eq!(app.store.notices().len(), notices);
+        assert!(app.settings.onboarding_completed);
+        assert!(app.settings.global_enabled);
+        app.close();
+    }
 }
 
 /// Windows refuses to rename a file that another program has open for reading.

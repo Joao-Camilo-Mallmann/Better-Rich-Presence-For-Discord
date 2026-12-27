@@ -11,7 +11,7 @@
 - [x] 2.1 Add the four-step guide using the existing application design system.
 - [x] 2.2 Explain the local Discord Desktop connection without requesting credentials.
 - [x] 2.3 Explain the existing activity-sharing and window-title privacy defaults.
-- [x] 2.4 Persist skip and completion through the existing settings update path; keep the guide open if saving fails.
+- [x] 2.4 Persist skip and completion through the existing settings update path; a failed save shows the guide again at the next start.
 - [x] 2.5 Add a Settings → Help action to reopen the guide.
 - [x] 2.6 Add keyboard focus, Tab wrapping, Escape handling, and save-error feedback.
 - [x] 2.7 Add the main-window delta requirement for the new Help group and guide reopening behavior.

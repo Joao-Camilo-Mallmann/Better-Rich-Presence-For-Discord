@@ -8,7 +8,7 @@ The app can lose the user's settings and app list when it starts. `tauri-plugin-
 - A damaged file is kept under another name next to the original (`settings.unreadable-1.json`) before a new one is written. An earlier copy is never replaced.
 - A file that stays locked, or that cannot be kept under another name, is left as it is. Nothing is written to it until the next start, also not when the app closes.
 - The window says in plain words which file could not be read and where the old one is. It opens for that also when the app starts minimized. The log gets file names only, no folders.
-- Someone whose settings could not be read does not get the first-run guide.
+- Someone whose settings or app list could not be read does not get the first-run guide.
 - While the settings file is left as it is, sharing is off: the Share switch could not be saved, so it could not be turned off either.
 
 ## Capabilities

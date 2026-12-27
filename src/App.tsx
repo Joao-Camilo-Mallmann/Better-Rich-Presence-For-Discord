@@ -42,7 +42,9 @@ function App() {
   // Apps then stays selected when the window gets narrow: it may hold unsaved text.
   if (isWide && view === "now") setView("apps");
   const tabs = isWide ? VIEWS.filter((v) => v.id !== "now") : VIEWS;
-  const [isFirstRunGuideOpen, setIsFirstRunGuideOpen] = useState(false);
+  /** Whether the user closed or opened the guide. Until then the settings decide. */
+  const [guideChoice, setGuideChoice] = useState<boolean>();
+  const isFirstRunGuideOpen = guideChoice ?? settings?.onboarding_completed === false;
   // Kept with the settings it was about: any later change of them outdates it.
   const [failedSave, setFailedSave] = useState<{ message: string; settings: SettingsType }>();
   // Saved files that could not be read at startup.
@@ -87,10 +89,11 @@ function App() {
     );
   };
 
-  const handleFirstRunGuideComplete = async () => {
-    if (!settings) throw new Error("Settings are not loaded");
-    await updateSettings({ ...settings, onboarding_completed: true });
-    setIsFirstRunGuideOpen(false);
+  const closeFirstRunGuide = () => {
+    setGuideChoice(false);
+    if (!settings || settings.onboarding_completed) return;
+    // `updateSettings` logs a failure. The guide then opens again at the next start.
+    updateSettings({ ...settings, onboarding_completed: true }).catch(() => {});
   };
 
   const selectViewAt = (index: number) => {
@@ -119,12 +122,6 @@ function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", "dark");
   }, []);
-
-  useEffect(() => {
-    if (settings && !settings.onboarding_completed) {
-      setIsFirstRunGuideOpen(true);
-    }
-  }, [settings?.onboarding_completed]);
 
   // All views stay mounted; only the selected one, and Now in a wide window, is visible.
   const nowPanel = (
@@ -203,7 +200,7 @@ function App() {
             settings={settings}
             onSave={updateSettings}
             update={update}
-            onOpenFirstRunGuide={() => setIsFirstRunGuideOpen(true)}
+            onOpenFirstRunGuide={() => setGuideChoice(true)}
           />
         </section>
       </div>
@@ -324,9 +321,7 @@ function App() {
         {/* In the order they are read: beside the others, Now comes first. */}
         {isWide ? [nowPanel, tabList, otherPanels] : [tabList, nowPanel, otherPanels]}
       </div>
-      {isFirstRunGuideOpen && settings && (
-        <FirstRunGuide onComplete={handleFirstRunGuideComplete} />
-      )}
+      {isFirstRunGuideOpen && <FirstRunGuide onClose={closeFirstRunGuide} />}
     </div>
   );
 }

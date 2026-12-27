@@ -11,10 +11,12 @@ use crate::domain::rule::AppRule;
 use crate::domain::settings::Settings;
 use crate::domain::window_presence::WindowSnapshot;
 use crate::infrastructure::detection_status::{self, DetectionStatus};
+use ::windows::core::{w, PCWSTR};
 use ::windows::Win32::Foundation::{BOOL, HWND, LPARAM};
 use ::windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
+    EnumWindows, FindWindowExW, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
+    IsWindowVisible,
 };
 use sysinfo::System;
 
@@ -63,8 +65,11 @@ fn get_foreground_window_info(sys: &mut System) -> Option<ForegroundWindow> {
             return None;
         }
 
+        // A Store app's window is inside one that Windows owns, for every such app.
+        let store_app = w!("Windows.UI.Core.CoreWindow");
+        let owner = FindWindowExW(Some(hwnd), None, store_app, PCWSTR::null()).unwrap_or(hwnd);
         let mut pid = 0;
-        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        GetWindowThreadProcessId(owner, Some(&mut pid));
 
         if pid == 0 || pid == std::process::id() {
             return None;

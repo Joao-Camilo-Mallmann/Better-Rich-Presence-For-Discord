@@ -177,19 +177,22 @@ fn start(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// The saved settings, or the defaults. Someone whose settings could not be read is
-/// not new: the first-run guide would cover the notice about it, and it cannot be
-/// closed while settings cannot be saved.
+/// The saved settings. Called before `load_rules`, which saves a first app list.
 fn load_settings<R: Runtime>(store: &TauriConfigStore<R>) -> Settings {
-    let mut settings = store.load_settings();
-    if store.settings_unreadable() {
-        settings.onboarding_completed = true;
-        if store.save_settings(&settings).is_err() {
+    store.load_settings().unwrap_or_else(|| {
+        let has_app_list = store.has_rules();
+        // A file that cannot be read belongs to someone who already uses the app.
+        let mut settings = Settings::when_none_saved(has_app_list || store.has_unreadable());
+        if !has_app_list {
+            // Otherwise a guide left halfway would not open again.
+            let _ = store.save_settings(&settings);
+        }
+        if store.settings_locked() {
             // Share could not be turned off until the next start.
             settings.global_enabled = false;
         }
-    }
-    settings
+        settings
+    })
 }
 
 /// The saved rules, with the Claude Code entry and corrected catalog names.

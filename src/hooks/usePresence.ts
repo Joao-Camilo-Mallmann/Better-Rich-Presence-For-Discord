@@ -20,10 +20,27 @@ export function usePresence() {
   });
 
   useEffect(() => {
-    const unlistens: UnlistenFn[] = [];
+    let active = true;
+    let unlistens: UnlistenFn[] = [];
 
     async function init() {
       try {
+        // Listen first, so a change during the initial fetch is not missed.
+        const stops = await Promise.all([
+          listen<PresenceData | null>("presence-updated", (e) => setPresence(e.payload)),
+          listen<PresenceState>("state-changed", (e) => setPresenceState(e.payload)),
+          listen<ConnectionInfo>("connection-changed", (e) => setConnectionInfo(e.payload)),
+          // Listen for priority mode info from the engine
+          listen<PriorityInfo>("priority-info", (e) => setPriorityInfo(e.payload)),
+          // Listen for Discord user profile updates from the backend connection
+          listen<DiscordUser | null>("discord-user-updated", (e) => setDiscordUser(e.payload)),
+        ]);
+        if (!active) {
+          stops.forEach((stop) => stop());
+          return;
+        }
+        unlistens = stops;
+
         const [initPresence, initState, initConnection, initUser] = await Promise.all([
           invoke<PresenceData | null>("get_current_presence"),
           invoke<PresenceState>("get_presence_state"),
@@ -34,25 +51,16 @@ export function usePresence() {
         setPresenceState(initState);
         setConnectionInfo(initConnection);
         setDiscordUser(initUser);
-
-        unlistens.push(
-          await listen<PresenceData>("presence-updated", (e) => {
-            setPresence(e.payload);
-          }),
-          await listen<PresenceState>("state-changed", (e) => setPresenceState(e.payload)),
-          await listen<ConnectionInfo>("connection-changed", (e) => setConnectionInfo(e.payload)),
-          // Listen for priority mode info from the engine
-          await listen<PriorityInfo>("priority-info", (e) => setPriorityInfo(e.payload)),
-          // Listen for Discord user profile updates from the backend connection
-          await listen<DiscordUser | null>("discord-user-updated", (e) => setDiscordUser(e.payload)),
-        );
       } catch (error) {
         console.error("Failed to initialize presence hooks:", error);
       }
     }
 
     init();
-    return () => unlistens.forEach((fn) => fn());
+    return () => {
+      active = false;
+      unlistens.forEach((stop) => stop());
+    };
   }, []);
 
   return { presence, presenceState, connectionInfo, priorityInfo, discordUser };

@@ -1,5 +1,6 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Check, X } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useIsWide } from "../hooks/useIsWide";
 import { usePresence } from "../hooks/usePresence";
 import { PresenceData } from "../types";
@@ -59,18 +60,33 @@ interface Step {
   picture: ReactNode;
 }
 
+/** The open guide makes the rest of the window inert, its title bar too. A press
+ *  there still has to move, minimize or close the window. */
+function pressTitleBar(event: MouseEvent<HTMLDialogElement>) {
+  // The area around the guide belongs to the dialog itself.
+  if (event.target !== event.currentTarget || event.button !== 0) return;
+  const isPressed = (element: Element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    const { clientX: x, clientY: y } = event;
+    return x >= left && x < right && y >= top && y < bottom;
+  };
+  const titleBar = document.querySelector("header");
+  if (!titleBar || !isPressed(titleBar)) return;
+  const button = [...titleBar.querySelectorAll("button")].find(isPressed);
+  if (event.type === "click") button?.click();
+  else if (!button) getCurrentWindow().startDragging();
+}
+
 interface FirstRunGuideProps {
-  onComplete: () => Promise<void>;
+  onClose: () => void;
 }
 
 /** Shown once on a new installation, and again from Settings: what the app does,
  *  what it needs, and what friends can see. */
-export function FirstRunGuide({ onComplete }: FirstRunGuideProps) {
+export function FirstRunGuide({ onClose }: FirstRunGuideProps) {
   const { connectionInfo, discordUser } = usePresence();
   const isWide = useIsWide();
   const [index, setIndex] = useState(0);
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
 
@@ -150,34 +166,11 @@ export function FirstRunGuide({ onComplete }: FirstRunGuideProps) {
   const step = steps[index];
   const isLast = index === steps.length - 1;
 
-  // A second Escape closes a dialog whatever `onCancel` says. Until it is saved
-  // that the guide was seen, it has to stay.
-  const reopen = () => {
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  };
-
-  const finish = async () => {
-    if (isSaving) return;
-    setIsSaving(true);
-    setSaveFailed(false);
-    try {
-      await onComplete();
-    } catch {
-      setSaveFailed(true);
-      setIsSaving(false);
-      reopen();
-    }
-  };
-
   const goBack = () => {
     setIndex(index - 1);
     // The first step has no Back button to keep the focus.
     if (index === 1) nextRef.current?.focus();
   };
-
-  let nextLabel = isLast ? "Get started" : "Continue";
-  if (isSaving) nextLabel = "Saving…";
 
   return (
     <dialog
@@ -188,11 +181,10 @@ export function FirstRunGuide({ onComplete }: FirstRunGuideProps) {
       style={{ borderRadius: "12px" }}
       onCancel={(event) => {
         event.preventDefault();
-        finish();
+        onClose();
       }}
-      onClose={() => {
-        if (!isSaving) reopen();
-      }}
+      onMouseDown={pressTitleBar}
+      onClick={pressTitleBar}
     >
       <div className="flex-1 min-h-0 overflow-y-auto wide:grid wide:grid-cols-[360px_1fr]">
         <div className="flex flex-col items-center justify-center gap-4 px-5 py-6 min-h-[190px] bg-primary dot-grid border-[var(--neo-border-color)] border-b-[3px] wide:border-b-0 wide:border-r-[3px]">
@@ -214,20 +206,11 @@ export function FirstRunGuide({ onComplete }: FirstRunGuideProps) {
         className="shrink-0 px-5 py-3 bg-surface-indigo"
         style={{ borderTop: "3px solid var(--neo-border-color)" }}
       >
-        {saveFailed && (
-          <p
-            role="alert"
-            className="mb-3 px-3 py-2 text-[13px] leading-snug font-semibold text-ink-dark bg-danger neo-border-2"
-          >
-            Couldn't save that you've seen this guide. Try again.
-          </p>
-        )}
         <div className="flex items-center gap-3">
           <button
             type="button"
             className="mr-auto whitespace-nowrap text-[13px] font-semibold text-muted-ink underline underline-offset-2 hover:text-ink"
-            onClick={finish}
-            disabled={isSaving}
+            onClick={onClose}
           >
             Skip guide
           </button>
@@ -240,7 +223,6 @@ export function FirstRunGuide({ onComplete }: FirstRunGuideProps) {
               className="neo-btn px-3 py-2 text-[12px] bg-surface-onyx text-ink"
               style={{ borderRadius: "6px" }}
               onClick={goBack}
-              disabled={isSaving}
             >
               Back
             </button>
@@ -250,10 +232,9 @@ export function FirstRunGuide({ onComplete }: FirstRunGuideProps) {
             type="button"
             className="neo-btn whitespace-nowrap px-4 py-2 text-[12px] bg-primary text-white"
             style={{ borderRadius: "6px" }}
-            onClick={isLast ? finish : () => setIndex(index + 1)}
-            disabled={isSaving}
+            onClick={isLast ? onClose : () => setIndex(index + 1)}
           >
-            {nextLabel}
+            {isLast ? "Get started" : "Continue"}
           </button>
         </div>
       </div>

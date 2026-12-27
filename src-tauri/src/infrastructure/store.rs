@@ -97,9 +97,16 @@ impl<R: Runtime> TauriConfigStore<R> {
         Self { app, unreadable }
     }
 
-    /// Whether there are settings that could not be read.
-    pub fn settings_unreadable(&self) -> bool {
-        self.unreadable.iter().any(|u| u.file == SETTINGS.0)
+    /// Whether there is a file that could not be read.
+    pub fn has_unreadable(&self) -> bool {
+        !self.unreadable.is_empty()
+    }
+
+    /// Whether settings cannot be saved until the next start.
+    pub fn settings_locked(&self) -> bool {
+        self.unreadable
+            .iter()
+            .any(|u| u.file == SETTINGS.0 && u.copy.is_none())
     }
 
     /// What to tell the user about the files that could not be read.
@@ -157,9 +164,9 @@ impl<R: Runtime> TauriConfigStore<R> {
         })
     }
 
-    /// The saved settings, or the defaults.
-    pub fn load_settings(&self) -> Settings {
-        self.load(SETTINGS).unwrap_or_default()
+    /// The saved settings, or `None` when there are none that can be read.
+    pub fn load_settings(&self) -> Option<Settings> {
+        self.load(SETTINGS)
     }
 
     /// Whether a list was saved, readable or not. A list that cannot be read is

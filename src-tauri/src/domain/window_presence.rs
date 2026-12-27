@@ -175,11 +175,15 @@ pub fn editor_window<'a>(app: Option<&'a AppEntry>, title: &str) -> Option<Edito
     if app.is_some_and(|app| app.category != "editor") {
         return None;
     }
-    parse_vscode_title(title)
-        .map(EditorWindow::VsCode)
-        .or_else(|| {
-            app.map(|app| EditorWindow::Other(app, parse_editor_title(&app.id, &app.name, title)))
-        })
+    if let Some(window) = parse_vscode_title(title) {
+        return Some(EditorWindow::VsCode(VsCodeWindow {
+            context: window.context.without_private_names(),
+            ..window
+        }));
+    }
+    let app = app?;
+    let context = parse_editor_title(&app.id, &app.name, title).without_private_names();
+    Some(EditorWindow::Other(app, context))
 }
 
 /// `name` and `large_image` (a URL or catalog id) describe the editor.
