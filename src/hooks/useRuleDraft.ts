@@ -19,6 +19,8 @@ export function useRuleDraft(rule: AppRule) {
     ...values,
     // Empty lines mean automatic text. The draft keeps what was typed.
     ...(text === "automatic" && { details: "", state: "" }),
+    // The list and Discord need a name.
+    display_name: values.display_name.trim() ? values.display_name : rule.display_name,
     // An emptied field is the same as one never filled in.
     client_id: values.client_id || undefined,
     // The switch in the row saves by itself and may have changed meanwhile.
