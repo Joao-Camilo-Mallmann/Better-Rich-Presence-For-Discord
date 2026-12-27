@@ -36,5 +36,6 @@ The plugin names its lock after the `identifier` in `tauri.conf.json`. A develop
 - [`bun run tauri dev` shows the installed copy and ends when that one is running] → `CONTRIBUTING.md` says so.
 - [No D-Bus session on Linux] → the plugin returns without a lock and the app starts as before, with a second copy possible. Read in the source of 2.5.5 (`platform_impl/linux.rs`), not tried.
 - [On Wayland the desktop may refuse to focus a window that is already visible] → the hidden window, the common case, is shown either way. Not tried.
+- [In a probe on Windows, 1 of 107 `request_restart` calls left no copy running; the cause was not found] → a start right after it worked, so the lock was free, and the other 106 left one new copy, 46 of them with the CPU fully busy. Only Linux restarts this way; on Windows the installer starts the new copy. Watch for it in task 2.3.
 - [A click on the icon while a `--minimized` start is still creating its window is lost] → a second click works. Not worth a queue.
 - [On Windows a normal start cannot see a copy that runs as administrator] → a second copy starts, as before.

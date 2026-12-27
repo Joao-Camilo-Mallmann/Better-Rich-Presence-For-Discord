@@ -6,7 +6,7 @@
 ## 2. Verification
 
 - [x] 2.1 In the real app on Windows, with a separate identifier: second start with the window hidden, minimized, covered, and with `--minimized`; one process left each time
-- [x] 2.2 On Windows: a new copy stays alive while the old one is still ending, and `request_restart` leaves one new process (temporary probe, not committed)
+- [x] 2.2 On Windows: a new copy stays alive while the old one is still ending, and `request_restart` leaves one new process (temporary probe, not committed; one restart of 107 was lost, see Risks in `design.md`)
 - [ ] 2.3 On a Linux desktop: the same second starts, the restart after an update, and a start without a D-Bus session
 - [x] 2.4 `cargo fmt --all --check`, `cargo clippy`, `cargo test --locked`, `bun run test`, `bun run build`, `openspec validate --changes --strict`
 
