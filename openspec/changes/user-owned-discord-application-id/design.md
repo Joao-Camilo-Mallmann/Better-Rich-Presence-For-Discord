@@ -8,7 +8,7 @@ The dev branch already contains the intended icon URL resolver: mutable GitHub R
 
 ### 1. Separate the no-explicit-ID sentinel from the built-in ID
 
-Use `DEFAULT_CLIENT_ID = 0` only as the sentinel meaning “use the selected shared ID.” Introduce `BUILT_IN_CLIENT_ID` for the value injected by the build environment. Resolve the effective shared ID from the local Settings toggle and text field, falling back to the built-in ID when custom mode is off.
+Use `DEFAULT_CLIENT_ID = 0` only as the sentinel meaning “use the selected shared ID.” Introduce `BUILT_IN_CLIENT_ID` for the value injected by the build environment. Resolve the effective shared ID from the local Settings toggle and text field, falling back to the built-in ID when custom mode is off. In a released build custom mode counts as off (decision 6).
 
 The resolver accepts only 17–20 decimal digits. The UI validates the same range, and the backend validates again before persisting a custom selection.
 
@@ -28,8 +28,13 @@ The presence engine maps the no-explicit-ID sentinel to the locally selected sha
 
 Only backport the Application ID setting and the minimum runtime support needed on the existing test branch. Do not merge main into dev, replace `domain/presence.rs`, or open an upstream pull request before the maintainer manually verifies the resulting Discord image.
 
+### 6. Offer the user-owned ID in development builds only
+
+"Development" is a debug build in both halves: `cfg!(debug_assertions)` in Rust and `TAURI_ENV_DEBUG`, which the Tauri CLI sets to `true` for `tauri dev` and `tauri build --debug`, in the frontend. `import.meta.env.DEV` is not used because it is false in `tauri build --debug`. One domain function, `uses_custom_id`, decides for the presence engine and for the validation of saved settings, and takes the kind of build as a parameter so that both are unit-tested. The two settings fields stay in the saved format: a released build keeps their values and does not read them.
+
 ## Risks / Trade-offs
 
 - Switching IDs while a presence is active must clear/replace the previous RPC client and republish the current activity.
-- Builds with no built-in ID remain disconnected until a valid custom ID is saved.
+- Development builds with no built-in ID remain disconnected until a valid custom ID is saved. A released build with no built-in ID has no shared ID at all; the release workflow refuses to build one.
+- The test AppImage is a debug build, so its icon URLs point to `main` instead of a release tag. It does not test the release-pinned URLs.
 - Runtime image rendering must still be checked in Discord; successful unit tests and an AppImage build do not prove that Discord displays the external image.

@@ -78,6 +78,15 @@ impl GameList {
         let started_with = arguments().join(" ").to_lowercase();
         needed.iter().any(|needed| started_with.contains(needed))
     }
+
+    /// What the file name alone says: `Some(true)` for a game's own name,
+    /// `Some(false)` when it takes a folder or an argument too, `None` otherwise.
+    pub fn is_game_by_name(&self, process_name: &str) -> Option<bool> {
+        let name = process_name.to_lowercase();
+        let games = self.by_file.get(name.as_str())?;
+        let is_own_name = |game: &Executable| game.path == name && game.argument.is_none();
+        Some(games.iter().any(is_own_name))
+    }
 }
 
 fn file_name(path: &str) -> &str {
@@ -155,6 +164,21 @@ mod tests {
         assert!(!list.contains("game.exe", None, Vec::new));
         // Some systems report an unreadable path as an empty one.
         assert!(list.contains("rocketleague.exe", Some(""), Vec::new));
+    }
+
+    #[test]
+    fn a_name_alone_is_certain_only_when_nothing_else_is_needed() {
+        let list = GameList::parse(LIST, |_| false);
+        for (name, expected) in [
+            ("RocketLeague.exe", Some(true)),
+            ("terraria.exe", Some(true)),
+            ("repo.exe", Some(false)),
+            ("game.exe", Some(false)),
+            ("javaw.exe", Some(false)),
+            ("notepad.exe", None),
+        ] {
+            assert_eq!(list.is_game_by_name(name), expected, "{name}");
+        }
     }
 
     #[test]

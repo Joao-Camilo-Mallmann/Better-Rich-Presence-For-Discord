@@ -34,6 +34,9 @@ const EDITABLE_KEYS: (keyof SettingsType)[] = [
   "update_check_enabled",
 ];
 
+/** The same builds in which the backend uses the user's own Application ID. */
+const IS_DEVELOPMENT_BUILD = import.meta.env.TAURI_ENV_DEBUG === "true";
+
 const NumberInput = ({
   label,
   value,
@@ -139,7 +142,7 @@ const Group = ({
   title: string;
   children: React.ReactNode;
 }) => (
-  <section className="flex flex-col gap-2">
+  <section className="flex flex-col gap-2 @[768px]:mb-5 @[768px]:break-inside-avoid">
     <h3 className="text-[12px] font-extrabold font-display uppercase tracking-wider text-muted-ink">
       {title}
     </h3>
@@ -240,6 +243,7 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
     setDraft({ ...draft, [key]: value });
 
   const applicationIdInvalid =
+    IS_DEVELOPMENT_BUILD &&
     draft.use_custom_discord_application_id &&
     !isValidDiscordApplicationId(draft.discord_application_id);
 
@@ -258,7 +262,7 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
       setTimeout(() => setJustSaved(false), 1500);
     } catch (e) {
       console.error("Failed to save settings:", e);
-      setSaveError("Could not save settings. Check the Application ID and try again.");
+      setSaveError("Couldn't save your settings. Nothing was changed. Try again.");
     }
     setIsSaving(false);
   };
@@ -271,256 +275,256 @@ export function Settings({ settings, onSave, onOpenFirstRunGuide, update }: Sett
     <div className="flex flex-col gap-5">
       {platformStatus?.hint && <DetectionHint hint={platformStatus.hint} />}
 
-      <Group title="Startup">
-        <SettingRow
-          label="Start on login"
-          description="Open Better RPC in the background when you sign in."
-        >
-          <Toggle
+      <div className="flex flex-col gap-5 @[768px]:block @[768px]:columns-2 @[768px]:gap-6">
+        <Group title="Startup">
+          <SettingRow
             label="Start on login"
-            checked={draft.autostart_enabled}
-            onChange={(v) => set("autostart_enabled", v)}
-          />
-        </SettingRow>
-      </Group>
-
-      <Group title="Discord">
-        <SettingRow
-          label="Let Discord show my games"
-          description="While you play a game Discord recognizes, Better RPC shows nothing and Discord shows the game by itself."
-        >
-          <Toggle
-            label="Let Discord show my games"
-            checked={draft.let_discord_show_games}
-            onChange={(v) => set("let_discord_show_games", v)}
-          />
-        </SettingRow>
-        <SettingRow
-          label="Use my own Discord Application ID"
-          description="Off: use the ID configured for this build, when available. On: use an Application ID you own."
-        >
-          <Toggle
-            label="Use my own Discord Application ID"
-            checked={draft.use_custom_discord_application_id}
-            onChange={(v) => set("use_custom_discord_application_id", v)}
-          />
-        </SettingRow>
-        {draft.use_custom_discord_application_id && (
-          <SettingRow
-            label="Custom Application ID"
-            description="Copy the Application ID from your app's General Information page. It is saved locally in this installation's settings."
-          >
-            <input
-              aria-label="Custom Discord Application ID"
-              className="w-36 text-right neo-input text-[13px] py-1 pl-2 pr-1"
-              style={{ borderRadius: "6px" }}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={20}
-              placeholder="17–20 digits"
-              value={draft.discord_application_id}
-              onChange={(e) =>
-                set("discord_application_id", e.target.value.replace(/\D/g, "").slice(0, 20))
-              }
-            />
-          </SettingRow>
-        )}
-        {applicationIdInvalid && (
-          <p className="pb-3 text-[12px] font-semibold text-red-600">
-            Enter a non-zero 17–20 digit Application ID within the supported numeric range.
-          </p>
-        )}
-        {draft.use_custom_discord_application_id ? (
-          <p className="pb-3 text-[12px] leading-snug text-muted-ink">
-            Only the numeric Application ID is required. Never enter a Bot Token
-            or Client Secret. The ID is stored in this installation's local
-            settings and is not committed to source control.
-          </p>
-        ) : (
-          <p className="pb-3 text-[12px] leading-snug text-muted-ink">
-            Some test builds do not include a shared Application ID. Enable this
-            option and enter an ID you own to connect to Discord.
-          </p>
-        )}
-      </Group>
-
-      <Group title="Privacy">
-        <SettingRow
-          label="Show window titles on Discord"
-          description="Add page, document, and media titles to your status. Everyone who can see your Discord status can read them. Browsers that can't mark private windows, like Chrome and Brave, never show page titles."
-        >
-          <Toggle
-            label="Show window titles on Discord"
-            checked={draft.share_window_titles}
-            onChange={(v) => set("share_window_titles", v)}
-          />
-        </SettingRow>
-      </Group>
-
-      <Group title="Claude Code">
-        <ClaudeCodeSection />
-        <SettingRow
-          label="Show active sessions"
-          description="Show your live Claude Code session on Discord. With App I'm using, it shows while the Claude app or a terminal is in focus."
-        >
-          <Toggle
-            label="Show active sessions"
-            checked={draft.claude_code_enabled}
-            onChange={(v) => set("claude_code_enabled", v)}
-          />
-        </SettingRow>
-        {draft.claude_code_enabled && (
-          <SettingRow
-            label="Show chat title on Discord"
-            description="Include the active chat title in your Discord status."
+            description="Open Better RPC in the background when you sign in."
           >
             <Toggle
-              label="Show chat title on Discord"
-              checked={draft.claude_code_show_chat_title}
-              onChange={(v) => set("claude_code_show_chat_title", v)}
+              label="Start on login"
+              checked={draft.autostart_enabled}
+              onChange={(v) => set("autostart_enabled", v)}
             />
           </SettingRow>
-        )}
-        {draft.claude_code_enabled && (
+        </Group>
+
+        <Group title="Discord">
           <SettingRow
-            label="Minutes before timeout"
-            description="Switch back to normal app detection after Claude Code is inactive."
+            label="Let Discord show my games"
+            description="While you play a game Discord recognizes, Better RPC shows nothing and Discord shows the game by itself."
           >
-            <NumberInput
-              label="Minutes before Claude Code session timeout"
-              value={draft.claude_code_timeout_minutes}
-              onChange={(v) => set("claude_code_timeout_minutes", v)}
-              min={1}
-              max={60}
-              unit="min"
+            <Toggle
+              label="Let Discord show my games"
+              checked={draft.let_discord_show_games}
+              onChange={(v) => set("let_discord_show_games", v)}
             />
           </SettingRow>
-        )}
-      </Group>
+          {IS_DEVELOPMENT_BUILD && (
+            <>
+              <SettingRow
+                label="Use my own Discord Application ID"
+                description="Only in development builds. Released builds always use the ID they were built with."
+              >
+                <Toggle
+                  label="Use my own Discord Application ID"
+                  checked={draft.use_custom_discord_application_id}
+                  onChange={(v) => set("use_custom_discord_application_id", v)}
+                />
+              </SettingRow>
+              {draft.use_custom_discord_application_id && (
+                <SettingRow
+                  label="Custom Application ID"
+                  description="Copy it from your app's General Information page. It is saved only on this computer."
+                >
+                  <input
+                    aria-label="Custom Discord Application ID"
+                    className="w-36 text-right neo-input text-[13px] py-1 pl-2 pr-1"
+                    style={{ borderRadius: "6px" }}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={20}
+                    placeholder="17–20 digits"
+                    value={draft.discord_application_id}
+                    onChange={(e) =>
+                      set("discord_application_id", e.target.value.replace(/\D/g, "").slice(0, 20))
+                    }
+                  />
+                </SettingRow>
+              )}
+              {applicationIdInvalid && (
+                <p className="pb-3 text-[12px] font-semibold text-red-600">
+                  Enter a valid Application ID: 17 to 20 digits.
+                </p>
+              )}
+              <p className="pb-3 text-[12px] leading-snug text-muted-ink">
+                {draft.use_custom_discord_application_id
+                  ? "Enter only the Application ID, never a Bot Token or Client Secret."
+                  : "If this build has no ID, turn this on and enter your own to connect to Discord."}
+              </p>
+            </>
+          )}
+        </Group>
 
-      <Group title="When you're away">
-        <SettingRow
-          label="Away status"
-          description="Switch to an away message when you stop using the computer."
-        >
-          <Toggle
+        <Group title="Privacy">
+          <SettingRow
+            label="Show window titles on Discord"
+            description="Add page, document, and media titles to your status. Everyone who can see your Discord status can read them. Browsers that can't mark private windows, like Chrome and Brave, never show page titles."
+          >
+            <Toggle
+              label="Show window titles on Discord"
+              checked={draft.share_window_titles}
+              onChange={(v) => set("share_window_titles", v)}
+            />
+          </SettingRow>
+        </Group>
+
+        <Group title="Claude Code">
+          <ClaudeCodeSection />
+          <SettingRow
+            label="Show active sessions"
+            description="Show your live Claude Code session on Discord. With App I'm using, it shows while the Claude app or a terminal is in focus."
+          >
+            <Toggle
+              label="Show active sessions"
+              checked={draft.claude_code_enabled}
+              onChange={(v) => set("claude_code_enabled", v)}
+            />
+          </SettingRow>
+          {draft.claude_code_enabled && (
+            <SettingRow
+              label="Show chat title on Discord"
+              description="Include the active chat title in your Discord status."
+            >
+              <Toggle
+                label="Show chat title on Discord"
+                checked={draft.claude_code_show_chat_title}
+                onChange={(v) => set("claude_code_show_chat_title", v)}
+              />
+            </SettingRow>
+          )}
+          {draft.claude_code_enabled && (
+            <SettingRow
+              label="Minutes before timeout"
+              description="Switch back to normal app detection after Claude Code is inactive."
+            >
+              <NumberInput
+                label="Minutes before Claude Code session timeout"
+                value={draft.claude_code_timeout_minutes}
+                onChange={(v) => set("claude_code_timeout_minutes", v)}
+                min={1}
+                max={60}
+                unit="min"
+              />
+            </SettingRow>
+          )}
+        </Group>
+
+        <Group title="When you're away">
+          <SettingRow
             label="Away status"
-            checked={draft.idle_enabled}
-            onChange={(v) => set("idle_enabled", v)}
-          />
-        </SettingRow>
-
-        {draft.idle_enabled && (
-          <SettingRow label="Minutes before away">
-            <NumberInput
-              label="Minutes before away"
-              value={draft.idle_threshold_minutes}
-              onChange={(v) => set("idle_threshold_minutes", v)}
-              min={1}
-              max={60}
-              unit="min"
+            description="Switch to an away message when you stop using the computer."
+          >
+            <Toggle
+              label="Away status"
+              checked={draft.idle_enabled}
+              onChange={(v) => set("idle_enabled", v)}
             />
           </SettingRow>
-        )}
 
-        {draft.idle_enabled && (
-          <label className="flex flex-col gap-1.5 py-3">
-            <span className="text-[13px] font-semibold text-ink">
-              Away message
-            </span>
-            <input
-              className="neo-input text-[13px] py-1.5"
-              style={{ borderRadius: "6px" }}
-              type="text"
-              value={draft.idle_message}
-              onChange={(e) => set("idle_message", e.target.value)}
-            />
-          </label>
-        )}
-      </Group>
+          {draft.idle_enabled && (
+            <SettingRow label="Minutes before away">
+              <NumberInput
+                label="Minutes before away"
+                value={draft.idle_threshold_minutes}
+                onChange={(v) => set("idle_threshold_minutes", v)}
+                min={1}
+                max={60}
+                unit="min"
+              />
+            </SettingRow>
+          )}
 
-      <Group title="Timing">
-        <SettingRow
-          label="Time between updates"
-          description="How long to wait between Discord updates, in seconds (15–60). Discord accepts at most one update every 15 seconds."
-        >
-          <NumberInput
-            label="Time between updates in seconds"
-            value={draft.debounce_seconds}
-            onChange={(v) => set("debounce_seconds", v)}
-            min={15}
-            max={60}
-            unit="sec"
-          />
-        </SettingRow>
-        <SettingRow
-          label="Delay before switching"
-          description="How long an app must stay in focus before Discord shows it, in seconds (1–10), so quick switches don't flicker."
-        >
-          <NumberInput
-            label="Delay before switching in seconds"
-            value={draft.settle_delay_seconds}
-            onChange={(v) => set("settle_delay_seconds", v)}
-            min={1}
-            max={10}
-            unit="sec"
-          />
-        </SettingRow>
-      </Group>
+          {draft.idle_enabled && (
+            <label className="flex flex-col gap-1.5 py-3">
+              <span className="text-[13px] font-semibold text-ink">
+                Away message
+              </span>
+              <input
+                className="neo-input text-[13px] py-1.5"
+                style={{ borderRadius: "6px" }}
+                type="text"
+                value={draft.idle_message}
+                onChange={(e) => set("idle_message", e.target.value)}
+              />
+            </label>
+          )}
+        </Group>
 
-      <Group title="Updates">
-        {update.status && (
-          <UpdateRow
-            status={update.status}
-            check={update.check}
-            install={update.install}
-          />
-        )}
-        <SettingRow
-          label="Check for updates"
-          description="Look for a new version on GitHub when the app starts and once a day."
-        >
-          <Toggle
-            label="Check for updates"
-            checked={draft.update_check_enabled}
-            onChange={(v) => set("update_check_enabled", v)}
-          />
-        </SettingRow>
-      </Group>
-
-      <Group title="Help">
-        <SettingRow
-          label="First-run guide"
-          description="Review how Better Rich Presence connects to Discord and how activity privacy works."
-        >
-          <button
-            type="button"
-            className="shrink-0 px-2.5 py-1 neo-border-2 neo-press-fixed bg-surface-indigo text-ink text-[12px] font-extrabold font-display uppercase"
-            style={{ borderRadius: "4px" }}
-            onClick={onOpenFirstRunGuide}
+        <Group title="Timing">
+          <SettingRow
+            label="Time between updates"
+            description="How long to wait between Discord updates, in seconds (15–60). Discord accepts at most one update every 15 seconds."
           >
-            <span className="neo-press-fixed__content">Open guide</span>
-          </button>
-        </SettingRow>
-      </Group>
+            <NumberInput
+              label="Time between updates in seconds"
+              value={draft.debounce_seconds}
+              onChange={(v) => set("debounce_seconds", v)}
+              min={15}
+              max={60}
+              unit="sec"
+            />
+          </SettingRow>
+          <SettingRow
+            label="Delay before switching"
+            description="How long an app must stay in focus before Discord shows it, in seconds (1–10), so quick switches don't flicker."
+          >
+            <NumberInput
+              label="Delay before switching in seconds"
+              value={draft.settle_delay_seconds}
+              onChange={(v) => set("settle_delay_seconds", v)}
+              min={1}
+              max={10}
+              unit="sec"
+            />
+          </SettingRow>
+        </Group>
 
-      <Group title="Activity detection">
-        <DetectionDetails status={platformStatus} />
-      </Group>
+        <Group title="Updates">
+          {update.status && (
+            <UpdateRow
+              status={update.status}
+              check={update.check}
+              install={update.install}
+            />
+          )}
+          <SettingRow
+            label="Check for updates"
+            description="Look for a new version on GitHub when the app starts and once a day."
+          >
+            <Toggle
+              label="Check for updates"
+              checked={draft.update_check_enabled}
+              onChange={(v) => set("update_check_enabled", v)}
+            />
+          </SettingRow>
+        </Group>
 
-      {/* Save bar stays at the bottom of the view while scrolling */}
+        <Group title="Help">
+          <SettingRow
+            label="First-run guide"
+            description="Review how Better Rich Presence connects to Discord and how activity privacy works."
+          >
+            <button
+              type="button"
+              className="shrink-0 px-2.5 py-1 neo-border-2 neo-press-fixed bg-surface-indigo text-ink text-[12px] font-extrabold font-display uppercase"
+              style={{ borderRadius: "4px" }}
+              onClick={onOpenFirstRunGuide}
+            >
+              <span className="neo-press-fixed__content">Open guide</span>
+            </button>
+          </SettingRow>
+        </Group>
+
+        <Group title="Activity detection">
+          <DetectionDetails status={platformStatus} />
+        </Group>
+      </div>
+
+      {/* Save bar: stays at the bottom while scrolling, from edge to edge of the scroll area.
+          The extra pixel covers a gap at display scales like 125%. */}
       <div
-        className="sticky bottom-0 -mx-4 px-4 pt-3 pb-4 bg-canvas"
+        className="sticky -bottom-px mx-[calc(50%-50cqw)] px-[calc(50cqw-50%)] pt-3 pb-4 bg-canvas"
         style={{ borderTop: "3px solid var(--neo-border-color)" }}
       >
         {saveError && (
-          <p role="alert" className="pb-2 text-[12px] font-semibold text-red-600">
+          <p role="alert" className="mb-2 px-3 py-2 text-[13px] leading-snug font-semibold text-ink-dark bg-danger neo-border-2">
             {saveError}
           </p>
         )}
         <button
-          className="w-full neo-btn bg-primary text-white text-[13px] py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full neo-btn bg-primary text-white text-[13px] py-2.5 wide:block wide:w-60 wide:ml-auto disabled:opacity-50 disabled:cursor-not-allowed"
           style={{ borderRadius: "6px" }}
           onClick={handleSave}
           disabled={!isDirty || isSaving || applicationIdInvalid}

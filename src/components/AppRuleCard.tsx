@@ -1,7 +1,8 @@
 import { ChevronDown, ChevronUp, Pencil } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CLAUDE_CODE_RULE_ID, findByExecutable } from "../apps/catalog";
 import { hasDefaultRuleText } from "../apps/ruleText";
+import { useRuleDraft } from "../hooks/useRuleDraft";
 import { AppRule, PresenceData } from "../types";
 import { AppIcon } from "./AppIcon";
 import { AppRuleEditor } from "./AppRuleEditor";
@@ -11,7 +12,7 @@ interface AppRuleCardProps {
   rule: AppRule;
   index: number;
   totalRules: number;
-  /** False while the list is filtered: positions are hidden and moving is disabled. */
+  /** False where order has no effect and while the list is searched. */
   canReorder: boolean;
   /** Set when the app was picked in the picker; a new value for each time. */
   pick?: object | null;
@@ -22,7 +23,7 @@ interface AppRuleCardProps {
   lifted?: boolean;
   /** Says whether the change was saved. */
   onUpdate: (rule: AppRule) => Promise<boolean>;
-  onDelete: (processName: string) => void;
+  onDelete: () => void;
   /** `origin` is the control that asked for the move, so focus can return to it. */
   onMoveUp: (origin: HTMLElement) => void;
   onMoveDown: (origin: HTMLElement) => void;
@@ -93,6 +94,8 @@ export function AppRuleCard({
   const [seenPick, setSeenPick] = useState<object | null>(null);
   const [isEditingPriority, setIsEditingPriority] = useState(false);
   const [priorityInput, setPriorityInput] = useState("");
+  const positionRef = useRef<HTMLButtonElement>(null);
+  const draft = useRuleDraft(rule);
   const formId = `rule-form-${rule.process_name}`;
   // The name is right above, so a first line that repeats it is left out.
   const ownText = [rule.details, rule.state]
@@ -104,7 +107,8 @@ export function AppRuleCard({
       ? livePresence
       : null;
   let preview = ownText;
-  if (!rule.enabled) preview = "Hidden from Discord";
+  if (draft.isEdited && !expanded) preview = "Changes not saved yet";
+  else if (!rule.enabled) preview = "Hidden from Discord";
   else if (isClaudeCode) preview = claudeCodeLine;
   else if (hasDefaultRuleText(rule)) preview = live?.state || "Automatic text";
   const iconName =
@@ -118,10 +122,19 @@ export function AppRuleCard({
     if (pick) setExpanded(true);
   }
 
-  const closeEditor = () => {
+  /** Folds the editor away. What was typed stays in the row's draft. */
+  const foldEditor = () => {
     setExpanded(false);
     onEditorClose?.();
   };
+
+  const closeEditor = () => {
+    draft.discard();
+    foldEditor();
+  };
+
+  /** The position field is gone after Enter or Escape, so its button gets the focus. */
+  const focusPosition = () => requestAnimationFrame(() => positionRef.current?.focus());
 
   const handlePrioritySubmit = () => {
     setIsEditingPriority(false);
@@ -197,12 +210,15 @@ export function AppRuleCard({
               onChange={(e) => setPriorityInput(e.target.value)}
               onBlur={handlePrioritySubmit}
               onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== "Escape") return;
                 if (e.key === "Enter") handlePrioritySubmit();
-                if (e.key === "Escape") setIsEditingPriority(false);
+                else setIsEditingPriority(false);
+                focusPosition();
               }}
             />
           ) : (
             <button
+              ref={positionRef}
               type="button"
               className="w-9 shrink-0 text-[12px] font-black text-ink bg-surface-onyx py-1 neo-border-2 font-display hover:bg-white/10 transition-colors"
               style={{ borderRadius: "4px" }}
@@ -230,7 +246,7 @@ export function AppRuleCard({
           <button
             type="button"
             data-row-focus
-            onClick={expanded ? closeEditor : () => setExpanded(true)}
+            onClick={expanded ? foldEditor : () => setExpanded(true)}
             aria-expanded={expanded}
             aria-controls={formId}
             aria-label={`Edit ${rule.display_name}`}
@@ -281,10 +297,11 @@ export function AppRuleCard({
         <AppRuleEditor
           id={formId}
           rule={rule}
+          draft={draft}
           addedNote={addedNote}
           onSave={onUpdate}
           onClose={closeEditor}
-          onDelete={() => onDelete(rule.process_name)}
+          onDelete={onDelete}
         />
       )}
     </div>

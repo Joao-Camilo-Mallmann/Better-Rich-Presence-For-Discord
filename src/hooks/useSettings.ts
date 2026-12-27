@@ -38,6 +38,8 @@ export function useSettings() {
     };
   }, []);
 
+  const setAutostart = (on: boolean) => (on ? enable() : disable());
+
   const updateSettings = async (newSettings: Settings) => {
     // Computed outside `try`: the React Compiler cannot compile logical or
     // conditional expressions inside try/catch yet.
@@ -48,14 +50,13 @@ export function useSettings() {
     setSettings(newSettings);
     try {
       // Handle autostart plugin
-      if (autostartChanged) {
-        if (newSettings.autostart_enabled) await enable();
-        else await disable();
-      }
+      if (autostartChanged) await setAutostart(newSettings.autostart_enabled);
       await invoke("update_settings", { settings: newSettings });
     } catch (error) {
       console.error("Failed to update settings:", error);
       setSettings(previous);
+      // Undone too, so that a failed save changes nothing.
+      if (autostartChanged) await setAutostart(!newSettings.autostart_enabled).catch(console.error);
       throw error;
     }
   };

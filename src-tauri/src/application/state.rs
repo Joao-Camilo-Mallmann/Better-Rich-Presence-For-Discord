@@ -133,7 +133,7 @@ impl AppState {
     }
 
     pub fn update_settings(&self, settings: Settings) -> Result<(), AppError> {
-        if settings.use_custom_discord_application_id
+        if settings.uses_custom_application_id()
             && parse_discord_application_id(&settings.discord_application_id).is_none()
         {
             return Err(AppError::System("Invalid Discord Application ID".into()));
@@ -142,8 +142,9 @@ impl AppState {
         {
             let mut inner = self.write();
             let was_sharing = inner.settings.global_enabled;
-            inner.settings = settings.clone();
+            // Saved first: a change that cannot be saved is dropped as a whole.
             self.config.save_settings(&settings)?;
+            inner.settings = settings.clone();
             // Turning sharing on is the engine's part: it knows what may be shown.
             if was_sharing && !settings.global_enabled {
                 self.discord.send(EngineCommand::ClearActivity);
@@ -200,7 +201,7 @@ impl AppState {
                 inner.settings.global_enabled,
                 inner.connection.connected,
                 &format!("{:?}", inner.connection.state),
-                inner.presence.as_ref().map(|p| p.large_text.as_str()),
+                inner.presence.as_ref(),
             )
         };
         self.notify(UiEvent::Tray(snapshot));

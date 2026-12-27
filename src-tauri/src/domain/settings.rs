@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::domain::application_id::effective_discord_application_id;
+use crate::domain::application_id::{effective_discord_application_id, uses_custom_id};
 use crate::domain::claude_code::{DEFAULT_CLAUDE_CODE_PORT, DEFAULT_CLAUDE_CODE_TIMEOUT_MINUTES};
 
 fn default_claude_code_enabled() -> bool {
@@ -41,6 +41,7 @@ pub struct Settings {
     #[serde(default)]
     pub discord_application_id: String,
     /// Whether to use the user's own Application ID instead of the built-in one.
+    /// Read it through [`Settings::uses_custom_application_id`].
     #[serde(default)]
     pub use_custom_discord_application_id: bool,
     /// Whether the first-run guide has been completed or skipped.
@@ -114,10 +115,18 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// Whether this build uses the user's own Application ID.
+    pub fn uses_custom_application_id(&self) -> bool {
+        uses_custom_id(
+            cfg!(debug_assertions),
+            self.use_custom_discord_application_id,
+        )
+    }
+
     /// The Application ID for apps without their own.
     pub fn shared_client_id(&self) -> Option<u64> {
         effective_discord_application_id(
-            self.use_custom_discord_application_id,
+            self.uses_custom_application_id(),
             &self.discord_application_id,
         )
     }

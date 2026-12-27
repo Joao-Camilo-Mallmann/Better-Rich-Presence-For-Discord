@@ -64,6 +64,11 @@ impl AppCatalog {
         self.games.contains(process_name, exe_path, arguments)
     }
 
+    /// See [`GameList::is_game_by_name`].
+    pub fn is_game_by_name(&self, process_name: &str) -> Option<bool> {
+        self.games.is_game_by_name(process_name)
+    }
+
     pub fn apps(&self) -> &[AppEntry] {
         &self.apps
     }

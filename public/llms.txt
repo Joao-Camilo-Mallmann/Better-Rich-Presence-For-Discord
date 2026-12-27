@@ -6,10 +6,10 @@
 
 - **License:** MIT License (100% free and open source, no telemetry, no accounts)
 - **Platforms:** Windows (NSIS installer, native Win32 APIs) and Linux (`.deb`, `.rpm`, `.AppImage`; X11, GNOME Wayland, Hyprland, Sway, and process-scan fallback)
-- **Architecture & Footprint:** Rust + Tauri 2 core with a React 19 UI; typically under 20 MB RAM, under 0.2% idle CPU, ~4 MB binary, under 1s startup
+- **Architecture & Footprint:** Rust + Tauri 2 core with a React 19 UI; typically under 20 MB RAM, under 0.2% idle CPU, about 20 MB to download, under 1s startup
 - **Built-in App Catalog:** 300+ pre-configured applications (`apps.json`) and 420+ full-color 512×512 icons generated from theSVG
 - **Developer Features:** Automatic programming language icon badges (90+ languages and special files such as `Cargo.toml` and `Dockerfile`) for VS Code, Cursor, JetBrains IDEs (IntelliJ IDEA, PyCharm, WebStorm, CLion), Neovim, Zed, and Sublime Text
-- **Claude Code Integration:** One-click setup in Settings registers local HTTP lifecycle hooks in `~/.claude/settings.json` listening strictly on `127.0.0.1:47892`; displays only active action, project folder name, and optional chat title—never full paths, shell arguments, or prompt contents
+- **Claude Code Integration:** One-click setup in Settings registers local HTTP lifecycle hooks in `~/.claude/settings.json` listening strictly on `127.0.0.1:47892`; displays only the active action, filename, project folder name, and chat title (can be turned off), with the model, git branch, and number of chats in the picture's tooltip—never full paths, shell arguments, or prompt contents
 - **Presence Modes:** "App I'm using" (follows the focused window) and "My list first" (keeps the top open app of your list shown), plus anti-flicker debounce, idle detection, and custom app rules
 
 ## Links
@@ -43,13 +43,13 @@
 Better Rich Presence monitors the active window using native OS APIs (Win32 on Windows; X11, GNOME Wayland, Hyprland, and Sway on Linux) and matches it against 300+ pre-configured apps. For code editors like VS Code, it parses the open filename from the window title and displays the matching programming language icon on Discord automatically.
 
 ### How does the Claude Code integration work, and is it private?
-In Settings, click Connect to register local HTTP lifecycle hooks in `~/.claude/settings.json` pointing strictly to `127.0.0.1:47892`. Better Rich Presence displays only the current action, project folder name, and optional chat title on Discord—never full file paths, shell arguments, or prompt contents.
+In Settings, click Connect to register local HTTP lifecycle hooks in `~/.claude/settings.json` pointing strictly to `127.0.0.1:47892`. Better Rich Presence displays only the current action, filename, project folder name, and chat title (which you can turn off) on Discord; the picture's tooltip adds the model, git branch, and number of chats. Full file paths, shell arguments, and prompt contents are never sent.
 
 ### Does Better Rich Presence work on both Windows and Linux?
 Yes. Windows ships with an NSIS installer using native Win32 window and idle APIs. Linux ships as `.deb`, `.rpm`, and `.AppImage` packages with native support for X11, GNOME Wayland, Hyprland, Sway, a process-scan fallback, system tray controls, and XDG login autostart.
 
 ### How much RAM and CPU does it actually use?
-Because the background core is written in Rust with Tauri 2 instead of Electron, Better Rich Presence typically runs under 20 MB of RAM and under 0.2% CPU, with a ~4 MB binary that starts in under a second.
+Because the background core is written in Rust with Tauri 2 instead of Electron, Better Rich Presence typically runs under 20 MB of RAM and under 0.2% CPU, is about 20 MB to download, and starts in under a second.
 
 ### Do I need a Discord Developer Portal application or custom tokens?
 No. Better Rich Presence connects directly to your local Discord desktop client over Discord IPC with zero developer portal setup, no tokens, and no mandatory accounts.

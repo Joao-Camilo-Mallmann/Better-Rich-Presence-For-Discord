@@ -6,10 +6,11 @@ The test branch needs the same user-facing setting and runtime behavior without 
 
 ## What Changes
 
-- Add a Settings control that lets each installation choose whether to use its own Discord Application ID.
+- Add a Settings control, in development builds only, that lets each installation choose whether to use its own Discord Application ID. "Development" means a debug build: `tauri dev` or `tauri build --debug`.
+- A released build always uses the Application ID it was built with. It does not show the control, and it ignores a choice and an ID that an earlier build saved.
 - Store the numeric ID in the local Tauri settings store; never commit a real ID or send it to CI logs.
 - Validate IDs as 17–20 decimal digits before saving or connecting.
-- Resolve the user's ID as the shared Application ID when custom mode is enabled; otherwise use the build-configured ID.
+- In a development build, resolve the user's ID as the shared Application ID when custom mode is enabled; otherwise use the build-configured ID.
 - Keep the Discord RPC worker idle when neither source provides an ID, and start or switch the client only when a valid ID is available.
 - Preserve dev's existing icon URL resolution and release-pinned jsDelivr behavior.
 
@@ -23,5 +24,5 @@ The test branch needs the same user-facing setting and runtime behavior without 
 
 - Frontend settings contract and Settings view.
 - Rust settings model, effective-ID selection, presence engine, and Discord RPC worker.
-- Test-only Linux AppImage workflow and OpenSpec documentation.
+- Test-only Linux AppImage workflow, which now builds with `--debug` so that testers can enter their own ID, and OpenSpec documentation.
 - No real Application ID, token, secret, or personal data is added to the repository.

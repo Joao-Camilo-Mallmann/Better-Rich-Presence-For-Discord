@@ -52,6 +52,7 @@ Security is of the utmost importance in this project and overrides convenience a
 - Do not add `memo`, `useMemo`, or `useCallback` for performance; the compiler handles it. Existing calls may stay.
 - Follow the Rules of React: no mutation of props, state, or values used in render; hooks only at the top level.
 - The compiler silently skips any function it cannot compile, which drops its memoization. Compiler 1.0 cannot compile `try { … } finally { … }` or conditional / logical expressions (`?:`, `&&`, `||`, `??`, `?.`) inside a `try` block: move the `finally` body after the `try/catch`, and compute conditions before the `try`.
+- Fonts ship with the app (`@fontsource-variable/inter` and `@fontsource-variable/space-grotesk`, imported in `src/globals.css`). The security rules in `tauri.conf.json` block styles and fonts from other servers, and only in the installed app, so a remote one looks fine in `tauri dev`; `tests/integrity/window_files.rs` keeps them out.
 - Run `bun run compiler:check` after frontend changes; it fails and lists the file and line of any skipped function.
 
 ## Settings Numeric Controls
@@ -66,7 +67,7 @@ Security is of the utmost importance in this project and overrides convenience a
 - `.github/workflows/verify.yml` runs the cross-platform verification matrix on pushes to `main` and `dev`, and on pull requests targeting either branch. Keep these branch filters aligned with the repository's development and release flow.
 - `bun run test` runs all frontend unit tests under `tests/`; CI uses this aggregate command so new test files are included automatically.
 - `.github/workflows/linux-appimage.yml` builds and uploads a Linux AppImage on pushes to `main`, `dev`, and feature/fix branches, and can be started manually with workflow dispatch.
-- `.github/workflows/linux-appimage-image-test.yml` is a temporary test-branch workflow; it runs the React Compiler check, frontend build/tests, Rust formatting/tests, and uploads a short-lived test AppImage without a shared ID secret. It must not embed or log any developer's Application ID.
+- `.github/workflows/linux-appimage-image-test.yml` is a temporary test-branch workflow; it runs the React Compiler check, frontend build/tests, Rust formatting/tests, and uploads a short-lived test AppImage without a shared ID secret. It builds with `--debug`, because only development (debug) builds let the tester enter their own Application ID in Settings; a released build always uses the ID it was built with. It must not embed or log any developer's Application ID.
 
 ## Planning & Task Workflow (OpenSpec)
 

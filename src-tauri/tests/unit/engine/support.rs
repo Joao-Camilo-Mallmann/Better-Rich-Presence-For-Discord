@@ -21,7 +21,7 @@ use crate::domain::window_presence::WindowSnapshot;
 use crate::infrastructure::catalog::load_catalog;
 
 /// The user's own Application ID in these tests; shown as `own` by `sent`.
-const OWN_ID: &str = "111111111111111111";
+pub(super) const OWN_ID: &str = "111111111111111111";
 
 thread_local! {
     static START: Cell<Option<Instant>> = const { Cell::new(None) };
@@ -34,8 +34,11 @@ fn clock() -> i64 {
     1 + start.elapsed().as_secs() as i64
 }
 
-/// Knows one Discord application, `7`, takes three seconds to look up `8`, and
-/// has no session files.
+/// A shared application whose name Discord knows, unlike `OWN_ID`.
+pub(super) const NAMED_ID: &str = "333333333333333333";
+
+/// Knows two Discord applications, `7` and `NAMED_ID`, takes three seconds to
+/// look up `8`, and has no session files.
 struct FakeLookups;
 
 impl EngineLookups for FakeLookups {
@@ -43,7 +46,8 @@ impl EngineLookups for FakeLookups {
         if client_id == 8 {
             sleep(Duration::from_secs(3)).await;
         }
-        (client_id == 7).then(|| ("My Own App".to_string(), String::new()))
+        let is_named = client_id == 7 || client_id.to_string() == NAMED_ID;
+        is_named.then(|| ("My Own App".to_string(), String::new()))
     }
 
     async fn claude_metadata(

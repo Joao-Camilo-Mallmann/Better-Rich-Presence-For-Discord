@@ -42,6 +42,9 @@ export default defineConfig(async () => ({
     tailwindcss(),
   ],
 
+  // The exact name, not `TAURI_`: that prefix would also expose the signing key variables to the frontend.
+  envPrefix: ["VITE_", "TAURI_ENV_DEBUG"],
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

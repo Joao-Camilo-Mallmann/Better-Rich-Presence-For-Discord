@@ -111,3 +111,57 @@ async fn the_client_stops_after_a_hidden_app_when_there_is_no_application() {
     h.wait(30).await;
     assert_eq!(h.sent(), ["StopClient"]);
 }
+
+#[tokio::test(start_paused = true)]
+async fn an_app_whose_own_id_was_also_the_shared_one_keeps_it() {
+    let h = Harness::with(rules_with_own_id(OWN_ID), settings()).await;
+    h.show("firefox.exe").await;
+    h.sent();
+    h.change_settings(|s| s.discord_application_id = "2".repeat(18))
+        .await;
+    h.wait(30).await;
+    assert!(h.sent().is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_app_that_was_settling_goes_out_once_and_only_with_the_new_id() {
+    let h = Harness::start().await;
+    h.show("firefox.exe").await;
+    h.sent();
+    h.window("gimp.exe", "").await;
+    h.change_settings(|s| s.discord_application_id = "2".repeat(18))
+        .await;
+    h.wait(30).await;
+    assert_eq!(h.sent(), [format!("{} GIMP | Designing", "2".repeat(18))]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_new_shared_id_while_idle_does_not_bring_a_hidden_app_back() {
+    let h = Harness::start().await;
+    h.show("firefox.exe").await;
+    h.idle(5).await;
+    h.window("diary.exe", "").await;
+    h.sent();
+    h.change_settings(|s| s.discord_application_id = "2".repeat(18))
+        .await;
+    assert_eq!(h.sent(), [format!("{} Away | Idle", "2".repeat(18))]);
+    h.idle(0).await;
+    assert_eq!(h.sent(), ["clear"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_name_of_the_shared_application_never_replaces_the_app() {
+    let mut settings = settings();
+    settings.discord_application_id = NAMED_ID.to_string();
+    let h = Harness::with(rules(), settings).await;
+    // One app without a rule, and one with a rule.
+    h.window("chrome.exe", "").await;
+    h.wait(3).await;
+    assert_eq!(
+        h.sent(),
+        [format!("{NAMED_ID} Google Chrome | Browsing the web")]
+    );
+    h.window("firefox.exe", "").await;
+    h.wait(30).await;
+    assert_eq!(h.sent(), [format!("{NAMED_ID} Firefox | Browsing the web")]);
+}

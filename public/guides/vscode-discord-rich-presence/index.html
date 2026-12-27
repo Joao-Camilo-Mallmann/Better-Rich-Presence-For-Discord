@@ -275,7 +275,7 @@
       Pick the <code>.deb</code>, <code>.rpm</code>, or <code>.AppImage</code> package. Detection supports X11, GNOME Wayland, Hyprland, and Sway, with a process-scan fallback. Compositor details are in the <a href="/guides/discord-rich-presence-linux/">Linux guide</a>.
     </p>
     <h3>Build from source (optional)</h3>
-    <p>The project is MIT licensed. You need Bun (or Node.js 18+) and Rust, plus the Tauri prerequisites for your OS.</p>
+    <p>The project is MIT licensed. You need Bun (or Node.js 20.19+ or 22.12+) and Rust, plus the Tauri prerequisites for your OS.</p>
 <pre tabindex="0"><code>git clone https://github.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord.git
 cd Better-Rich-Presence-For-Discord
 bun install
@@ -283,7 +283,7 @@ bun run tauri dev</code></pre>
 
     <h2 id="open-vscode">Step 2: Open VS Code and check Discord</h2>
     <p>
-      Start Better Rich Presence. When it reaches Discord, the colored band at the top of the window reads <strong>Live on Discord</strong>. Now open VS Code and a file. The <strong>Now</strong> tab shows a <strong>What friends see</strong> preview, so you can check the result without leaving the app.
+      Start Better Rich Presence. When it reaches Discord, the colored band at the top of the window reads <strong>Live on Discord</strong>. Now open VS Code and a file. The app shows a <strong>What friends see</strong> preview, so you can check the result without leaving the app.
     </p>
     <p>
       Switching windows does not make your status flicker: the app debounces transitions, so a quick Alt-Tab does not rewrite your presence.
@@ -357,7 +357,7 @@ bun run tauri dev</code></pre>
           <tr>
             <td>Live on Discord</td>
             <td>Connected and sharing.</td>
-            <td>Open a file in VS Code and check the Now tab.</td>
+            <td>Open a file in VS Code and check <strong>What friends see</strong> in the app.</td>
           </tr>
           <tr>
             <td>Sharing off</td>
@@ -366,7 +366,7 @@ bun run tauri dev</code></pre>
           </tr>
           <tr>
             <td>Paused for a game</td>
-            <td>Discord detected a game, and the app yields to it.</td>
+            <td>You are playing a game that Discord shows by itself, so the app shows nothing until you close it.</td>
             <td>Nothing. Your game owns the presence for now.</td>
           </tr>
           <tr>

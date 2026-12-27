@@ -1,7 +1,8 @@
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { findByExecutable } from "../apps/catalog";
-import { editableRule, hasDefaultRuleText, usesMoreOptions } from "../apps/ruleText";
+import { hasDefaultRuleText, usesMoreOptions } from "../apps/ruleText";
+import type { RuleDraft, TextChoice } from "../hooks/useRuleDraft";
 import { useRulePreview } from "../hooks/useRulePreview";
 import { AppRule } from "../types";
 import { PresenceActivity } from "./PresenceActivity";
@@ -11,6 +12,7 @@ import { Toggle } from "./Toggle";
 interface AppRuleEditorProps {
   id: string;
   rule: AppRule;
+  draft: RuleDraft;
   /** Said when the app was just added. */
   addedNote?: string;
   /** Says whether the change was saved. */
@@ -18,8 +20,6 @@ interface AppRuleEditorProps {
   onClose: () => void;
   onDelete: () => void;
 }
-
-type TextChoice = "automatic" | "own";
 
 const TEXT_CHOICES: SegmentedOption<TextChoice>[] = [
   { value: "automatic", label: "Automatic" },
@@ -44,6 +44,7 @@ function shareTitleLabel(category: string | undefined): string {
 
 const labelCls = "text-[12px] font-semibold text-ink";
 const hintCls = "text-[11px] leading-snug text-muted-ink";
+const columnCls = "min-w-0 flex flex-col gap-3 @[600px]:flex-1";
 /** For values that are not prose. */
 const verbatim = { spellCheck: false, autoCorrect: "off", autoCapitalize: "none" };
 
@@ -54,37 +55,30 @@ type Line = "details" | "state";
 export function AppRuleEditor({
   id,
   rule,
+  draft,
   addedNote,
   onSave,
   onClose,
   onDelete,
 }: AppRuleEditorProps) {
-  const [draft, setDraft] = useState<AppRule>(() => editableRule(rule));
-  const [text, setText] = useState<TextChoice>(() =>
-    hasDefaultRuleText(rule) ? "automatic" : "own",
+  const { values, text, setText, edited, isEdited, patch } = draft;
+  const [showMore, setShowMore] = useState(
+    () => usesMoreOptions(edited) || edited.display_name !== rule.display_name,
   );
-  const [showMore, setShowMore] = useState(() => usesMoreOptions(rule));
   const [isTypingImage, setIsTypingImage] = useState(false);
-  // The line a placeholder is added to: the one edited last, Second line until then.
+  // The line a placeholder is added to: the one last typed in or clicked, Second line
+  // until then. Focus alone does not count: Tab passes Second line on its way.
   const [activeLine, setActiveLine] = useState<Line | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const detailsRef = useRef<HTMLInputElement>(null);
   const stateRef = useRef<HTMLInputElement>(null);
   const fieldId = useId();
 
-  const edited: AppRule = {
-    ...draft,
-    // Empty lines mean automatic text. The draft keeps what was typed.
-    ...(text === "automatic" && { details: "", state: "" }),
-    // The switch in the row saves by itself and may have changed meanwhile.
-    enabled: rule.enabled,
-  };
   // An image address is only loaded once it is complete.
   const preview = useRulePreview(
     isTypingImage ? { ...edited, large_image: rule.large_image } : edited,
   );
   const hasNoText = hasDefaultRuleText(edited);
-  const isEdited = JSON.stringify(edited) !== JSON.stringify(editableRule(rule));
   const category = findByExecutable(rule.process_name)?.category;
   const sharesTitle = preview?.shares_title ?? null;
   const placeholder = preview?.placeholder ?? null;
@@ -96,8 +90,6 @@ export function AppRuleEditor({
     if (isComplete) formRef.current?.closest("li")?.scrollIntoView({ block: "nearest" });
   }, [isComplete]);
 
-  const patch = (partial: Partial<AppRule>) => setDraft({ ...draft, ...partial });
-
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!isEdited || (await onSave(edited))) onClose();
@@ -107,7 +99,7 @@ export function AppRuleEditor({
   const insertPlaceholder = (token: string) => {
     const line = activeLine ?? "state";
     const input = line === "state" ? stateRef.current : detailsRef.current;
-    const value = draft[line];
+    const value = values[line];
     // Before the line was ever edited, its caret means nothing: append.
     const start = activeLine && input ? (input.selectionStart ?? value.length) : value.length;
     const end = activeLine && input ? (input.selectionEnd ?? value.length) : value.length;
@@ -137,7 +129,7 @@ export function AppRuleEditor({
         autoComplete="off"
         className="neo-input w-full text-[13px] py-1.5"
         style={{ borderRadius: "6px" }}
-        value={draft[field] ?? ""}
+        value={values[field] ?? ""}
         onChange={(event) => patch({ [field]: event.target.value })}
         aria-describedby={hint ? `${fieldId}-${field}-hint` : undefined}
         {...input}
@@ -150,6 +142,22 @@ export function AppRuleEditor({
     </div>
   );
 
+  const renderLine = (
+    label: string,
+    line: Line,
+    ref: React.RefObject<HTMLInputElement | null>,
+    placeholder: string | undefined,
+  ) =>
+    renderField(label, line, {
+      ref,
+      placeholder,
+      onChange: (event) => {
+        patch({ [line]: event.target.value });
+        setActiveLine(line);
+      },
+      onPointerDown: () => setActiveLine(line),
+    });
+
   return (
     <form
       ref={formRef}
@@ -157,7 +165,7 @@ export function AppRuleEditor({
       data-no-drag
       aria-label={`Text for ${rule.display_name}`}
       onSubmit={handleSubmit}
-      className="p-4 bg-surface-onyx flex flex-col gap-3 cursor-auto"
+      className="@container p-4 bg-surface-onyx flex flex-col gap-3 cursor-auto"
       style={{ borderTop: "3px solid var(--neo-border-color)" }}
     >
       {addedNote && (
@@ -173,89 +181,99 @@ export function AppRuleEditor({
         </p>
       ) : (
         <>
-          {preview !== null && (
-            <div role="group" aria-labelledby={`${fieldId}-preview`} className="flex flex-col gap-1">
-              <span id={`${fieldId}-preview`} className={labelCls}>
-                {rule.enabled
-                  ? "Friends see something like this"
-                  : "Hidden now. Switched on, friends see something like this"}
-              </span>
-              <div
-                className="min-h-[88px] p-3 bg-surface-black neo-border-2"
-                style={{ borderRadius: "8px" }}
-              >
-                {preview && <PresenceActivity presence={preview.presence} />}
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-1">
-            <span className={labelCls} aria-hidden="true">
-              Text
-            </span>
-            <SegmentedControl
-              label="Text"
-              options={TEXT_CHOICES}
-              value={text}
-              onChange={setText}
-              fullWidth
-              compact
-            />
-          </div>
-
-          {text === "automatic" && sharesTitle !== null && (
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span className={labelCls}>{shareTitleLabel(category)}</span>
-                <p className={hintCls}>Everyone who can see your status can read it.</p>
-              </div>
-              <Toggle
-                label={shareTitleLabel(category)}
-                checked={draft.share_window_title ?? sharesTitle}
-                onChange={(share_window_title) => patch({ share_window_title })}
-              />
-            </div>
-          )}
-          {text === "automatic" && preview && category === "browser" && sharesTitle === null && (
-            <p className={hintCls}>
-              The page you're on is never shown. {rule.display_name} doesn't tell other apps which
-              windows are private.
-            </p>
-          )}
-
-          {text === "own" && (
-            <>
-              {renderField("First line", "details", {
-                ref: detailsRef,
-                placeholder: draft.display_name,
-                onFocus: () => setActiveLine("details"),
-              })}
-              {renderField("Second line", "state", {
-                ref: stateRef,
-                placeholder: hasNoText ? preview?.presence.state : "Optional",
-                onFocus: () => setActiveLine("state"),
-              })}
-              {placeholder && (
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    aria-describedby={`${fieldId}-placeholder-hint`}
-                    // Keep focus, and the caret, in the line being edited.
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => insertPlaceholder(placeholder)}
-                    className="shrink-0 flex items-center gap-1 px-2 py-1 text-[12px] font-semibold text-ink bg-surface-indigo neo-border-2 hover:bg-primary hover:text-white transition-colors"
-                    style={{ borderRadius: "4px" }}
+          {/* Side by side only where the preview still fits a whole line of text. */}
+          <div className="flex flex-col gap-3 @[600px]:flex-row @[600px]:gap-4">
+            {preview !== null && (
+              <div className={columnCls}>
+                <div role="group" aria-labelledby={`${fieldId}-preview`} className="flex flex-col gap-1">
+                  <span id={`${fieldId}-preview`} className={`${labelCls} @[600px]:text-balance`}>
+                    {rule.enabled
+                      ? "Friends see something like this"
+                      : "Hidden now. Switched on, friends see something like this"}
+                  </span>
+                  <div
+                    className="min-h-[88px] p-3 bg-surface-black neo-border-2"
+                    style={{ borderRadius: "8px" }}
                   >
-                    <Plus size={12} strokeWidth={3} aria-hidden />
-                    {PLACEHOLDERS[placeholder].button}
-                  </button>
-                  <p id={`${fieldId}-placeholder-hint`} className={hintCls}>
-                    {PLACEHOLDERS[placeholder].hint}
+                    {preview && <PresenceActivity presence={preview.presence} />}
+                  </div>
+                </div>
+
+                {preview?.may_be_a_game && (
+                  <p className={hintCls}>
+                    Some games use this file name. While you play one, Discord shows the game instead.
                   </p>
+                )}
+              </div>
+            )}
+
+            <div className={columnCls}>
+              <div className="flex flex-col gap-1">
+                <span className={labelCls} aria-hidden="true">
+                  Text
+                </span>
+                <SegmentedControl
+                  label="Text"
+                  options={TEXT_CHOICES}
+                  value={text}
+                  onChange={setText}
+                  fullWidth
+                  compact
+                />
+              </div>
+
+              {text === "automatic" && sharesTitle !== null && (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span className={labelCls}>{shareTitleLabel(category)}</span>
+                    <p className={hintCls}>Everyone who can see your status can read it.</p>
+                  </div>
+                  <Toggle
+                    label={shareTitleLabel(category)}
+                    checked={values.share_window_title ?? sharesTitle}
+                    onChange={(share_window_title) => patch({ share_window_title })}
+                  />
                 </div>
               )}
-            </>
-          )}
+              {text === "automatic" && preview && category === "browser" && sharesTitle === null && (
+                <p className={hintCls}>
+                  The page you're on is never shown. {rule.display_name} doesn't tell other apps which
+                  windows are private.
+                </p>
+              )}
+
+              {text === "own" && (
+                <>
+                  {renderLine("First line", "details", detailsRef, values.display_name)}
+                  {renderLine(
+                    "Second line",
+                    "state",
+                    stateRef,
+                    hasNoText ? preview?.presence.state : "Optional",
+                  )}
+                  {placeholder && (
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        aria-describedby={`${fieldId}-placeholder-hint`}
+                        // Keep focus, and the caret, in the line being edited.
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => insertPlaceholder(placeholder)}
+                        className="shrink-0 flex items-center gap-1 px-2 py-1 text-[12px] font-semibold text-ink bg-surface-indigo neo-border-2 hover:bg-primary hover:text-white transition-colors"
+                        style={{ borderRadius: "4px" }}
+                      >
+                        <Plus size={12} strokeWidth={3} aria-hidden />
+                        {PLACEHOLDERS[placeholder].button}
+                      </button>
+                      <p id={`${fieldId}-placeholder-hint`} className={hintCls}>
+                        {PLACEHOLDERS[placeholder].hint}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
 
           <button
             type="button"
@@ -273,7 +291,7 @@ export function AppRuleEditor({
           </button>
 
           {showMore && (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 @[600px]:grid @[600px]:grid-cols-2 @[600px]:gap-x-4">
               {renderField("Name", "display_name", {}, "Shown in your list and on Discord.")}
               {renderField(
                 "Image",
@@ -292,7 +310,7 @@ export function AppRuleEditor({
                 { ...verbatim, inputMode: "numeric" },
                 "Discord then shows that application's name in bold.",
               )}
-              <p className={hintCls}>
+              <p className={`${hintCls} col-span-full`}>
                 Matches <code className="font-mono text-ink">{rule.process_name}</code>
               </p>
             </div>

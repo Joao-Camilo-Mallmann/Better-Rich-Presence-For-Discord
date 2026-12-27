@@ -44,6 +44,12 @@ pub fn parse_discord_application_id(value: &str) -> Option<u64> {
     value.parse::<u64>().ok().filter(|id| *id != 0)
 }
 
+/// Whether the user's own ID is used. Only a development build offers that; a
+/// released one ignores a choice that an earlier build saved.
+pub fn uses_custom_id(is_development: bool, use_custom: bool) -> bool {
+    is_development && use_custom
+}
+
 /// The ID for apps without their own: the user's when they chose to use it,
 /// else this build's. `None` when there is none to connect with.
 pub fn effective_discord_application_id(use_custom: bool, custom_id: &str) -> Option<u64> {
@@ -90,6 +96,19 @@ mod tests {
             Some(expected)
         );
         assert_eq!(effective_discord_application_id(true, ""), None);
+    }
+
+    #[test]
+    fn only_a_development_build_uses_the_users_own_id() {
+        let own_id = "1".repeat(20);
+        let saved = |is_development, id: &str| {
+            effective_discord_application_id(uses_custom_id(is_development, true), id)
+        };
+        assert!(saved(true, &own_id) == own_id.parse().ok());
+        assert!(!uses_custom_id(true, false));
+        // Not `assert_eq!`, which would print the ID of this build.
+        assert!(saved(false, &own_id) == BUILT_IN_CLIENT_ID);
+        assert!(saved(false, "12a") == BUILT_IN_CLIENT_ID);
     }
 
     #[test]

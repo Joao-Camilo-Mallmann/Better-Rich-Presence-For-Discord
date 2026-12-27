@@ -5,7 +5,10 @@ import { AppRuleCard } from "./AppRuleCard";
 
 interface AppListProps {
   rules: AppRule[];
-  filteredRules: AppRule[];
+  /** Whether an app matches the search. The others are only hidden, because their
+   *  row may hold text that is not saved yet. */
+  isFound: (rule: AppRule) => boolean;
+  /** False while a search is active: moving then would hide where an app lands. */
   canReorder: boolean;
   // Each says whether the change was saved.
   onUpdateRule: (rule: AppRule) => Promise<boolean>;
@@ -16,6 +19,8 @@ interface AppListProps {
   /** Said in that card when the app is new. */
   addedNote?: string;
   onPickedClose: () => void;
+  /** Called when the last app that can take the focus was removed. */
+  onNothingToFocus: () => void;
   /** Live preview line for the Claude Code entry. */
   claudeCodeLine: string;
   /** The presence shown right now, when it carries a language badge. */
@@ -56,7 +61,7 @@ function rowIn(list: HTMLElement | null, processName: string) {
 function restoreFocus(origin: HTMLElement | null) {
   if (!origin) return;
   requestAnimationFrame(() => {
-    if (!origin.isConnected || document.activeElement === origin) return;
+    if (!origin.isConnected) return;
     if (!origin.matches(":disabled")) {
       origin.focus();
       return;
@@ -72,7 +77,7 @@ function restoreFocus(origin: HTMLElement | null) {
 
 export function AppList({
   rules,
-  filteredRules,
+  isFound,
   canReorder,
   onUpdateRule,
   onDeleteRule,
@@ -80,6 +85,7 @@ export function AppList({
   picked,
   addedNote,
   onPickedClose,
+  onNothingToFocus,
   claudeCodeLine,
   livePresence,
 }: AppListProps) {
@@ -105,9 +111,8 @@ export function AppList({
   // Until the saved order arrives, show the one the user just made.
   const pendingOrder = pending !== null && pending.base === rules ? pending.order : null;
   const shownRules = pendingOrder
-    ? pendingOrder.flatMap((name) => filteredRules.filter((r) => r.process_name === name))
-    : filteredRules;
-  const fullOrder = pendingOrder ?? rules.map((r) => r.process_name);
+    ? pendingOrder.flatMap((name) => rules.filter((r) => r.process_name === name))
+    : rules;
 
   const moveRuleToIndex = async (currentIndex: number, targetIndex: number) => {
     if (
@@ -117,21 +122,10 @@ export function AppList({
     )
       return;
 
-    const newShown = [...shownRules];
-    const [moved] = newShown.splice(currentIndex, 1);
-    newShown.splice(targetIndex, 0, moved);
-
-    // Map the shown order back onto the full list.
-    const shownNames = new Set(newShown.map((r) => r.process_name));
-    const newOrder: string[] = [];
-    let shownIdx = 0;
-    for (const name of fullOrder) {
-      if (shownNames.has(name)) {
-        newOrder.push(newShown[shownIdx++].process_name);
-      } else {
-        newOrder.push(name);
-      }
-    }
+    const moved = shownRules[currentIndex];
+    const newOrder = shownRules.map((r) => r.process_name);
+    newOrder.splice(currentIndex, 1);
+    newOrder.splice(targetIndex, 0, moved.process_name);
 
     setPending({ base: rules, order: newOrder });
     setAnnouncement(
@@ -151,6 +145,23 @@ export function AppList({
     onDrop: (from, to) => moveRuleToIndex(from, to),
   });
 
+  /** The removed app's buttons are gone, so the app that takes its place gets the focus. */
+  const removeRule = async (index: number) => {
+    const names = shownRules.filter(isFound).map((r) => r.process_name);
+    const place = names.indexOf(shownRules[index].process_name);
+    if (!(await onDeleteRule(names[place]))) return;
+    names.splice(place, 1);
+    requestAnimationFrame(() => {
+      // The Claude Code entry has no editor and takes no focus.
+      const [before, after] = [names.slice(0, place).reverse(), names.slice(place)];
+      for (const name of [...after, ...before]) {
+        const row = rowIn(listRef.current, name)?.querySelector<HTMLElement>("[data-row-focus]");
+        if (row) return row.focus();
+      }
+      onNothingToFocus();
+    });
+  };
+
   const handleRowKeyDown = (event: React.KeyboardEvent<HTMLLIElement>, index: number) => {
     if (!canReorder || !event.altKey || isNoDragTarget(event.target)) return;
     let target = index;
@@ -161,61 +172,59 @@ export function AppList({
     moveFrom(document.activeElement as HTMLElement | null, index, target);
   };
 
-  if (shownRules.length > 0) {
-    return (
-      <>
-        <ol ref={listRef} className="flex flex-col gap-3 pr-1">
-          {shownRules.map((rule, idx) => {
-            const isPicked = picked?.processName === rule.process_name;
-            let itemClass = "list-none";
-            // Neighbors slide aside while a drag runs; the drop itself does not animate.
-            if (drag && idx !== drag.from) {
-              itemClass += " motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out";
-            }
-            return (
-              <li
-                key={rule.process_name}
-                data-app={rule.process_name}
-                className={`${itemClass} scroll-my-3`}
-                style={dragStyle(drag, idx)}
-                onPointerDown={(event) => onPointerDown(event, idx)}
-                onDragStart={(event) => event.preventDefault()}
-                onKeyDown={(event) => handleRowKeyDown(event, idx)}
-              >
-                <AppRuleCard
-                  rule={rule}
-                  index={idx}
-                  totalRules={shownRules.length}
-                  canReorder={canReorder}
-                  pick={isPicked ? picked : null}
-                  addedNote={isPicked ? addedNote : undefined}
-                  onEditorClose={() => {
-                    if (isPicked) onPickedClose();
-                    focusRow(rule.process_name);
-                  }}
-                  lifted={drag !== null && drag.from === idx}
-                  onUpdate={onUpdateRule}
-                  onDelete={onDeleteRule}
-                  onMoveUp={(origin) => moveFrom(origin, idx, idx - 1)}
-                  onMoveDown={(origin) => moveFrom(origin, idx, idx + 1)}
-                  onMoveTo={(newIndex) => moveRuleToIndex(idx, newIndex)}
-                  claudeCodeLine={claudeCodeLine}
-                  livePresence={livePresence}
-                />
-              </li>
-            );
-          })}
-        </ol>
-        <p className="sr-only" aria-live="polite">
-          {announcement}
-        </p>
-      </>
-    );
-  }
-
   return (
-    <p className="py-6 text-[13px] leading-snug text-muted-ink">
-      No app in your list has that name.
-    </p>
+    <>
+      <ol ref={listRef} className="flex flex-col gap-3 pr-1">
+        {shownRules.map((rule, idx) => {
+          const isPicked = picked?.processName === rule.process_name;
+          let itemClass = "list-none";
+          // Neighbors slide aside while a drag runs; the drop itself does not animate.
+          if (drag && idx !== drag.from) {
+            itemClass += " motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out";
+          }
+          return (
+            <li
+              key={rule.process_name}
+              data-app={rule.process_name}
+              hidden={!isFound(rule)}
+              className={`${itemClass} scroll-my-3`}
+              style={dragStyle(drag, idx)}
+              onPointerDown={(event) => onPointerDown(event, idx)}
+              onDragStart={(event) => event.preventDefault()}
+              onKeyDown={(event) => handleRowKeyDown(event, idx)}
+            >
+              <AppRuleCard
+                rule={rule}
+                index={idx}
+                totalRules={shownRules.length}
+                canReorder={canReorder}
+                pick={isPicked ? picked : null}
+                addedNote={isPicked ? addedNote : undefined}
+                onEditorClose={() => {
+                  if (isPicked) onPickedClose();
+                  focusRow(rule.process_name);
+                }}
+                lifted={drag !== null && drag.from === idx}
+                onUpdate={onUpdateRule}
+                onDelete={() => removeRule(idx)}
+                onMoveUp={(origin) => moveFrom(origin, idx, idx - 1)}
+                onMoveDown={(origin) => moveFrom(origin, idx, idx + 1)}
+                onMoveTo={(newIndex) => moveRuleToIndex(idx, newIndex)}
+                claudeCodeLine={claudeCodeLine}
+                livePresence={livePresence}
+              />
+            </li>
+          );
+        })}
+      </ol>
+      {!rules.some(isFound) && (
+        <p className="py-6 text-[13px] leading-snug text-muted-ink">
+          No app in your list has that name.
+        </p>
+      )}
+      <p className="sr-only" aria-live="polite">
+        {announcement}
+      </p>
+    </>
   );
 }

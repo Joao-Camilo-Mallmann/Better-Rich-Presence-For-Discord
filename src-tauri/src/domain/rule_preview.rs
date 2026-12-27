@@ -23,6 +23,9 @@ pub struct RulePreview {
     pub shares_title: Option<bool>,
     /// Whether Discord shows this game by itself, so the rule is not used.
     pub left_to_discord: bool,
+    /// Whether a game uses this file name too. Which program it is shows only
+    /// while it runs.
+    pub may_be_a_game: bool,
 }
 
 /// `None` when the rule matches no program. `is_shared_client` tells whether the
@@ -62,12 +65,16 @@ pub fn preview_rule(
             .share_window_title
             .unwrap_or(settings.share_window_titles)
     });
+    let is_game = settings
+        .let_discord_show_games
+        .then(|| catalog.is_game_by_name(&window.process_name))
+        .flatten();
     Some(RulePreview {
         presence,
         placeholder,
         shares_title,
-        left_to_discord: settings.let_discord_show_games
-            && catalog.is_game(&window.process_name, None, Vec::new),
+        left_to_discord: is_game == Some(true),
+        may_be_a_game: is_game == Some(false),
     })
 }
 
@@ -177,9 +184,13 @@ mod tests {
     #[test]
     fn a_game_discord_shows_by_itself_is_told_apart() {
         for (process, leave_games, expected) in [
-            ("rocketleague.exe", true, true),
-            ("rocketleague.exe", false, false),
-            ("vlc.exe", true, false),
+            ("rocketleague.exe", true, (true, false)),
+            ("rocketleague.exe", false, (false, false)),
+            ("vlc.exe", true, (false, false)),
+            // Only one game's folder or argument makes these a game.
+            ("java.exe", true, (false, true)),
+            ("javaw.exe", true, (false, true)),
+            ("java.exe", false, (false, false)),
         ] {
             let rule = AppRule::new(process, "App", "", "", "auto");
             let settings = Settings {
@@ -187,7 +198,8 @@ mod tests {
                 ..Settings::default()
             };
             let preview = preview_rule(rule, &load_catalog(), &settings, |_| true).unwrap();
-            assert_eq!(preview.left_to_discord, expected, "{process} {leave_games}");
+            let told = (preview.left_to_discord, preview.may_be_a_game);
+            assert_eq!(told, expected, "{process} {leave_games}");
         }
     }
 

@@ -1,5 +1,5 @@
 import { Plus, Search } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CLAUDE_CODE_RULE_ID } from "../apps/catalog";
 import { hostsClaudeCode } from "../apps/claudeCodeHosts";
 import type { DiscoveredApp } from "../apps/discovery";
@@ -79,6 +79,8 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
   const [picked, setPicked] = useState<{ processName: string } | null>(null);
   const [addedNote, setAddedNote] = useState<string | undefined>();
   const [saveFailed, setSaveFailed] = useState(false);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const lastPressedRef = useRef<Element | null>(null);
   const mode: Mode = priorityMode ? "priority" : "dynamic";
   const isNewList = rules.every((r) => r.process_name === CLAUDE_CODE_RULE_ID);
 
@@ -88,11 +90,9 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
   const canReorder =
     search === "" && !isNewList && (priorityMode || orderMattersForClaudeCode(rules));
 
-  const filteredRules = rules.filter(
-    (r) =>
-      r.display_name.toLowerCase().includes(search) ||
-      r.process_name.toLowerCase().includes(search),
-  );
+  const isFound = (rule: AppRule) =>
+    rule.display_name.toLowerCase().includes(search) ||
+    rule.process_name.toLowerCase().includes(search);
 
   const showCard = (processName: string, note?: string) => {
     setShowPicker(false);
@@ -133,6 +133,18 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
     if (isSaved) showCard(app.process_name, ADDED_TEXT[mode]);
   };
 
+  /** Drops the second click of a double click when the view changed in between
+   *  and another button is under the pointer by now. */
+  const dropStrayClick = (event: React.MouseEvent) => {
+    const pressed = (event.target as Element).closest("button");
+    if (event.detail > 1 && pressed !== lastPressedRef.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    lastPressedRef.current = pressed;
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
@@ -150,7 +162,7 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5" onClickCapture={dropStrayClick}>
       <section className="flex flex-col gap-2">
         <h2 className="text-[15px] text-ink font-extrabold font-display uppercase">
           What Discord shows
@@ -175,6 +187,7 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
               Your list
             </h2>
             <button
+              ref={addButtonRef}
               onClick={() => setShowPicker(true)}
               className="neo-btn shrink-0 bg-green-accent text-ink-dark text-[12px] px-3 py-2 flex items-center gap-1.5"
               style={{ borderRadius: "6px" }}
@@ -248,7 +261,7 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
 
         <AppList
           rules={rules}
-          filteredRules={filteredRules}
+          isFound={isFound}
           canReorder={canReorder}
           picked={picked}
           addedNote={addedNote}
@@ -256,6 +269,7 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
             setPicked(null);
             setAddedNote(undefined);
           }}
+          onNothingToFocus={() => addButtonRef.current?.focus()}
           onUpdateRule={(rule) => save(updateRule(rule))}
           onDeleteRule={(processName) => save(deleteRule(processName))}
           onReorderRules={(order) => save(reorderRules(order))}

@@ -1,7 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+/* Files that ship with the app: its security rules allow no other server. */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/space-grotesk/wght.css";
 @import "tailwindcss";
 
 @theme {
+  /* The Now view stands beside the others from here on; see useIsWide.ts. */
+  --breakpoint-wide: 840px;
+
   /* ── Brand & Accent ── */
   --color-primary: var(--primary);
   --color-green-accent: var(--green-accent);
@@ -23,8 +28,8 @@
   --color-hairline: var(--hairline);
 
   /* ── Fonts ── */
-  --font-display: "Space Grotesk", sans-serif;
-  --font-body: "Inter", sans-serif;
+  --font-display: "Space Grotesk Variable", sans-serif;
+  --font-body: "Inter Variable", sans-serif;
 
   /* ── Border Radii ── */
   --radius-xs: 6px;
@@ -430,31 +435,36 @@
     transform: translateX(20px);
   }
 
-  /* ── View Tabs — the selected tab stays pressed in ── */
-  .neo-tab {
-    border: 3px solid var(--neo-border-color);
-    border-radius: 8px;
-    box-shadow: 4px 4px 0px var(--neo-shadow-color);
+  /* ── View Tabs: one flat bar; the selected tab opens into the view below it ── */
+  .neo-tabs {
     background-color: var(--surface-indigo);
-    color: var(--ink);
+    border-bottom: 3px solid var(--neo-border-color);
+  }
+  .neo-tab {
+    position: relative;
+    padding: 11px 12px;
+    color: var(--muted-ink);
     font-family: var(--font-display);
     font-size: 13px;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    padding: 7px 0;
     cursor: pointer;
-    transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease;
+    transition: color 0.1s ease;
   }
   .neo-tab:hover {
-    transform: translate(2px, 2px);
-    box-shadow: 2px 2px 0px var(--neo-shadow-color);
+    color: var(--ink);
+  }
+  .neo-tab:focus-visible {
+    outline-offset: -5px;
   }
   .neo-tab[aria-selected="true"] {
-    background-color: var(--primary);
-    color: #ffffff;
-    transform: translate(4px, 4px);
-    box-shadow: 0px 0px 0px var(--neo-shadow-color);
+    /* Covers the bar's bottom border. */
+    margin-bottom: -3px;
+    padding-bottom: 14px;
+    background-color: var(--canvas);
+    box-shadow: 3px 0 0 var(--neo-border-color), -3px 0 0 var(--neo-border-color);
+    color: var(--ink);
     cursor: default;
   }
 }

@@ -260,13 +260,13 @@
       <li><code>.AppImage</code></li>
     </ul>
     <p>
-      Make sure the Discord desktop app is running, then start Better Rich Presence. When it reaches Discord, the colored band at the top of the window reads <strong>Live on Discord</strong>. Open an app from the catalog and check the <strong>Now</strong> tab, where the <strong>What friends see</strong> preview mirrors your Discord card.
+      Make sure the Discord desktop app is running, then start Better Rich Presence. When it reaches Discord, the colored band at the top of the window reads <strong>Live on Discord</strong>. Open an app from the catalog and check the <strong>What friends see</strong> preview, which mirrors your Discord card.
     </p>
     <figure class="figure figure--tall">
       <img src="/img/app/now.webp" width="528" height="979"
         alt="Better Rich Presence Now tab showing the Live on Discord band, the What friends see preview of the Discord activity card, and a Claude Code chat"
         loading="lazy" decoding="async" />
-      <figcaption>The Now tab previews exactly what friends see on Discord.</figcaption>
+      <figcaption>The app previews exactly what friends see on Discord.</figcaption>
     </figure>
 
     <h2 id="gnome">GNOME Wayland details</h2>
@@ -280,7 +280,7 @@
 
     <h2 id="fallback">The process-scan fallback</h2>
     <p>
-      If no focused-window backend is available, the app switches to a process scan. It looks at the processes that are running, matches them against your enabled rules, and uses their priority order to choose what to show. Catalog entries list Linux process names alongside the Windows ones, so common apps are matched without setup.
+      If no focused-window backend is available, the app switches to a process scan. It looks at the processes that are running, matches them against your enabled rules, and uses their priority order to choose what to show. Catalog entries list Linux process names alongside the Windows ones, so a rule for one of these apps works on both systems.
     </p>
     <p>
       In this mode the order of your list matters. Open the <strong>Apps</strong> tab, choose <strong>My list first</strong>, rank the apps you care about, and switch off the ones you never want shown. A missing app can be added: see the <a href="/guides/custom-discord-rich-presence-any-app/">custom app guide</a>.
@@ -298,7 +298,7 @@
 
     <h2 id="source">Build from source</h2>
     <p>
-      Prefer to build it yourself? You need Bun (or Node.js 18+), Rust, and the Tauri v2 system libraries for Linux, such as <code>libwebkit2gtk-4.1-dev</code> and <code>libayatana-appindicator3-dev</code>, as listed in the Tauri prerequisites. Run the app in development:
+      Prefer to build it yourself? You need Bun (or Node.js 20.19+ or 22.12+), Rust, and the Tauri v2 system libraries for Linux, such as <code>libwebkit2gtk-4.1-dev</code> and <code>libayatana-appindicator3-dev</code>, as listed in the Tauri prerequisites. Run the app in development:
     </p>
 <pre tabindex="0"><code>git clone https://github.com/Joao-Camilo-Mallmann/Better-Rich-Presence-For-Discord.git
 cd Better-Rich-Presence-For-Discord
@@ -320,7 +320,7 @@ bun run tauri dev</code></pre>
         <tbody>
           <tr>
             <td>Live on Discord</td>
-            <td>Connected and sharing. Check the Now tab for the preview.</td>
+            <td>Connected and sharing. Check the preview under <strong>What friends see</strong>.</td>
           </tr>
           <tr>
             <td>Sharing off</td>
@@ -328,7 +328,7 @@ bun run tauri dev</code></pre>
           </tr>
           <tr>
             <td>Paused for a game</td>
-            <td>Discord detected a game and the app yields to it.</td>
+            <td>You are playing a game that Discord shows by itself, so the app shows nothing until you close it.</td>
           </tr>
           <tr>
             <td>Connecting to Discord or Not connected to Discord</td>

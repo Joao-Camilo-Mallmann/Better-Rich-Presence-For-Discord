@@ -23,15 +23,9 @@ export function ClaudeCodeChats() {
             alt=""
             className="w-4 h-4 object-contain shrink-0"
           />
-          <span className="text-[11px] font-extrabold font-display uppercase tracking-wider text-ink truncate">
+          <h2 className="text-[13px] font-extrabold font-display text-ink truncate">
             Claude Code chats
-          </span>
-          <span
-            className="text-[10px] font-extrabold px-1.5 py-0.5 bg-canvas text-ink neo-border-2"
-            style={{ borderRadius: "4px" }}
-          >
-            {status.sessions.length}
-          </span>
+          </h2>
         </div>
 
         {isPinnedAny && (
@@ -77,31 +71,25 @@ export function ClaudeCodeChats() {
                     aria-hidden
                     className={`w-2 h-2 rounded-full shrink-0 border border-black ${dotClass}`}
                   />
-                  <span className="text-[12.5px] font-bold text-ink truncate">
+                  <span className="text-[13px] font-bold text-ink truncate">
                     {title}
                   </span>
                 </div>
                 {isPinned ? (
-                  <span
-                    className="shrink-0 inline-flex items-center gap-1 text-[10px] font-extrabold uppercase px-1.5 py-0.5 bg-primary text-white neo-border-2"
-                    style={{ borderRadius: "4px" }}
-                  >
-                    <Pin size={10} strokeWidth={3} aria-hidden />
+                  <span className="shrink-0 inline-flex items-center gap-1 text-[12px] font-semibold text-green-accent">
+                    <Pin size={11} strokeWidth={3} aria-hidden />
                     Pinned
                   </span>
                 ) : (
                   isSelected && (
-                    <span
-                      className="shrink-0 text-[10px] font-extrabold uppercase px-1.5 py-0.5 bg-canvas text-muted-ink neo-border-2"
-                      style={{ borderRadius: "4px" }}
-                    >
+                    <span className="shrink-0 text-[12px] font-semibold text-green-accent">
                       Showing
                     </span>
                   )
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted-ink pl-4">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-muted-ink pl-4">
                 {showProject && (
                   <span className="truncate max-w-[110px]">
                     {session.project_name}
@@ -118,7 +106,7 @@ export function ClaudeCodeChats() {
                 )}
               </div>
 
-              <div className="text-[11.5px] text-ink/90 truncate pl-4">
+              <div className="text-[12px] text-ink/90 truncate pl-4">
                 {session.activity}
               </div>
             </button>
