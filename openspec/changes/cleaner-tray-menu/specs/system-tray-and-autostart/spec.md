@@ -27,6 +27,10 @@ The rows SHALL NOT show anything that is not on Discord, and SHALL be cut to 48 
 - **WHEN** Discord shows "Visual Studio Code · my-project" and "Editing App.tsx (TypeScript)"
 - **THEN** the menu shows "Live on Discord" with these two lines below it
 
+#### Scenario: Share turned on again
+- **WHEN** sharing is turned on and the activity was not sent to Discord yet
+- **THEN** the menu shows the state only, and the activity once it was sent
+
 #### Scenario: Friends see nothing
 - **WHEN** sharing is off, a game pauses presence, Discord is not connected, or no app is shown
 - **THEN** the menu shows only the state

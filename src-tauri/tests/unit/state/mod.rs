@@ -267,3 +267,33 @@ fn session_changes_are_reported_once_and_keep_the_listener_status() {
     assert!(status.server_listening);
     assert_eq!(status.active_project.as_deref(), Some("app"));
 }
+
+/// Turning sharing on shows nothing in the tray that Discord was not given yet.
+#[test]
+fn the_tray_waits_until_the_presence_was_sent() {
+    let off = Settings {
+        global_enabled: false,
+        ..Settings::default()
+    };
+    let f = fixture(vec![], off.clone());
+    let presence = PresenceData {
+        details: "Secret project".into(),
+        ..PresenceData::default_at(1)
+    };
+    let rows = || match f.ui.0.lock().unwrap().last() {
+        Some(UiEvent::Tray(snapshot)) => snapshot.rows.clone(),
+        other => panic!("{other:?}"),
+    };
+    f.state.set_connection(true, false);
+    f.state.set_presence(Some(&presence));
+    let on = Settings {
+        global_enabled: true,
+        ..off
+    };
+    f.state.update_settings(on).unwrap();
+    assert_eq!(rows(), ["Live on Discord"]);
+
+    f.state.send_presence(1, &presence);
+    f.state.refresh_tray();
+    assert!(rows().contains(&"Secret project".to_string()));
+}

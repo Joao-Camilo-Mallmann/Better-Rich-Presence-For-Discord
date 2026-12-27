@@ -22,6 +22,7 @@ A second review, of whole user journeys before the release of 1.2.0, added:
 - On Windows, a Store app is known by its own program, so its entry in the list applies.
 - After sleep, missed detection polls are skipped. They all ran at once.
 - The window listens for changes before it asks for the current state.
+- Settings are saved one after the other, so a save that fails does not undo a later one.
 
 ## Capabilities
 

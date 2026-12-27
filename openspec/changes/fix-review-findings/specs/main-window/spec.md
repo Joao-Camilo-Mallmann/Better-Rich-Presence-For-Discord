@@ -41,11 +41,19 @@ After an app is removed, moved to either end, or given a typed position, keyboar
 - **WHEN** the user types a position and presses Enter, or presses Escape
 - **THEN** focus is on that app's position button
 
+#### Scenario: Searching while an app is removed
+- **WHEN** the user types in the search before the removal is done
+- **THEN** focus stays in the search
+
 ### Requirement: Placeholders by keyboard
 The placeholder button SHALL add to the line the user last typed in or clicked. Passing over a line with Tab SHALL NOT change that.
 
 #### Scenario: First line
 - **WHEN** the user types in First line, presses Tab until the placeholder button has focus and presses Enter
+- **THEN** the placeholder is added to First line
+
+#### Scenario: Row closed in between
+- **WHEN** the user types in First line, closes the row, opens it again and adds a placeholder
 - **THEN** the placeholder is added to First line
 
 ### Requirement: The window uses its own fonts
@@ -65,6 +73,10 @@ When a setting cannot be saved, the system SHALL keep the previous settings, and
 #### Scenario: Settings cannot be saved
 - **WHEN** the user selects "Save changes" and the settings file cannot be written
 - **THEN** the view says that nothing was changed, without naming a setting as the cause, and "Start on login" is as before in the system too
+
+#### Scenario: Another change while a save is still running
+- **WHEN** a save that turns on Start on login fails after the user already changed another setting
+- **THEN** Start on login in the system is the same as in the saved settings
 
 #### Scenario: Message out of date
 - **WHEN** the window says that Share could not be saved as off and sharing is then turned off from the tray

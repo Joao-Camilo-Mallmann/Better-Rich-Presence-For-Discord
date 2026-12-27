@@ -9,6 +9,7 @@ use crate::support::repo_root;
 fn styles_and_fonts_ship_with_the_app() {
     for file in ["index.html", "src/globals.css"] {
         let text = fs::read_to_string(repo_root().join(file)).unwrap();
-        assert!(!text.contains("://"), "{file} loads something remote");
+        // Also without a scheme, as in `//fonts.example.com`.
+        assert!(!text.contains("//"), "{file} loads something remote");
     }
 }

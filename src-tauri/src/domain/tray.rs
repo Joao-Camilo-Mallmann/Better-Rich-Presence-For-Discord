@@ -1,7 +1,7 @@
 //! What the system tray shows: its tooltip and the grey rows of its menu.
 
 use crate::domain::presence::{PresenceData, DEFAULT_ACTIVITY_NAME};
-use crate::domain::text::truncate_for_log;
+use crate::domain::text::{truncate_discord_text, truncate_for_log, MAX_DISCORD_TEXT_BYTES};
 
 /// A longer row would make the menu as wide as the longest file name.
 const MAX_ROW_CHARS: usize = 48;
@@ -15,7 +15,7 @@ pub struct TraySnapshot {
     pub sharing_checked: bool,
 }
 
-/// `presence` is what the window previews; it shows here only while it is on Discord.
+/// `presence` is what Discord was given; it shows here only while Discord can show it.
 pub fn format_tray_snapshot(
     sharing_enabled: bool,
     connected: bool,
@@ -54,7 +54,8 @@ fn presence_rows(shown: &PresenceData) -> Vec<String> {
     let mut rows: Vec<String> = name
         .into_iter()
         .chain([&shown.details, &shown.state])
-        .map(|line| truncate_for_log(line, MAX_ROW_CHARS))
+        .map(|line| truncate_discord_text(line, MAX_DISCORD_TEXT_BYTES))
+        .map(|line| truncate_for_log(&line, MAX_ROW_CHARS))
         .filter(|line| !line.is_empty())
         .collect();
     rows.dedup();
@@ -108,6 +109,16 @@ mod tests {
             );
             assert_eq!(snapshot.sharing_checked, sharing);
         }
+    }
+
+    #[test]
+    fn a_line_is_cut_where_discord_cuts_it() {
+        let shown = PresenceData {
+            details: "\u{1f3b5}".repeat(48),
+            ..editing()
+        };
+        let rows = format_tray_snapshot(true, true, "Connected", Some(&shown)).rows;
+        assert_eq!(rows[1], "\u{1f3b5}".repeat(31) + "...");
     }
 
     #[test]

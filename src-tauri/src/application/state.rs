@@ -202,7 +202,8 @@ impl AppState {
                 inner.settings.global_enabled,
                 inner.connection.connected,
                 &format!("{:?}", inner.connection.state),
-                inner.presence.as_ref(),
+                // Turning sharing on comes before the engine sends anything.
+                inner.presence.as_ref().filter(|_| inner.sent),
             )
         };
         self.notify(UiEvent::Tray(snapshot));

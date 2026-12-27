@@ -23,6 +23,7 @@
 - [x] 3.4 Now view: no invented profile, dimmed while not connected
 
 - [x] 3.5 Now view: "Friends see nothing right now" while nothing is sent; the window listens before it asks
+- [x] 3.6 Saves of settings run one after the other; the line for placeholders is part of the draft; a removal leaves the focus in the search
 
 ## 4. Verification
 

@@ -46,10 +46,11 @@ impl TrayController {
         if shown.snapshot.as_ref() == Some(snapshot) {
             return;
         }
-        let _ = self.show_rows(&mut shown.rows, &snapshot.rows);
+        let is_complete = self.show_rows(&mut shown.rows, &snapshot.rows).is_ok();
         let _ = self.share_item.set_checked(snapshot.sharing_checked);
         let _ = self.tray.set_tooltip(Some(&snapshot.tooltip));
-        shown.snapshot = Some(snapshot.clone());
+        // A row that could not be changed is tried again with the next refresh.
+        shown.snapshot = is_complete.then(|| snapshot.clone());
     }
 
     fn show_rows(
@@ -70,8 +71,9 @@ impl TrayController {
             self.menu.insert(&item, FIRST_ROW + index)?;
             items.push(item);
         }
-        for item in items.drain(rows.len()..) {
-            self.menu.remove(&item)?;
+        while let Some(item) = items.get(rows.len()) {
+            self.menu.remove(item)?;
+            items.remove(rows.len());
         }
         Ok(())
     }
