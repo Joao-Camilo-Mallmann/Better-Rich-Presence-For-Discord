@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use log::debug;
 use tokio::sync::mpsc::Sender;
+use tokio::time::MissedTickBehavior;
 
 use crate::application::events::EngineEvent;
 use crate::application::state::AppState;
@@ -157,6 +158,8 @@ fn log_window(window: &WindowSnapshot) {
 pub async fn watch(mut source: impl ActivitySource, state: AppState, engine: Sender<EngineEvent>) {
     let mut watcher = WindowWatcher::default();
     let mut ticker = tokio::time::interval(POLL_INTERVAL);
+    // After sleep there would be one poll for each that was missed, all at once.
+    ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
     loop {
         ticker.tick().await;
         let settings = state.settings();
@@ -171,6 +174,40 @@ pub async fn watch(mut source: impl ActivitySource, state: AppState, engine: Sen
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct CountingSource(std::sync::Arc<std::sync::atomic::AtomicUsize>);
+
+    impl ActivitySource for CountingSource {
+        fn poll(&mut self, _rules: &[AppRule], _settings: &Settings) -> Activity {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            Activity::default()
+        }
+
+        fn is_running(&mut self, _game: GameProcess) -> bool {
+            false
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn polls_missed_while_the_computer_slept_are_not_made_up_for() {
+        use crate::application::state::tests::fixture;
+        use std::time::Duration;
+
+        let polls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = || polls.load(std::sync::atomic::Ordering::Relaxed);
+        let (engine, _events) = tokio::sync::mpsc::channel(100);
+        let f = fixture(Vec::new(), Settings::default());
+        tokio::spawn(watch(
+            CountingSource(polls.clone()),
+            f.state.clone(),
+            engine,
+        ));
+        tokio::time::sleep(Duration::from_secs(10)).await;
+        let before = count();
+        tokio::time::advance(Duration::from_secs(8 * 3600)).await;
+        tokio::time::sleep(Duration::from_millis(1)).await;
+        assert!(count() - before <= 2, "{} polls at once", count() - before);
+    }
 
     fn window(process_name: &str, title: &str) -> Option<WindowSnapshot> {
         Some(WindowSnapshot {

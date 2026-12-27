@@ -115,6 +115,16 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// The settings to start with when none were saved. 1.1.1 saved them only
+    /// after a change, but its app list at the first start, so a list without
+    /// settings belongs to someone who already uses the app.
+    pub fn when_none_saved(has_app_list: bool) -> Self {
+        Self {
+            onboarding_completed: has_app_list,
+            ..Self::default()
+        }
+    }
+
     /// Whether this build uses the user's own Application ID.
     pub fn uses_custom_application_id(&self) -> bool {
         uses_custom_id(
@@ -171,5 +181,11 @@ mod tests {
     #[test]
     fn new_settings_start_with_onboarding_incomplete() {
         assert!(!Settings::default().onboarding_completed);
+        assert!(!Settings::when_none_saved(false).onboarding_completed);
+    }
+
+    #[test]
+    fn a_saved_app_list_without_settings_is_not_a_new_user() {
+        assert!(Settings::when_none_saved(true).onboarding_completed);
     }
 }

@@ -75,6 +75,8 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
   const { rules, loading, updateRule, deleteRule, addRule, reorderRules } =
     useAppRules();
   const [ruleSearch, setRuleSearch] = useState("");
+  // Once used, the search stays while the list gets shorter.
+  const [hasSearched, setHasSearched] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [picked, setPicked] = useState<{ processName: string } | null>(null);
   const [addedNote, setAddedNote] = useState<string | undefined>();
@@ -217,7 +219,7 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
           </div>
         )}
 
-        {(rules.length >= MIN_APPS_TO_SEARCH || ruleSearch !== "") && (
+        {(rules.length >= MIN_APPS_TO_SEARCH || hasSearched) && (
           <label
             className="relative w-full neo-border-2 bg-surface-onyx focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-primary"
             style={{ borderRadius: "8px" }}
@@ -232,6 +234,7 @@ export function Apps({ priorityMode, onPriorityModeChange }: AppsProps) {
               value={ruleSearch}
               onChange={(e) => {
                 setPicked(null);
+                setHasSearched(true);
                 setRuleSearch(e.target.value);
               }}
               className="w-full bg-transparent text-ink text-[13px] pl-10 pr-4 py-2.5 focus:outline-none placeholder:text-muted-ink"

@@ -14,6 +14,16 @@ A review of the merged Apps screen, Settings and Now view found controls that ac
 - The editor says that Discord shows a game by itself only when the file name is enough to know it. For a name that games share with other programs, such as `java.exe`, it says that some games use it.
 - README, guides, landing page and contributor documents: wrong statements corrected.
 
+A second review, of whole user journeys before the release of 1.2.0, added:
+
+- The Now view says that friends see nothing while the app in front is hidden. It showed the text "Browsing the PC", as if hiding did not work.
+- Waiting for Discord ends after a few seconds. The library waits forever when Discord refuses an activity, which stopped every later update and clear until the app was restarted.
+- A computer name or a folder path in an editor's title is not shown.
+- On Windows, a Store app is known by its own program, so its entry in the list applies.
+- After sleep, missed detection polls are skipped. They all ran at once.
+- The window listens for changes before it asks for the current state.
+- Settings are saved one after the other, so a save that fails does not undo a later one.
+
 ## Capabilities
 
 ### New Capabilities
@@ -23,12 +33,14 @@ None.
 ### Modified Capabilities
 
 - `main-window`: the behavior above, as added requirements.
+- `presence-display`: nothing is reported while nothing is shown; names from editor titles; Store apps.
+- `discord-connection`: requests that Discord does not answer.
 
 Two scenarios in `redesign-apps-screen`, which is not archived yet, are corrected there: "Click still opens the editor" and "Game that Discord shows by itself".
 
 ## Impact
 
-- **Backend:** `application/state.rs`, `infrastructure/store.rs`, `domain/games.rs`, `domain/rule_preview.rs`. The answer of the read-only command `preview_app_rule` gets one more field, `may_be_a_game`.
+- **Backend:** `application/state.rs`, `infrastructure/store.rs`, `domain/games.rs`, `domain/rule_preview.rs`. The answer of the read-only command `preview_app_rule` gets one more field, `may_be_a_game`. The event `presence-updated` can carry `null`, which `get_current_presence` already could.
 - **Frontend:** `AppList.tsx`, `AppRuleCard.tsx`, `AppRuleEditor.tsx`, `PresenceCard.tsx`, `Apps.tsx`, `Dashboard.tsx`, `Settings.tsx`, `App.tsx`, `globals.css`.
 - **Dependencies:** `@fontsource-variable/inter` and `@fontsource-variable/space-grotesk`, pinned, SIL Open Font License 1.1. They hold only font files and CSS. The reason is that the app must not ask a server for its fonts: the security rules forbid it, and it would tell Google when the app is opened.
 - **Network, permissions, saved data:** no new request or permission, and no change of the saved format.

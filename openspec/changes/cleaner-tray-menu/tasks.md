@@ -3,6 +3,7 @@
 - [x] 1.1 `format_tray_snapshot` returns the state and the lines of the presence
 - [x] 1.2 The menu in three groups, with rows added and removed as the status changes
 - [x] 1.3 The Share check mark goes back when the change cannot be saved
+- [x] 1.4 Only an activity that was sent has rows, cut where Discord cuts it; a row that could not be removed is tried again
 
 ## 2. Verification
 

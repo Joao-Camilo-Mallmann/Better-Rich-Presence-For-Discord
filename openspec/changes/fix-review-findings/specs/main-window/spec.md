@@ -41,11 +41,19 @@ After an app is removed, moved to either end, or given a typed position, keyboar
 - **WHEN** the user types a position and presses Enter, or presses Escape
 - **THEN** focus is on that app's position button
 
+#### Scenario: Searching while an app is removed
+- **WHEN** the user types in the search before the removal is done
+- **THEN** focus stays in the search
+
 ### Requirement: Placeholders by keyboard
 The placeholder button SHALL add to the line the user last typed in or clicked. Passing over a line with Tab SHALL NOT change that.
 
 #### Scenario: First line
 - **WHEN** the user types in First line, presses Tab until the placeholder button has focus and presses Enter
+- **THEN** the placeholder is added to First line
+
+#### Scenario: Row closed in between
+- **WHEN** the user types in First line, closes the row, opens it again and adds a placeholder
 - **THEN** the placeholder is added to First line
 
 ### Requirement: The window uses its own fonts
@@ -66,6 +74,10 @@ When a setting cannot be saved, the system SHALL keep the previous settings, and
 - **WHEN** the user selects "Save changes" and the settings file cannot be written
 - **THEN** the view says that nothing was changed, without naming a setting as the cause, and "Start on login" is as before in the system too
 
+#### Scenario: Another change while a save is still running
+- **WHEN** a save that turns on Start on login fails after the user already changed another setting
+- **THEN** Start on login in the system is the same as in the saved settings
+
 #### Scenario: Message out of date
 - **WHEN** the window says that Share could not be saved as off and sharing is then turned off from the tray
 - **THEN** the message goes away
@@ -83,6 +95,17 @@ The Now view SHALL NOT show a name or status text that is not the user's. While 
 #### Scenario: Discord is closed
 - **WHEN** Discord is not running
 - **THEN** the card is dimmed, has no custom status, and the note says that friends see nothing until Discord is open
+
+#### Scenario: Nothing is shown on Discord
+- **WHEN** Discord is connected and sharing is on, and the app in front is hidden or no app has been seen yet
+- **THEN** the Now view says that friends see nothing right now in place of the card, and shows no status text
+
+### Requirement: The first state of the window is complete
+The window SHALL listen for changes before it asks for the current state, so that a change in between is not lost.
+
+#### Scenario: Discord connects while the window loads
+- **WHEN** Discord connects after the window asked for the state and before it has the answer
+- **THEN** the window shows that Discord is connected
 
 ### Requirement: File names that games share
 The editor SHALL say that Discord shows a game by itself only when the file name alone identifies the game. When games use the name together with a folder or an argument, the editor SHALL keep the preview and say that some games use this file name.

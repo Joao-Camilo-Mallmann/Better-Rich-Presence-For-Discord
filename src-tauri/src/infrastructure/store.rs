@@ -49,9 +49,9 @@ impl TauriConfigStore {
         })
     }
 
-    /// The saved settings, or the defaults.
-    pub fn load_settings(&self) -> Settings {
-        self.load(SETTINGS).unwrap_or_default()
+    /// The saved settings, or `None` when there are none that can be read.
+    pub fn load_settings(&self) -> Option<Settings> {
+        self.load(SETTINGS)
     }
 
     /// Whether a list was saved, readable or not. A list that cannot be read is

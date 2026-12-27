@@ -152,6 +152,8 @@ export function AppList({
     if (!(await onDeleteRule(names[place]))) return;
     names.splice(place, 1);
     requestAnimationFrame(() => {
+      // The user went on to something else, such as the search, while it was removed.
+      if (document.activeElement !== document.body) return;
       // The Claude Code entry has no editor and takes no focus.
       const [before, after] = [names.slice(0, place).reverse(), names.slice(place)];
       for (const name of [...after, ...before]) {
