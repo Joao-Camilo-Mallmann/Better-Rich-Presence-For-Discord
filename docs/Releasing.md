@@ -33,8 +33,10 @@ Every release has a section in [CHANGELOG.md](../CHANGELOG.md) that covers every
    ```bash
    node scripts/check-release.mjs v1.2.0
    ```
-6. Commit, then push a tag that matches:
+6. Commit as `chore(release): v<version>` and push it to `main`, then push a tag that matches. Netlify deploys the website only when the latest pushed commit has that subject (`ignore` in `netlify.toml`); other pushes skip the site build.
    ```bash
+   git commit -m "chore(release): v1.2.0"
+   git push origin main
    git tag v1.2.0
    git push origin v1.2.0
    ```

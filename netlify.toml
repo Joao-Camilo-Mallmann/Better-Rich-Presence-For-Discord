@@ -1,6 +1,9 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # Deploy the site only for release commits ("chore(release): v<version>",
+  # made by the release-tauri-app skill). Exit 1 builds, exit 0 skips.
+  ignore = "git log -1 --pretty=%s | grep -q '^chore(release): v' && exit 1 || exit 0"
 
 # The public site is the static landing page; index.html is the Tauri app shell.
 [[redirects]]
