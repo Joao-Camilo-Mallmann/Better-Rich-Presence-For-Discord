@@ -1,4 +1,5 @@
 import { ArrowUp } from "lucide-react";
+import type { ReactNode } from "react";
 import { ClaudeCodeChats } from "../components/ClaudeCodeChats";
 import { PresenceCard } from "../components/PresenceCard";
 import { BandState } from "../components/StatusBand";
@@ -15,23 +16,26 @@ interface DashboardProps {
   bandState: BandState;
 }
 
-/** Replaces the preview while a game is played: Better RPC sends nothing then. */
-function GamePause() {
+interface NothingShownProps {
+  title: string;
+  hint: string;
+  children: ReactNode;
+}
+
+/** Replaces the preview while Better RPC sends nothing. */
+function NothingShown({ title, hint, children }: NothingShownProps) {
   return (
-    <section
-      className="w-full max-w-[340px] flex flex-col gap-2 p-4 bg-surface-indigo neo-card neo-shadow-sm"
-      style={{ borderRadius: "8px" }}
-    >
-      <h2 className="text-[15px] font-extrabold font-display uppercase text-ink">
-        Discord shows your game
-      </h2>
-      <p className="text-[13px] leading-snug text-ink">
-        Better RPC shows nothing until you close it. Then your apps come back.
-      </p>
-      <p className="text-[12px] leading-snug text-muted-ink">
-        You can change this in Settings, under Let Discord show my games.
-      </p>
-    </section>
+    <div className="flex flex-col items-center gap-4">
+      <section
+        className="w-full max-w-[340px] flex flex-col gap-2 p-4 bg-surface-indigo neo-card neo-shadow-sm"
+        style={{ borderRadius: "8px" }}
+      >
+        <h2 className="text-[15px] font-extrabold font-display uppercase text-ink">{title}</h2>
+        <p className="text-[13px] leading-snug text-ink">{children}</p>
+        <p className="text-[12px] leading-snug text-muted-ink">{hint}</p>
+      </section>
+      <ClaudeCodeChats />
+    </div>
   );
 }
 
@@ -43,10 +47,24 @@ export function Dashboard({ bandState }: DashboardProps) {
 
   if (bandState === "paused") {
     return (
-      <div className="flex flex-col items-center gap-4">
-        <GamePause />
-        <ClaudeCodeChats />
-      </div>
+      <NothingShown
+        title="Discord shows your game"
+        hint="You can change this in Settings, under Let Discord show my games."
+      >
+        Better RPC shows nothing until you close it. Then your apps come back.
+      </NothingShown>
+    );
+  }
+
+  if (bandState === "live" && !presence) {
+    return (
+      <NothingShown
+        title="Friends see nothing right now"
+        hint="Your status shows when you use another app."
+      >
+        Better RPC has no app to show. Apps you switched off, password managers and some
+        private windows stay hidden.
+      </NothingShown>
     );
   }
 

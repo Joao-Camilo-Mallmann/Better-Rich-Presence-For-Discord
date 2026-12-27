@@ -30,10 +30,7 @@ pub fn format_tray_snapshot(
         "WaitingDiscord" => "Connecting to Discord",
         _ => "Not connected to Discord",
     };
-    // The default presence only fills the preview: no app is published then.
-    let shown = presence
-        .filter(|_| state == "Live on Discord")
-        .filter(|shown| **shown != PresenceData::default_at(shown.timestamp));
+    let shown = presence.filter(|_| state == "Live on Discord");
     let app = shown
         .map(|shown| shown.large_text.trim())
         .filter(|app| !app.is_empty() && *app != "Better Rich Presence");
@@ -115,11 +112,9 @@ mod tests {
 
     #[test]
     fn no_app_means_only_the_state() {
-        for presence in [None, Some(&PresenceData::default_at(7))] {
-            let snapshot = format_tray_snapshot(true, true, "Connected", presence);
-            assert_eq!(snapshot.rows, ["Live on Discord"]);
-            assert_eq!(snapshot.tooltip, "Better Rich Presence — Live on Discord");
-        }
+        let snapshot = format_tray_snapshot(true, true, "Connected", None);
+        assert_eq!(snapshot.rows, ["Live on Discord"]);
+        assert_eq!(snapshot.tooltip, "Better Rich Presence — Live on Discord");
     }
 
     #[test]

@@ -7,7 +7,7 @@ async fn nothing_is_sent_before_an_app_is_seen() {
     let h = Harness::start().await;
     h.wait(60).await;
     assert!(h.sent().is_empty());
-    assert_eq!(h.preview(), "Browsing the PC");
+    assert!(h.shows_nothing());
 }
 
 #[tokio::test(start_paused = true)]
@@ -112,7 +112,9 @@ async fn a_hidden_app_clears_at_once_and_drops_what_waits() {
     assert_eq!(h.sent(), ["clear"]);
     h.wait(60).await;
     assert!(h.sent().is_empty());
-    assert_eq!(h.preview(), "Browsing the PC");
+    assert!(h.shows_nothing());
+    h.show("firefox.exe").await;
+    assert_eq!(h.preview(), "Firefox");
 }
 
 #[tokio::test(start_paused = true)]

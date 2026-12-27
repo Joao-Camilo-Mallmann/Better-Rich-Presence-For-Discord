@@ -24,20 +24,21 @@ export function useClaudeCode() {
 
     async function init() {
       try {
-        const initial = await invoke<ClaudeCodeStatus>("get_claude_code_status");
-        if (active) setStatus(initial);
-
+        // Listen first, so a change during the initial fetch is not missed.
         const stop = await listen<ClaudeCodeStatus>(
           "claude-code-status-changed",
           (event) => {
             setStatus(event.payload);
           },
         );
-        if (active) {
-          unlisten = stop;
-        } else {
+        if (!active) {
           stop();
+          return;
         }
+        unlisten = stop;
+
+        const initial = await invoke<ClaudeCodeStatus>("get_claude_code_status");
+        if (active) setStatus(initial);
       } catch (err) {
         console.error("Failed to load Claude Code status:", err);
       }

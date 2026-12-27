@@ -246,8 +246,8 @@ fn discord_events_update_the_user_and_the_window() {
 #[test]
 fn an_unchanged_presence_is_not_announced_again() {
     let f = fixture(Vec::new(), own_id());
-    f.state.set_presence(&presence("Firefox"));
-    f.state.set_presence(&presence("Firefox"));
+    f.state.set_presence(Some(&presence("Firefox")));
+    f.state.set_presence(Some(&presence("Firefox")));
     assert_eq!(f.ui.0.lock().unwrap().len(), 1);
     assert_eq!(f.state.presence(), Some(presence("Firefox")));
 }

@@ -2,6 +2,10 @@
 
 - [x] 1.1 Settings are saved before they are applied, and the store keeps the old value when writing fails
 - [x] 1.2 `may_be_a_game` in the preview, from `is_game_by_name`
+- [x] 1.3 No presence is reported while nothing is shown
+- [x] 1.4 Requests to Discord end after `ANSWER_TIMEOUT`; one-character text and long image links
+- [x] 1.5 Names from editor titles pass `contains_sensitive_text`
+- [x] 1.6 Store apps by their own program; missed polls are skipped; no panic when the terminal is gone
 
 ## 2. Apps view
 
@@ -18,6 +22,8 @@
 - [x] 3.3 Settings: scroll padding for the save bar, and a true message for a failed save
 - [x] 3.4 Now view: no invented profile, dimmed while not connected
 
+- [x] 3.5 Now view: "Friends see nothing right now" while nothing is sent; the window listens before it asks
+
 ## 4. Verification
 
 - [x] 4.1 `cargo fmt --all --check`, `cargo clippy`, `cargo test --locked`
@@ -26,6 +32,7 @@
 - [x] 4.4 The built pages under the installed app's security rules load both fonts
 - [x] 4.5 `openspec validate fix-review-findings --strict`
 - [ ] 4.6 In the installed app: the fonts, and Share off with Discord open
+- [x] 4.7 A Store app in front, switched on and off in the list
 
 ## 5. Documentation
 

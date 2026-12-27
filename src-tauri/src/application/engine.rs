@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use log::{debug, info};
 use tokio::sync::mpsc::Receiver;
-use tokio::time::{interval, sleep_until, Duration, Instant};
+use tokio::time::{interval, sleep_until, Duration, Instant, MissedTickBehavior};
 
 use crate::application::discord::EngineCommand;
 use crate::application::events::EngineEvent;
@@ -94,6 +94,7 @@ impl<L: EngineLookups> PresenceEngine<L> {
     pub async fn run(mut self, mut events: Receiver<EngineEvent>) {
         info!("Presence Engine started");
         let mut tick = interval(TICK);
+        tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
         self.sync_state();
         loop {
             tokio::select! {
@@ -572,7 +573,10 @@ impl<L: EngineLookups> PresenceEngine<L> {
             self.state.notify(UiEvent::ConnectionChanged(connection));
             self.state.notify(UiEvent::StateChanged(state));
         }
-        self.state.set_presence(&self.shown);
+        // Before an app is seen and after a clear, friends see nothing.
+        let is_blank = self.shown_with.is_none()
+            && self.shown == PresenceData::default_at(self.shown.timestamp);
+        self.state.set_presence((!is_blank).then_some(&self.shown));
         self.state.refresh_tray();
     }
 }

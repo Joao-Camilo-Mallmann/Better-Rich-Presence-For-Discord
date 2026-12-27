@@ -84,6 +84,17 @@ The Now view SHALL NOT show a name or status text that is not the user's. While 
 - **WHEN** Discord is not running
 - **THEN** the card is dimmed, has no custom status, and the note says that friends see nothing until Discord is open
 
+#### Scenario: Nothing is shown on Discord
+- **WHEN** Discord is connected and sharing is on, and the app in front is hidden or no app has been seen yet
+- **THEN** the Now view says that friends see nothing right now in place of the card, and shows no status text
+
+### Requirement: The first state of the window is complete
+The window SHALL listen for changes before it asks for the current state, so that a change in between is not lost.
+
+#### Scenario: Discord connects while the window loads
+- **WHEN** Discord connects after the window asked for the state and before it has the answer
+- **THEN** the window shows that Discord is connected
+
 ### Requirement: File names that games share
 The editor SHALL say that Discord shows a game by itself only when the file name alone identifies the game. When games use the name together with a folder or an argument, the editor SHALL keep the preview and say that some games use this file name.
 

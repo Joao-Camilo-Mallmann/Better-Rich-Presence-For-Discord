@@ -1,7 +1,8 @@
 //! Pure window-title parsing for Zed and other catalog editors/IDEs.
-//! Depends on `std` and `crate::domain::language` only.
+//! Depends on `std` and pure rules of `crate::domain` only.
 
 use crate::domain::language::{detect_language, language_icon_url, LanguageInfo};
+use crate::domain::title_privacy::contains_sensitive_text;
 
 const SEPARATORS: [&str; 3] = [" — ", " – ", " - "];
 
@@ -34,6 +35,20 @@ impl EditorTitleContext {
         match self.language {
             Some(lang) => (language_icon_url(lang.icon), lang.name.to_string()),
             None => (String::new(), String::new()),
+        }
+    }
+
+    /// Without names that are a folder path or a computer (`emacs@host`), which a
+    /// title can hold in their place.
+    pub fn without_private_names(self) -> Self {
+        let is_public = |name: &String| !contains_sensitive_text(name);
+        Self {
+            // A known file type is a file, also when it looks like an address.
+            file_name: self
+                .file_name
+                .filter(|name| self.language.is_some() || is_public(name)),
+            workspace_name: self.workspace_name.filter(is_public),
+            language: self.language,
         }
     }
 }

@@ -222,6 +222,11 @@ impl Harness {
         self.f.state.presence().expect("a preview").details
     }
 
+    /// Whether the Now view says that friends see nothing.
+    pub fn shows_nothing(&self) -> bool {
+        self.f.state.presence().is_none()
+    }
+
     /// Start of the elapsed time that is shown, in seconds since the engine
     /// started.
     pub fn timer(&self) -> i64 {

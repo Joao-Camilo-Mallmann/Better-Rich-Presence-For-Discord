@@ -13,7 +13,7 @@ use crate::domain::tray::TraySnapshot;
 /// Something the window or the tray shows has changed.
 #[derive(Debug, Clone)]
 pub enum UiEvent {
-    PresenceUpdated(PresenceData),
+    PresenceUpdated(Option<PresenceData>),
     StateChanged(PresenceState),
     ConnectionChanged(ConnectionInfo),
     PriorityInfo(PriorityInfo),
