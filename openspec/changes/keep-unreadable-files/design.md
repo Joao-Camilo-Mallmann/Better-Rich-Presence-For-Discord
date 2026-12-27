@@ -21,7 +21,7 @@ Checked in `tauri-plugin-store` 2.5.1, the version in `Cargo.lock`:
 
 - Repairing a damaged file, or merging it back.
 - Writing files in one step, so that a power cut cannot cut them off. The plugin offers no way to do that.
-- A file that is valid JSON but holds a value the app does not understand. The plugin loads it, and the raw value stays in the file until the user changes that part.
+- A file that is valid JSON but holds a value the app does not understand. The plugin loads it, so the start does not replace the value, but the next save of that part does. For settings that is soon: they count as new, and closing the first-run guide saves them.
 
 ## Decisions
 
