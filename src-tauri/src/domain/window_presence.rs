@@ -540,7 +540,9 @@ impl WindowView<'_> {
         shared_client: bool,
         editor_since: i64,
     ) -> PresenceData {
-        let discord_name = discord_name.filter(|_| !shared_client);
+        // The name of a shared application says nothing about the app.
+        let discord_name =
+            discord_name.filter(|_| !shared_client && self.own_client_id().is_some());
         let title = &self.window.window_title;
         match (self.editor(), self.rule) {
             (Some(EditorWindow::VsCode(window)), _) => build_editor_presence(
