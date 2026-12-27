@@ -201,7 +201,7 @@ impl AppState {
                 inner.settings.global_enabled,
                 inner.connection.connected,
                 &format!("{:?}", inner.connection.state),
-                inner.presence.as_ref().map(|p| p.large_text.as_str()),
+                inner.presence.as_ref(),
             )
         };
         self.notify(UiEvent::Tray(snapshot));

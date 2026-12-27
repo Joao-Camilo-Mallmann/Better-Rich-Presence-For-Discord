@@ -4,6 +4,7 @@ use crate::application::events::EngineEvent;
 use crate::application::state::AppState;
 use crate::domain::tray::{format_tray_snapshot, TraySnapshot};
 use crate::interface::update::AppUpdateService;
+use log::warn;
 use std::sync::Mutex;
 use tauri::{
     menu::{
@@ -19,27 +20,65 @@ use tokio::sync::mpsc::Sender;
 pub struct TrayController {
     tray: TrayIcon<tauri::Wry>,
     menu: Menu<tauri::Wry>,
-    status_item: MenuItem<tauri::Wry>,
     share_item: CheckMenuItem<tauri::Wry>,
     /// Only in the menu while an update is available.
     update_item: MenuItem<tauri::Wry>,
-    last_snapshot: Mutex<Option<TraySnapshot>>,
+    shown: Mutex<Shown>,
     last_update_label: Mutex<Option<String>>,
 }
 
+/// The snapshot on display, with one grey menu item for each of its rows.
+#[derive(Default)]
+struct Shown {
+    snapshot: Option<TraySnapshot>,
+    rows: Vec<MenuItem<tauri::Wry>>,
+}
+
+/// Where the grey rows start: below Open, Share and a separator.
+const FIRST_ROW: usize = 3;
+
 impl TrayController {
     pub fn apply(&self, snapshot: &TraySnapshot) {
-        let mut last = self
-            .last_snapshot
+        let mut shown = self
+            .shown
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if last.as_ref() == Some(snapshot) {
+        if shown.snapshot.as_ref() == Some(snapshot) {
             return;
         }
-        let _ = self.status_item.set_text(&snapshot.status_text);
+        let _ = self.show_rows(&mut shown.rows, &snapshot.rows);
         let _ = self.share_item.set_checked(snapshot.sharing_checked);
         let _ = self.tray.set_tooltip(Some(&snapshot.tooltip));
-        *last = Some(snapshot.clone());
+        shown.snapshot = Some(snapshot.clone());
+    }
+
+    fn show_rows(
+        &self,
+        items: &mut Vec<MenuItem<tauri::Wry>>,
+        rows: &[String],
+    ) -> tauri::Result<()> {
+        for (index, row) in rows.iter().enumerate() {
+            // A single & would underline the next letter instead.
+            let text = row.replace('&', "&&");
+            if let Some(item) = items.get(index) {
+                item.set_text(text)?;
+                continue;
+            }
+            let item = MenuItemBuilder::new(text)
+                .enabled(false)
+                .build(self.tray.app_handle())?;
+            self.menu.insert(&item, FIRST_ROW + index)?;
+            items.push(item);
+        }
+        for item in items.drain(rows.len()..) {
+            self.menu.remove(&item)?;
+        }
+        Ok(())
+    }
+
+    /// Undoes the check mark the system set on click when the change was not saved.
+    fn restore_share(&self, sharing: bool) {
+        let _ = self.share_item.set_checked(sharing);
     }
 
     /// Shows the update item with `label`, or removes it when there is none.
@@ -55,8 +94,9 @@ impl TrayController {
             Some(text) => {
                 let _ = self.update_item.set_text(text);
                 if last.is_none() {
-                    // Right below the status row.
-                    let _ = self.menu.insert(&self.update_item, 1);
+                    // Right above Quit.
+                    let count = self.menu.items().map_or(1, |items| items.len());
+                    let _ = self.menu.insert(&self.update_item, count - 1);
                 }
             }
             None => {
@@ -80,27 +120,17 @@ pub fn restore_main_window(app: &AppHandle) {
 pub fn setup_tray(app: &tauri::App, sharing_enabled: bool) -> tauri::Result<()> {
     let initial = format_tray_snapshot(sharing_enabled, false, "Disconnected", None);
 
-    let status_item = MenuItemBuilder::with_id("status", &initial.status_text)
-        .enabled(false)
-        .build(app)?;
-    let sep_top = PredefinedMenuItem::separator(app)?;
+    let show_item = MenuItemBuilder::with_id("show", "Open Better Rich Presence").build(app)?;
     let share_item = CheckMenuItemBuilder::with_id("toggle_share", "Share on Discord")
         .checked(initial.sharing_checked)
         .build(app)?;
-    let show_item = MenuItemBuilder::with_id("show", "Open Better Rich Presence").build(app)?;
+    let sep_top = PredefinedMenuItem::separator(app)?;
     let update_item = MenuItemBuilder::with_id("update", "Update available").build(app)?;
     let sep_bottom = PredefinedMenuItem::separator(app)?;
     let quit_item = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
 
     let menu = MenuBuilder::new(app)
-        .items(&[
-            &status_item,
-            &sep_top,
-            &share_item,
-            &show_item,
-            &sep_bottom,
-            &quit_item,
-        ])
+        .items(&[&show_item, &share_item, &sep_top, &sep_bottom, &quit_item])
         .build()?;
 
     let icon = match tauri::image::Image::from_bytes(include_bytes!("../../icons/tray.png")) {
@@ -137,10 +167,13 @@ pub fn setup_tray(app: &tauri::App, sharing_enabled: bool) -> tauri::Result<()> 
                     };
                     let mut next = state.settings();
                     next.global_enabled = !next.global_enabled;
-                    if state.update_settings(next).is_ok() {
-                        if let Some(tx) = app_handle.try_state::<Sender<EngineEvent>>() {
-                            let _ = tx.send(EngineEvent::ConfigChanged).await;
+                    if let Err(err) = state.update_settings(next) {
+                        warn!("Could not save the Share switch: {err}");
+                        if let Some(tray) = app_handle.try_state::<TrayController>() {
+                            tray.restore_share(state.settings().global_enabled);
                         }
+                    } else if let Some(tx) = app_handle.try_state::<Sender<EngineEvent>>() {
+                        let _ = tx.send(EngineEvent::ConfigChanged).await;
                     }
                 });
             }
@@ -158,15 +191,16 @@ pub fn setup_tray(app: &tauri::App, sharing_enabled: bool) -> tauri::Result<()> 
         })
         .build(app)?;
 
-    app.manage(TrayController {
+    let controller = TrayController {
         tray,
         menu,
-        status_item,
         share_item,
         update_item,
-        last_snapshot: Mutex::new(Some(initial)),
+        shown: Mutex::default(),
         last_update_label: Mutex::new(None),
-    });
+    };
+    controller.apply(&initial);
+    app.manage(controller);
 
     Ok(())
 }
