@@ -29,6 +29,8 @@ reqwest = { version = "0.13", default-features = false, features = ["json", "rus
 getrandom = "0.3"
 
 [dev-dependencies]
+# A mock app, to test the store plugin without a window.
+tauri = { version = "2", features = ["test"] }
 tokio = { version = "1", features = ["test-util"] }
 
 # Linux reads /proc itself.

@@ -57,6 +57,16 @@ pub async fn discover_applications(
     })
 }
 
+/// What the user has to know about this start, such as settings that could not be read.
+pub struct StartupNotices(pub Vec<String>);
+
+#[tauri::command]
+pub async fn get_startup_notices(
+    notices: State<'_, StartupNotices>,
+) -> Result<Vec<String>, AppError> {
+    Ok(notices.0.clone())
+}
+
 /// Platform and activity-detection status for the Settings page.
 #[tauri::command]
 pub async fn get_platform_status() -> Result<PlatformStatus, AppError> {

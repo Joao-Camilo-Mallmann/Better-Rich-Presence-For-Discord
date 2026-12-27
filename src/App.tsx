@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, Minus, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -46,6 +47,8 @@ function App() {
   const isFirstRunGuideOpen = guideChoice ?? settings?.onboarding_completed === false;
   // Kept with the settings it was about: any later change of them outdates it.
   const [failedSave, setFailedSave] = useState<{ message: string; settings: SettingsType }>();
+  // Saved files that could not be read at startup.
+  const [notices, setNotices] = useState<string[]>([]);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const mainRef = useRef<HTMLElement>(null);
   const nowRef = useRef<HTMLElement>(null);
@@ -110,6 +113,10 @@ function App() {
 
   useEffect(() => {
     document.title = "Better Rich Presence";
+  }, []);
+
+  useEffect(() => {
+    invoke<string[]>("get_startup_notices").then(setNotices).catch(console.error);
   }, []);
 
   useEffect(() => {
@@ -283,6 +290,25 @@ function App() {
           {failedSave.message}
         </p>
       )}
+
+      {notices.map((notice) => (
+        <div
+          key={notice}
+          role="alert"
+          className="shrink-0 flex items-start gap-3 px-4 py-2 text-[13px] leading-snug font-semibold text-ink-dark bg-yellow-accent"
+          style={{ borderBottom: "3px solid var(--neo-border-color)" }}
+        >
+          <p className="flex-1 min-w-0 select-text [overflow-wrap:anywhere]">{notice}</p>
+          <button
+            type="button"
+            className="shrink-0 px-2.5 py-1 neo-border-2 neo-press bg-surface-black text-ink text-[12px] font-extrabold font-display uppercase"
+            style={{ borderRadius: "4px" }}
+            onClick={() => setNotices(notices.filter((other) => other !== notice))}
+          >
+            Got it
+          </button>
+        </div>
+      ))}
 
       {/* ── Update banner: only while a newer version is on offer ── */}
       <UpdateBanner

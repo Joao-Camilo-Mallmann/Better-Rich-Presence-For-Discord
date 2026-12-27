@@ -7,7 +7,7 @@ pub mod interface;
 
 use std::sync::Arc;
 
-use tauri::Manager;
+use tauri::{Manager, Runtime};
 use tokio::sync::mpsc;
 
 use crate::application::discord::{discord_channel, EngineCommand};
@@ -33,6 +33,8 @@ use crate::infrastructure::store::TauriConfigStore;
 use crate::infrastructure::updater::{StoredDismissedVersion, TauriUpdateSource};
 use crate::infrastructure::{autostart, discord, logger};
 use crate::interface::commands;
+use crate::interface::commands::system::StartupNotices;
+use crate::interface::tray::restore_main_window;
 use crate::interface::ui_notifier::TauriUiNotifier;
 use crate::interface::update::{AppUpdateService, TauriUpdateNotifier};
 
@@ -74,6 +76,7 @@ pub fn run() {
             commands::system::get_running_processes,
             commands::system::discover_applications,
             commands::system::get_platform_status,
+            commands::system::get_startup_notices,
             commands::claude_code::get_claude_code_status,
             commands::claude_code::connect_claude_code,
             commands::claude_code::disconnect_claude_code,
@@ -118,10 +121,16 @@ fn show_main_window(app: &tauri::App) {
 fn start(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle();
     let catalog = Arc::new(load_catalog());
-    let store = Arc::new(TauriConfigStore(handle.clone()));
+    let store = Arc::new(TauriConfigStore::open(handle.clone()));
     let settings = load_settings(&store);
     let rules = load_rules(&store, &catalog);
     let hook_token = load_hook_token(&store);
+    let notices = store.notices();
+    if !notices.is_empty() {
+        // Also on a minimized start: the next one is normal and has nothing to say.
+        restore_main_window(handle);
+    }
+    app.manage(StartupNotices(notices));
 
     interface::tray::setup_tray(app, settings.global_enabled)?;
 
@@ -175,20 +184,25 @@ fn start(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// The saved settings. Called before `load_rules`, which saves a first app list.
-fn load_settings(store: &TauriConfigStore) -> Settings {
+fn load_settings<R: Runtime>(store: &TauriConfigStore<R>) -> Settings {
     store.load_settings().unwrap_or_else(|| {
         let has_app_list = store.has_rules();
-        let settings = Settings::when_none_saved(has_app_list);
+        // A file that cannot be read belongs to someone who already uses the app.
+        let mut settings = Settings::when_none_saved(has_app_list || store.has_unreadable());
         if !has_app_list {
             // Otherwise a guide left halfway would not open again.
             let _ = store.save_settings(&settings);
+        }
+        if store.settings_locked() {
+            // Share could not be turned off until the next start.
+            settings.global_enabled = false;
         }
         settings
     })
 }
 
 /// The saved rules, with the Claude Code entry and corrected catalog names.
-fn load_rules(store: &TauriConfigStore, catalog: &AppCatalog) -> Vec<AppRule> {
+fn load_rules<R: Runtime>(store: &TauriConfigStore<R>, catalog: &AppCatalog) -> Vec<AppRule> {
     let mut rules = store.load_rules().unwrap_or_else(default_app_rules);
     let added = ensure_claude_code_rule(&mut rules);
     let repaired = repair_catalog_names(&mut rules, catalog);
@@ -198,7 +212,7 @@ fn load_rules(store: &TauriConfigStore, catalog: &AppCatalog) -> Vec<AppRule> {
     rules
 }
 
-fn load_hook_token(store: &TauriConfigStore) -> String {
+fn load_hook_token<R: Runtime>(store: &TauriConfigStore<R>) -> String {
     store
         .load_hook_token()
         .filter(|token| is_valid_hook_token(token))
