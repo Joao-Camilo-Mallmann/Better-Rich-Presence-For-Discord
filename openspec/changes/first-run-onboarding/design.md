@@ -30,7 +30,9 @@ The upstream project uses React Compiler, so the implementation should follow it
 
 Add `onboarding_completed` to the frontend and Rust `Settings` types. A fresh `Settings::default()` sets it to `false`, which triggers the guide. Serde assigns `true` when the field is missing from previously saved settings, so an existing installation is not mistaken for a fresh installation.
 
-The guide's completion and skip actions both save `onboarding_completed: true` through the existing `updateSettings` path. The overlay closes only after that save succeeds. If saving fails, the guide remains open and displays an error.
+Version 1.1.1 saved its settings only after one was changed, but saved the app list at its first start. When no settings are saved, an app list therefore means an existing installation. A new installation saves its settings at once, before the first app list, so a guide that was left halfway opens again.
+
+The guide's completion and skip actions both save `onboarding_completed: true` through the existing `updateSettings` path. The guide closes at once and does not wait for the save: a guide that stayed open until saving worked would lock out a user whose settings file cannot be written. After a failed save it is shown again at the next start.
 
 ### Keep the guide in the main-window layer
 

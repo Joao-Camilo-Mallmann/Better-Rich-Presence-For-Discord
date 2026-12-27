@@ -24,4 +24,5 @@ The Rust settings tests cover the two defaults: older stored settings deserializ
 1. Confirm window-title sharing remains off by default.
 2. Confirm the guide says that friends do not see pages opened in private windows, nor password managers unless the user adds them.
 3. Confirm the guide can be completed with the keyboard, including Escape to skip, focus wrapping, focus restoration, and step announcements.
-4. Simulate a settings-save failure and confirm the guide stays open with an error.
+4. Simulate a settings-save failure and confirm the guide closes, and opens again at the next start.
+5. With the guide open, drag the title bar and press Minimize, Maximize and Close.
